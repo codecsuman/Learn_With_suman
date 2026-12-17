@@ -2114,3 +2114,56 @@ to `origin` (`main`).
 Core Java modules 4–7 (Pattern Programming, Methods, Object-Oriented Programming, Strings) and the nine
 remaining Java Fundamentals topics still have no supplied source and remain pending/empty. Await the next
 supplied module content; do not fabricate it.
+
+
+## Core Java Module 4 content — 2026-12-17
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- Core Java Module 4 **Pattern Programming** (`04-pattern-programming/`): 22 published lessons under
+  permanent IDs `file:java-core-java-pattern-programming-<slug>`, covering nested-loop fundamentals and
+  the five-step method, square/hollow square, right-angled/inverted triangle, pyramid/inverted pyramid,
+  diamond/hollow diamond, butterfly, Pascal's triangle, Floyd's triangle, number patterns (including the
+  advanced concentric number square), alphabet patterns, zigzag, additional placement patterns, Scanner
+  input, the formula cheat sheet, common mistakes, 10 interview questions, placement practice levels and
+  the completion checklist.
+- Archived the separately supplied source as `docs/sources/core-java-module-4-pattern-programming.md`.
+  The original bulk-import manifest and hashes remain untouched; the new files are intentionally outside
+  that manifest.
+- Updated `outlineStatus` to `"source-imported"` in Module 4 `module.json`. No existing IDs, ordering,
+  statuses or API contracts changed. All new lessons use schema v1, `role: lesson`,
+  `contentStatus: published`, `published: true`, `tags: ["Java", "Pattern Programming"]`, topic group
+  `Pattern Programming`, and difficulty `beginner` (orders 1–14) / `intermediate` (orders 15–22).
+- Current registry: **998 entities, 0 errors** (68 containers + 930 articles/references), **818 learning
+  topics**, **647 published**, **171 pending**, **112 source references**; preparation
+  **647/818 = 79.10%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for Modules 1–4 (22 published lessons in Module 4, plus table/code rendering assertions).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md`.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring.md`,
+  `docs/content-authoring-rules.md`, `docs/content-testing.md` and `docs/content-architecture.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites** against `lms_test`.
+- `npm.cmd --prefix server run content:validate`: **998 entities, 0 errors**.
+- `npm.cmd --prefix server run content:java-report -- --write-doc`: regenerated
+  `docs/java-course-structure.md` with 818 topics / 647 published / 171 pending / 930 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched.
+
+### Remaining work
+
+Core Java modules 5–7 (Methods, Object-Oriented Programming, Strings) and the nine remaining Java
+Fundamentals topics still have no supplied source and remain pending/empty. Await the next supplied module
+content; do not fabricate it.

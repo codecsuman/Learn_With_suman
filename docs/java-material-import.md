@@ -16,16 +16,19 @@ Source SHA-256: `7cb2f75a8fe76223113b46743a1e4deef5e045fb64a18b8eb5bc277374da837
 
 The owner later supplied the Core Java Module 1 roadmap (10 topics) and the full **Introduction to Java** lesson. Those 10 explicit topic files now live under `server/content/courses/java/01-core-java/01-java-fundamentals/` with permanent IDs `file:java-core-java-java-fundamentals-<slug>`; the lesson is published and topics 2–10 are pending with empty bodies. The original bulk import manifest and hashes below remain the audit record for the 844 bulk-imported files; the Module 1 files are intentionally outside that manifest.
 
-### Control Flow and Basic Java Programming Questions supplement (supplied separately later)
+### Control Flow, Basic Java Programming Questions and Pattern Programming supplements (supplied separately later)
 
-The owner then supplied Core Java Module 2 **Control Flow** and Module 3 **Basic Java Programming Questions**. Those lessons live under `server/content/courses/java/01-core-java/02-control-flow/` and `server/content/courses/java/01-core-java/03-basic-java-programming-questions/` with permanent IDs `file:java-core-java-control-flow-<slug>` and `file:java-core-java-basic-java-programming-questions-<slug>`. Each module has 27 published lessons: Module 2 covers if/if-else/else-if/nested if, switch including modern switch expressions and `yield`, all loop forms, break/continue/return, nested loops, labeled statements, loop complexity, mistakes, interview/output questions, placement practice, LeetCode recommendations and a checklist; Module 3 covers the 20 detailed programming questions plus the digit-extraction concept, reusable patterns, complexity table, 15 interview questions, additional placement practice, LeetCode recommendations and a checklist. The duplicated Module 3 source copy was ignored. Current totals are **908 Markdown files, 976 registry entities, 796 learning topics, 625 published, 171 pending, 112 source references**; preparation is **625 / 796 = 78.52%**. Core Java modules 4–7 still have no supplied material. The separately supplied module sources are archived as `docs/sources/core-java-module-2-control-flow.md` and `docs/sources/core-java-module-3-basic-java-programming-questions.md`; their files are intentionally outside the original bulk-import manifest.
+The owner then supplied Core Java Module 2 **Control Flow** and Module 3 **Basic Java Programming Questions**. Those lessons live under `server/content/courses/java/01-core-java/02-control-flow/` and `server/content/courses/java/01-core-java/03-basic-java-programming-questions/` with permanent IDs `file:java-core-java-control-flow-<slug>` and `file:java-core-java-basic-java-programming-questions-<slug>`. Each module has 27 published lessons: Module 2 covers if/if-else/else-if/nested if, switch including modern switch expressions and `yield`, all loop forms, break/continue/return, nested loops, labeled statements, loop complexity, mistakes, interview/output questions, placement practice, LeetCode recommendations and a checklist; Module 3 covers the 20 detailed programming questions plus the digit-extraction concept, reusable patterns, complexity table, 15 interview questions, additional placement practice, LeetCode recommendations and a checklist. The duplicated Module 3 source copy was ignored.
+
+Core Java Module 4 **Pattern Programming** was supplied next: 22 published lessons live under `server/content/courses/java/01-core-java/04-pattern-programming/` with permanent IDs `file:java-core-java-pattern-programming-<slug>`. The module covers nested-loop fundamentals and the five-step method for solving patterns, square/hollow-square, triangle/inverted-triangle, pyramid/inverted-pyramid, diamond/hollow-diamond, butterfly, Pascal's triangle, Floyd's triangle, number patterns, alphabet patterns, zigzag, additional placement patterns, Scanner input, the formula cheat sheet, common mistakes, 10 interview questions, placement practice levels, and a completion checklist.
+
+Current totals are **930 Markdown files, 998 registry entities, 818 learning topics, 647 published, 171 pending, 112 source references**; preparation is **647 / 818 = 79.10%**. Core Java modules 5–7 still have no supplied material. The separately supplied module sources are archived as `docs/sources/core-java-module-2-control-flow.md`, `docs/sources/core-java-module-3-basic-java-programming-questions.md` and `docs/sources/core-java-module-4-pattern-programming.md`; their files are intentionally outside the original bulk-import manifest.
 
 Some detailed sections in the supplied source combine related concepts. Original outline occurrences retain separate titles and permanent IDs; their source spans may refer to the same supplied section. Repeated LC problems in different modules remain separate occurrences. Reviewed title aliases and explicit shared source sections match the original outline; no approximate title matching was used to publish uncertain answers. Unmatched outline items remain pending; unmatched detailed sections are retained as additional source-backed lessons.
 
 ## Missing and limited source material
 
-The bulk attachment starts with `int result = 10 / 0;` midway through Exception Handling. Java Fundamentals has since been supplied separately (10 topics: 1 published, 9 pending), and Control Flow and Basic Java Programming Questions have since been supplied with 27 published lessons each. Core Java modules 4–7 still have no supplied material:
-- Pattern Programming
+The bulk attachment starts with `int result = 10 / 0;` midway through Exception Handling. Java Fundamentals has since been supplied separately (10 topics: 1 published, 9 pending), and Control Flow, Basic Java Programming Questions and Pattern Programming have since been supplied with 27, 27 and 22 published lessons. Core Java modules 5–7 still have no supplied material:
 - Methods
 - Object-Oriented Programming
 - Strings
@@ -40,7 +43,7 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 
 - `/courses/file%3Ajava`: course, parts, modules and articles.
 - `/courses/file%3Ajava/articles/file%3Ajava-core-java-java-fundamentals-introduction-to-java`: published Introduction to Java lesson (the other 9 Fundamentals topics are pending).
-- `/courses/file%3Ajava/articles/file%3Ajava-core-java-control-flow-introduction-to-control-flow` and `/courses/file%3Ajava/articles/file%3Ajava-core-java-basic-java-programming-questions-even-or-odd-number`: first published lessons of Modules 2 and 3.
+- `/courses/file%3Ajava/articles/file%3Ajava-core-java-control-flow-introduction-to-control-flow`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-basic-java-programming-questions-even-or-odd-number` and `/courses/file%3Ajava/articles/file%3Ajava-core-java-pattern-programming-understanding-pattern-programming`: first published lessons of Modules 2, 3 and 4.
 - Sign in to view pending topics and draft source material, and to use Done/Favorite/notes/revision in the reader.
 - `/admin/content`: preparation totals, filters, IDs, Copy File Path and copyable authoring commands.
 - The sidebar supports title, group and LeetCode-number filtering, including Easy/Medium/Hard and DP subgroup labels.
@@ -53,7 +56,7 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 | 1 | Java Fundamentals | 1 | 9 | 0 |
 | 1 | Control Flow | 27 | 0 | 0 |
 | 1 | Basic Java Programming Questions | 27 | 0 | 0 |
-| 1 | Pattern Programming | 0 | 0 | 0 |
+| 1 | Pattern Programming | 22 | 0 | 0 |
 | 1 | Methods | 0 | 0 | 0 |
 | 1 | Object-Oriented Programming | 0 | 0 | 0 |
 | 1 | Strings | 0 | 0 | 0 |
@@ -122,7 +125,9 @@ The complete ID/path table is generated in `docs/java-course-structure.md`. `npm
 
 ## Verification
 
-**After the Control Flow and Basic Java Programming Questions supplement (current):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 796/625/171/908 totals and Modules 1–3 files), full server suite **169/169 passed** in 18 files/37 suites (~150 s), `content:validate` reports **976 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md` with all 908 article rows, and the client production build passed (1,813 modules). Browser walkthroughs remain unverified.
+**After the Pattern Programming supplement (current):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 818/647/171/930 totals and Modules 1–4 files), full server suite **169/169 passed** in 18 files/37 suites (~150 s), `content:validate` reports **998 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md` with all 930 article rows, and the client production build passed (1,813 modules). Browser walkthroughs remain unverified.
+
+**Previous snapshot (after the Control Flow and Basic Java Programming Questions supplement):** dedicated Java skeleton/import tests 10/10 passed (796/625/171/908 totals), full server suite 169/169 passed in 18 files/37 suites (~150 s), `content:validate` reported 976 entities with 0 errors, `docs/java-course-structure.md` had all 908 article rows, and the client production build passed (1,813 modules).
 
 **Previous snapshot (after the Java Fundamentals supplement and hybrid study work):** dedicated Java skeleton/import tests 10/10 passed (742/571/171/854 totals), full server suite 169/169 passed in 18 files/37 suites (~112 s), `content:validate` reported 922 entities with 0 errors, and the client production build passed (1,813 modules).
 

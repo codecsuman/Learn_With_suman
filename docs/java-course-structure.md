@@ -2,13 +2,13 @@
 
 Generated from the actual registry using `npm.cmd run content:java-report -- --write-doc`. No learning answers are generated.
 
-**Sources:** `docs/sources/java-skeleton-request.txt` supplies the six parts and 61 module names. Supplied learning material is archived in `docs/sources/java-learning-material.txt`; its checksum, source-line mapping, statuses and generated paths are in `docs/sources/java-material-import.json`. The bulk import begins midway through Exception Handling. Java Fundamentals was supplied separately later with a 10-topic roadmap and a full Introduction to Java lesson (1 published, 9 pending). Core Java Module 2 Control Flow and Module 3 Basic Java Programming Questions were supplied next with 27 published lessons each; Core Java modules 4-7 still have no supplied material.
+**Sources:** `docs/sources/java-skeleton-request.txt` supplies the six parts and 61 module names. Supplied learning material is archived in `docs/sources/java-learning-material.txt`; its checksum, source-line mapping, statuses and generated paths are in `docs/sources/java-material-import.json`. The bulk import begins midway through Exception Handling. Java Fundamentals was supplied separately later with a 10-topic roadmap and a full Introduction to Java lesson (1 published, 9 pending). Core Java Module 2 Control Flow and Module 3 Basic Java Programming Questions were supplied next with 27 published lessons each, followed by Module 4 Pattern Programming with 22 published lessons; Core Java modules 5-7 still have no supplied material.
 
 Course: Java + DSA + Placement Preparation (`file:java`).
 
 Frontend: `/courses/file%3Ajava`. Owner tracker: `/admin/content`.
 
-Parts: 6. Modules: 61. Topics: 796. Markdown articles: 908. Pending articles: 171. Published articles: 625.
+Parts: 6. Modules: 61. Topics: 818. Markdown articles: 930. Pending articles: 171. Published articles: 647.
 
 Source references: 112. Preparation excludes reference excerpts and recommended practice targets. Pending entries have no separate supplied answer.
 The source includes static text copied from interactive widgets; hidden answers, diagrams and widget behavior cannot be recovered from that text.
@@ -85,6 +85,28 @@ The source includes static text copied from interactive widgets; hidden answers,
 | article | published / lesson | Module 3 – Recommended LeetCode Questions | `file:java-core-java-basic-java-programming-questions-module-3-recommended-leetcode-questions` | `server/content/courses/java/01-core-java/03-basic-java-programming-questions/026-module-3-recommended-leetcode-questions.md` |
 | article | published / lesson | Module 3 – Completion Checklist | `file:java-core-java-basic-java-programming-questions-module-3-completion-checklist` | `server/content/courses/java/01-core-java/03-basic-java-programming-questions/027-module-3-completion-checklist.md` |
 | module | published / container | Pattern Programming | `file:java-core-java-pattern-programming` | `server/content/courses/java/01-core-java/04-pattern-programming/module.json` |
+| article | published / lesson | 1. Understanding Pattern Programming | `file:java-core-java-pattern-programming-understanding-pattern-programming` | `server/content/courses/java/01-core-java/04-pattern-programming/001-understanding-pattern-programming.md` |
+| article | published / lesson | 2. Square Pattern | `file:java-core-java-pattern-programming-square-pattern` | `server/content/courses/java/01-core-java/04-pattern-programming/002-square-pattern.md` |
+| article | published / lesson | 3. Hollow Square Pattern | `file:java-core-java-pattern-programming-hollow-square-pattern` | `server/content/courses/java/01-core-java/04-pattern-programming/003-hollow-square-pattern.md` |
+| article | published / lesson | 4. Right-Angled Triangle | `file:java-core-java-pattern-programming-right-angled-triangle` | `server/content/courses/java/01-core-java/04-pattern-programming/004-right-angled-triangle.md` |
+| article | published / lesson | 5. Inverted Triangle | `file:java-core-java-pattern-programming-inverted-triangle` | `server/content/courses/java/01-core-java/04-pattern-programming/005-inverted-triangle.md` |
+| article | published / lesson | 6. Pyramid Pattern | `file:java-core-java-pattern-programming-pyramid-pattern` | `server/content/courses/java/01-core-java/04-pattern-programming/006-pyramid-pattern.md` |
+| article | published / lesson | 7. Inverted Pyramid | `file:java-core-java-pattern-programming-inverted-pyramid` | `server/content/courses/java/01-core-java/04-pattern-programming/007-inverted-pyramid.md` |
+| article | published / lesson | 8. Diamond Pattern | `file:java-core-java-pattern-programming-diamond-pattern` | `server/content/courses/java/01-core-java/04-pattern-programming/008-diamond-pattern.md` |
+| article | published / lesson | 9. Hollow Diamond Pattern | `file:java-core-java-pattern-programming-hollow-diamond-pattern` | `server/content/courses/java/01-core-java/04-pattern-programming/009-hollow-diamond-pattern.md` |
+| article | published / lesson | 10. Butterfly Pattern | `file:java-core-java-pattern-programming-butterfly-pattern` | `server/content/courses/java/01-core-java/04-pattern-programming/010-butterfly-pattern.md` |
+| article | published / lesson | 11. Pascal's Triangle | `file:java-core-java-pattern-programming-pascal-s-triangle` | `server/content/courses/java/01-core-java/04-pattern-programming/011-pascal-s-triangle.md` |
+| article | published / lesson | 12. Floyd's Triangle | `file:java-core-java-pattern-programming-floyd-s-triangle` | `server/content/courses/java/01-core-java/04-pattern-programming/012-floyd-s-triangle.md` |
+| article | published / lesson | 13. Number Patterns | `file:java-core-java-pattern-programming-number-patterns` | `server/content/courses/java/01-core-java/04-pattern-programming/013-number-patterns.md` |
+| article | published / lesson | 14. Alphabet Patterns | `file:java-core-java-pattern-programming-alphabet-patterns` | `server/content/courses/java/01-core-java/04-pattern-programming/014-alphabet-patterns.md` |
+| article | published / lesson | 15. Zigzag Pattern | `file:java-core-java-pattern-programming-zigzag-pattern` | `server/content/courses/java/01-core-java/04-pattern-programming/015-zigzag-pattern.md` |
+| article | published / lesson | 16. Additional Important Placement Patterns | `file:java-core-java-pattern-programming-additional-important-placement-patterns` | `server/content/courses/java/01-core-java/04-pattern-programming/016-additional-important-placement-patterns.md` |
+| article | published / lesson | 17. Taking User Input Using Scanner | `file:java-core-java-pattern-programming-taking-user-input-using-scanner` | `server/content/courses/java/01-core-java/04-pattern-programming/017-taking-user-input-using-scanner.md` |
+| article | published / lesson | 18. Pattern Programming Formula Cheat Sheet | `file:java-core-java-pattern-programming-pattern-programming-formula-cheat-sheet` | `server/content/courses/java/01-core-java/04-pattern-programming/018-pattern-programming-formula-cheat-sheet.md` |
+| article | published / lesson | 19. Common Mistakes in Pattern Programming | `file:java-core-java-pattern-programming-common-mistakes-in-pattern-programming` | `server/content/courses/java/01-core-java/04-pattern-programming/019-common-mistakes-in-pattern-programming.md` |
+| article | published / lesson | 20. Frequently Asked Interview Questions | `file:java-core-java-pattern-programming-frequently-asked-interview-questions` | `server/content/courses/java/01-core-java/04-pattern-programming/020-frequently-asked-interview-questions.md` |
+| article | published / lesson | 21. Practice Questions for Placements | `file:java-core-java-pattern-programming-practice-questions-for-placements` | `server/content/courses/java/01-core-java/04-pattern-programming/021-practice-questions-for-placements.md` |
+| article | published / lesson | 22. Module Completion Checklist | `file:java-core-java-pattern-programming-module-completion-checklist` | `server/content/courses/java/01-core-java/04-pattern-programming/022-module-completion-checklist.md` |
 | module | published / container | Methods | `file:java-core-java-methods` | `server/content/courses/java/01-core-java/05-methods/module.json` |
 | module | published / container | Object-Oriented Programming | `file:java-core-java-object-oriented-programming` | `server/content/courses/java/01-core-java/06-object-oriented-programming/module.json` |
 | module | published / container | Strings | `file:java-core-java-strings` | `server/content/courses/java/01-core-java/07-strings/module.json` |

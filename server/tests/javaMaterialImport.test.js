@@ -61,8 +61,13 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.equal(moduleThree.length,27);assert.equal(moduleThree.filter(e=>e.contentStatus==='published').length,27);
  const programming=moduleThree.find(e=>e.id==='file:java-core-java-basic-java-programming-questions-prime-number');
  assert.ok(programming);assert.match(programming.answerHtml,/<pre><code class="language-java">/);assert.match(programming.plainText,/Square root/);
- const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27);assert.equal(metrics.publishedTopics,570+1+27+27);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
- assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27);
+ // Module 4 adds 22 published lessons.
+ const moduleFour=entities.filter(e=>e.parentRef==='file:java-core-java-pattern-programming');
+ assert.equal(moduleFour.length,22);assert.equal(moduleFour.filter(e=>e.contentStatus==='published').length,22);
+ const pyramid=moduleFour.find(e=>e.id==='file:java-core-java-pattern-programming-pyramid-pattern');
+ assert.ok(pyramid);assert.match(pyramid.answerHtml,/<table>/);assert.match(pyramid.answerHtml,/<pre><code class="language-java">/);assert.match(pyramid.plainText,/2 \* i - 1/);
+ const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27+22);assert.equal(metrics.publishedTopics,570+1+27+27+22);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
+ assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27+22);
  const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
  assert.equal(manifest.missingModules.length,7);
  const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.contentStatus==='pending');
