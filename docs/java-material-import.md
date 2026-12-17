@@ -7,10 +7,10 @@ Source SHA-256: `7cb2f75a8fe76223113b46743a1e4deef5e045fb64a18b8eb5bc277374da837
 ## Actual result
 
 - 6 existing parts and 61 existing modules retained.
-- 570 published learning articles; 162 pending topics/exercises without a separate supplied answer.
+- Current registry after all supplements through DSA Part 2 Modules 8–23: **1032 published learning articles**; **171 pending topics/exercises** without a separate supplied answer.
 - 112 source references: 111 published and one owner-only draft containing the incomplete opening excerpt.
-- 844 Markdown files total; 732 learning topics/exercises counted for preparation.
-- Preparation: 570 / 732 = 77.87%. This measures content availability, not personal learning completion.
+- 1315 Markdown article files (1383 registry entities including 68 JSON containers); 1203 learning topics/exercises counted for preparation. The original bulk import remains 844 Markdown files; the later supplements are outside that manifest.
+- Preparation: 1032 / 1203 = 85.79%. This measures content availability, not personal learning completion.
 
 ### Java Fundamentals supplement (supplied separately later)
 
@@ -32,13 +32,15 @@ DSA Part 2 Modules 1–4 **Algorithm Fundamentals, Arrays, Strings and Sorting A
 
 DSA Part 2 Modules 5–7 **Binary Search, Hashing and Two Pointers** were supplied next. Modules 5–7 retain every original bulk-import file, ID and hash; the new lessons are appended after the existing files with permanent IDs `file:java-data-structures-and-algorithms-binary-search-<slug>` (17 lessons: 5.1–5.16 plus the Binary Search on Answer pattern section), `file:java-data-structures-and-algorithms-hashing-<slug>` (13: 6.1–6.13), and `file:java-data-structures-and-algorithms-two-pointers-<slug>` (13: 7.1–7.10 plus the shared Modules 5–7 placement revision sheet, important interview questions and final learning checklist). The supplied sources are archived under `docs/sources/dsa-part-2-module-5-binary-search.md` through `docs/sources/dsa-part-2-module-7-two-pointers.md` plus `docs/sources/dsa-part-2-modules-5-7-placement-and-interview.md`; these files are intentionally outside the original bulk-import manifest.
 
-Current totals are **1189 Markdown files, 1257 registry entities, 1077 learning topics, 906 published, 171 pending, 112 source references**; preparation is **906 / 1077 = 84.12%**. The separately supplied module sources are archived as `docs/sources/core-java-module-2-control-flow.md`, `docs/sources/core-java-module-3-basic-java-programming-questions.md`, `docs/sources/core-java-module-4-pattern-programming.md`, `docs/sources/core-java-module-5-methods.md`, `docs/sources/core-java-module-6-object-oriented-programming.md`, `docs/sources/core-java-module-7-strings.md`, `docs/sources/core-java-module-8-exception-handling.md`, `docs/sources/core-java-module-9-collections-framework.md`, `docs/sources/core-java-module-10-modern-java-features.md`, `docs/sources/core-java-module-11-multithreading-and-concurrency.md`, `docs/sources/core-java-module-12-advanced-java-fundamentals.md`, `docs/sources/core-java-modules-7-9-placement-and-projects.md`, `docs/sources/core-java-modules-10-12-placement-and-syllabus.md`, `docs/sources/dsa-part-2-module-1-algorithm-fundamentals.md`, `docs/sources/dsa-part-2-module-2-arrays.md`, `docs/sources/dsa-part-2-module-3-strings.md`, `docs/sources/dsa-part-2-module-4-sorting-algorithms.md`, `docs/sources/dsa-part-2-module-5-binary-search.md`, `docs/sources/dsa-part-2-module-6-hashing.md`, `docs/sources/dsa-part-2-module-7-two-pointers.md`, `docs/sources/dsa-part-2-placement-and-checklists.md` and `docs/sources/dsa-part-2-modules-5-7-placement-and-interview.md`; their files are intentionally outside the original bulk-import manifest.
+DSA Part 2 Modules 8–23 **Sliding Window, Prefix Sum, Linked Lists, Stack and Queue, Recursion and Backtracking, Binary Trees, Binary Search Trees, Heap and Priority Queue, Greedy Algorithms, Graphs, Dynamic Programming, Bit Manipulation, Mathematics and Number Theory, Matrix, Trie and Advanced Data Structures** were supplied next. Modules 8–23 retain every original bulk-import file, ID and hash; 126 published supplement lessons are appended after the existing files with permanent IDs `file:java-data-structures-and-algorithms-<module-slug>-<slug>`: 7 for Sliding Window, 10 for Prefix Sum, 10 for Linked Lists, 10 for Stack and Queue, 9 for Recursion and Backtracking, 6 for Binary Trees, 6 for Binary Search Trees, 5 for Heap and Priority Queue, 6 for Greedy Algorithms, 12 for Graphs, 12 for Dynamic Programming, 6 for Bit Manipulation, 6 for Mathematics and Number Theory, 5 for Matrix, 3 for Trie and 13 for Advanced Data Structures. The Advanced Data Structures batch also appends the shared **DSA Placement Preparation — Priority Order**, **Important DSA Pattern Recognition Cheat Sheet** and **Standard Format for Every DSA Coding Lesson** appendices. The supplied sources are archived under `docs/sources/dsa-part-2-module-8-sliding-window.md` through `docs/sources/dsa-part-2-module-23-advanced-data-structures.md`, plus `docs/sources/dsa-part-2-modules-8-23-overview.md` and `docs/sources/dsa-part-2-modules-8-23-placement-and-authoring.md`; these files are intentionally outside the original bulk-import manifest.
+
+Current totals are **1315 Markdown files, 1383 registry entities, 1203 learning topics, 1032 published, 171 pending, 112 source references**; preparation is **1032 / 1203 = 85.79%**. The separately supplied module sources are archived as `docs/sources/core-java-module-2-control-flow.md`, `docs/sources/core-java-module-3-basic-java-programming-questions.md`, `docs/sources/core-java-module-4-pattern-programming.md`, `docs/sources/core-java-module-5-methods.md`, `docs/sources/core-java-module-6-object-oriented-programming.md`, `docs/sources/core-java-module-7-strings.md`, `docs/sources/core-java-module-8-exception-handling.md`, `docs/sources/core-java-module-9-collections-framework.md`, `docs/sources/core-java-module-10-modern-java-features.md`, `docs/sources/core-java-module-11-multithreading-and-concurrency.md`, `docs/sources/core-java-module-12-advanced-java-fundamentals.md`, `docs/sources/core-java-modules-7-9-placement-and-projects.md`, `docs/sources/core-java-modules-10-12-placement-and-syllabus.md`, `docs/sources/dsa-part-2-module-1-algorithm-fundamentals.md`, `docs/sources/dsa-part-2-module-2-arrays.md`, `docs/sources/dsa-part-2-module-3-strings.md`, `docs/sources/dsa-part-2-module-4-sorting-algorithms.md`, `docs/sources/dsa-part-2-module-5-binary-search.md`, `docs/sources/dsa-part-2-module-6-hashing.md`, `docs/sources/dsa-part-2-module-7-two-pointers.md`, `docs/sources/dsa-part-2-module-8-sliding-window.md`, `docs/sources/dsa-part-2-module-9-prefix-sum.md`, `docs/sources/dsa-part-2-module-10-linked-lists.md`, `docs/sources/dsa-part-2-module-11-stack-and-queue.md`, `docs/sources/dsa-part-2-module-12-recursion-and-backtracking.md`, `docs/sources/dsa-part-2-module-13-binary-trees.md`, `docs/sources/dsa-part-2-module-14-binary-search-trees.md`, `docs/sources/dsa-part-2-module-15-heap-and-priority-queue.md`, `docs/sources/dsa-part-2-module-16-greedy-algorithms.md`, `docs/sources/dsa-part-2-module-17-graphs.md`, `docs/sources/dsa-part-2-module-18-dynamic-programming.md`, `docs/sources/dsa-part-2-module-19-bit-manipulation.md`, `docs/sources/dsa-part-2-module-20-mathematics-and-number-theory.md`, `docs/sources/dsa-part-2-module-21-matrix.md`, `docs/sources/dsa-part-2-module-22-trie.md`, `docs/sources/dsa-part-2-module-23-advanced-data-structures.md`, `docs/sources/dsa-part-2-modules-8-23-overview.md`, `docs/sources/dsa-part-2-placement-and-checklists.md`, `docs/sources/dsa-part-2-modules-5-7-placement-and-interview.md` and `docs/sources/dsa-part-2-modules-8-23-placement-and-authoring.md`; their files are intentionally outside the original bulk-import manifest.
 
 Some detailed sections in the supplied source combine related concepts. Original outline occurrences retain separate titles and permanent IDs; their source spans may refer to the same supplied section. Repeated LC problems in different modules remain separate occurrences. Reviewed title aliases and explicit shared source sections match the original outline; no approximate title matching was used to publish uncertain answers. Unmatched outline items remain pending; unmatched detailed sections are retained as additional source-backed lessons.
 
 ## Missing and limited source material
 
-The bulk attachment starts with `int result = 10 / 0;` midway through Exception Handling. Java Fundamentals has since been supplied separately (10 topics: 1 published, 9 pending), Core Java Modules 2–12 have since been supplied with 27, 27, 22, 14, 26, 11, 14, 27, 15, 17 and 21 new published lessons respectively (Modules 8–12 retain their original bulk-import files alongside the appended supplements), and DSA Part 2 Modules 1–4 have since been supplied with 9, 27, 18 and 17 new published supplement lessons respectively, followed by DSA Part 2 Modules 5–7 with 17, 13 and 13 new published supplement lessons respectively (all seven retain their original bulk-import files alongside the appended supplements). No Core Java module is empty. The remaining 171 pending topics are the 9 Java Fundamentals topics, 100 company prompts, 40 exception practice prompts, 20 SQL prompts and 2 unmapped outline entries.
+The bulk attachment starts with `int result = 10 / 0;` midway through Exception Handling. Java Fundamentals has since been supplied separately (10 topics: 1 published, 9 pending), Core Java Modules 2–12 have since been supplied with 27, 27, 22, 14, 26, 11, 14, 27, 15, 17 and 21 new published lessons respectively (Modules 8–12 retain their original bulk-import files alongside the appended supplements), and DSA Part 2 Modules 1–4 have since been supplied with 9, 27, 18 and 17 new published supplement lessons respectively, followed by DSA Part 2 Modules 5–7 with 17, 13 and 13 new published supplement lessons respectively, and DSA Part 2 Modules 8–23 with 126 new published supplement lessons (7, 10, 10, 10, 9, 6, 6, 5, 6, 12, 12, 6, 6, 5, 3 and 13; all 23 modules retain their original bulk-import files alongside the appended supplements). No Core Java module is empty. The remaining 171 pending topics are the 9 Java Fundamentals topics, 100 company prompts, 40 exception practice prompts, 20 SQL prompts and 2 unmapped outline entries.
 
 The complete 20,558-line text is retained byte-for-byte in `docs/sources/java-learning-material.txt`. The source manifest maps all nonblank learning lines 1-20,490 to imported articles or source references. The remaining conversation about link sharing/PDF creation is retained in the archive, not published as course lessons. No PDF file was attached, and no PDF was downloaded or reconstructed.
 
@@ -79,22 +81,22 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 | 2 | Binary Search | 32 | 0 | 1 |
 | 2 | Hashing | 25 | 0 | 2 |
 | 2 | Two Pointers | 23 | 0 | 3 |
-| 2 | Sliding Window | 12 | 0 | 2 |
-| 2 | Prefix Sum | 9 | 0 | 2 |
-| 2 | Linked Lists | 21 | 0 | 2 |
-| 2 | Stack and Queue | 21 | 0 | 2 |
-| 2 | Recursion and Backtracking | 19 | 0 | 1 |
-| 2 | Binary Trees | 20 | 0 | 1 |
-| 2 | Binary Search Trees | 11 | 0 | 1 |
-| 2 | Heap and Priority Queue | 12 | 0 | 1 |
-| 2 | Greedy Algorithms | 14 | 0 | 1 |
-| 2 | Graphs | 26 | 1 | 1 |
-| 2 | Dynamic Programming | 39 | 0 | 1 |
-| 2 | Bit Manipulation | 13 | 0 | 1 |
-| 2 | Mathematics and Number Theory | 10 | 0 | 1 |
-| 2 | Matrix | 10 | 0 | 1 |
-| 2 | Trie | 7 | 1 | 1 |
-| 2 | Advanced Data Structures | 10 | 0 | 2 |
+| 2 | Sliding Window | 19 | 0 | 2 |
+| 2 | Prefix Sum | 19 | 0 | 2 |
+| 2 | Linked Lists | 31 | 0 | 2 |
+| 2 | Stack and Queue | 31 | 0 | 2 |
+| 2 | Recursion and Backtracking | 28 | 0 | 1 |
+| 2 | Binary Trees | 26 | 0 | 1 |
+| 2 | Binary Search Trees | 17 | 0 | 1 |
+| 2 | Heap and Priority Queue | 17 | 0 | 1 |
+| 2 | Greedy Algorithms | 20 | 0 | 1 |
+| 2 | Graphs | 38 | 1 | 1 |
+| 2 | Dynamic Programming | 51 | 0 | 1 |
+| 2 | Bit Manipulation | 19 | 0 | 1 |
+| 2 | Mathematics and Number Theory | 16 | 0 | 1 |
+| 2 | Matrix | 15 | 0 | 1 |
+| 2 | Trie | 10 | 1 | 1 |
+| 2 | Advanced Data Structures | 23 | 0 | 2 |
 | 3 | Frequently Asked Java Interview Questions | 25 | 0 | 2 |
 | 3 | Interview Coding Practice | 12 | 0 | 1 |
 | 4 | Database Connectivity | 7 | 0 | 1 |
@@ -132,7 +134,9 @@ The complete ID/path table is generated in `docs/java-course-structure.md`. `npm
 
 ## Verification
 
-**After the DSA Part 2 Modules 5–7 supplement (current):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 1077/906/171/1189 totals and Modules 1–12 plus DSA Part 2 Modules 1–7 files), full server suite **169/169 passed** in 18 files/37 suites (~156 s), `content:validate` reports **1257 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md` with all 1189 article rows, and the client production build passed (1,813 modules). Browser walkthroughs remain unverified.
+**After the DSA Part 2 Modules 8–23 supplement (current):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 1203/1032/171/1315 totals and Modules 1–12 plus DSA Part 2 Modules 1–23 files), full server suite **169/169 passed** in 18 files/37 suites, `content:validate` reports **1383 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md` with all 1315 article rows, and the client production build passed (1,813 modules). Browser walkthroughs remain unverified.
+
+**Previous snapshot (after the DSA Part 2 Modules 5–7 supplement):** dedicated Java skeleton/import tests 10/10 passed (1077/906/171/1189 totals), full server suite 169/169 passed in 18 files/37 suites (~156 s), `content:validate` reported 1257 entities with 0 errors, `docs/java-course-structure.md` had all 1189 article rows, and the client production build passed (1,813 modules).
 
 **Previous snapshot (after the DSA Part 2 Modules 1–4 supplement):** dedicated Java skeleton/import tests 10/10 passed (1034/863/171/1146 totals), full server suite 169/169 passed in 18 files/37 suites (~157 s), `content:validate` reported 1214 entities with 0 errors, `docs/java-course-structure.md` had all 1146 article rows, and the client production build passed (1,813 modules).
 

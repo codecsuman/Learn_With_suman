@@ -4,7 +4,7 @@ Durable phase log. A new session should read this file first, then compare it wi
 No passwords, tokens or personal learning content belong in this file.
 
 Last updated: 2026-12-18 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
-Java material import, Modules 1–12 content and DSA Part 2 Modules 1–7 content. Latest full suite
+Java material import, Modules 1–12 content and DSA Part 2 Modules 1–23 content. Latest full suite
 169/169 passed; client build passed; browser UI checks B19–B49 and newer walkthroughs still unverified.
 
 ---
@@ -2452,3 +2452,90 @@ fabricate them. Await the next supplied DSA Part 2 module batch or Java Fundamen
 preserve existing bulk-import files/IDs/hashes and append new published supplements. Browser-based
 visual QA of `/courses`, the course reader and `/admin/content` remains pending until a desktop browser
 is connected.
+
+
+## DSA Part 2 Modules 8–23 content — 2026-12-18
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- DSA Part 2 Module 8 **Sliding Window** (`08-sliding-window/`): 7 published supplement lessons
+  (orders 15–21), covering 8.1 Introduction to Sliding Window through 8.7 Remaining Sliding Window
+  Problems.
+- Module 9 **Prefix Sum** (`09-prefix-sum/`): 10 published supplements (orders 12–21), covering 9.1
+  Introduction through 9.10 2D Prefix Sum.
+- Module 10 **Linked Lists** (`10-linked-lists/`): 10 published supplements (orders 24–33), covering
+  10.1 Introduction through 10.10 Remaining Linked List Problems.
+- Module 11 **Stack and Queue** (`11-stack-and-queue/`): 10 published supplements (orders 24–33),
+  covering 11.1 Stack through 11.10 Stack and Queue Practice Problems.
+- Module 12 **Recursion and Backtracking** (`12-recursion-and-backtracking/`): 9 published supplements
+  (orders 21–29), covering 12.1 Recursion through 12.9 Recursion and Backtracking Problems.
+- Module 13 **Binary Trees** (`13-binary-trees/`): 6 published supplements (orders 22–27), covering
+  13.1 Introduction through 13.6 Binary Tree Practice Problems.
+- Module 14 **Binary Search Trees** (`14-binary-search-trees/`): 6 published supplements (orders 13–18),
+  covering 14.1 Introduction through 14.6 BST Practice Problems.
+- Module 15 **Heap and Priority Queue** (`15-heap-and-priority-queue/`): 5 published supplements
+  (orders 14–18), covering 15.1 Heap through 15.5 Heap Practice Problems.
+- Module 16 **Greedy Algorithms** (`16-greedy-algorithms/`): 6 published supplements (orders 16–21),
+  covering 16.1 Introduction through 16.6 Greedy Practice Problems.
+- Module 17 **Graphs** (`17-graphs/`): 12 published supplements (orders 29–40), covering 17.1
+  Introduction through 17.12 Graph Practice Problems.
+- Module 18 **Dynamic Programming** (`18-dynamic-programming/`): 12 published supplements (orders
+  41–52), covering 18.1 Introduction through 18.12 Longest Increasing Subsequence — LC 300. The
+  supplied 18A–18E category headings organize the source but are not standalone lessons.
+- Module 19 **Bit Manipulation** (`19-bit-manipulation/`): 6 published supplements (orders 15–20),
+  covering 19.1 Bitwise Operators through 19.6 Generate Subsets Using Bitmasking.
+- Module 20 **Mathematics and Number Theory** (`20-mathematics-and-number-theory/`): 6 published
+  supplements (orders 12–17), covering 20.1 Euclidean Algorithm through 20.6 Permutations and
+  Combinations.
+- Module 21 **Matrix** (`21-matrix/`): 5 published supplements (orders 12–16), covering 21.1 Matrix
+  Traversal through 21.5 Matrix Practice Problems.
+- Module 22 **Trie** (`22-trie/`): 3 published supplements (orders 10–12), covering 22.1 Introduction
+  through 22.3 Trie Practice Problems.
+- Module 23 **Advanced Data Structures** (`23-advanced-data-structures/`): 13 published supplements
+  (orders 13–25): 23.1 Segment Tree through 23.10 Rolling Hash plus the three shared appendices —
+  DSA Placement Preparation — Priority Order, Important DSA Pattern Recognition Cheat Sheet and
+  Standard Format for Every DSA Coding Lesson.
+- Every original bulk-import file, ID and hash in Modules 8–23 was preserved. All 126 supplements use
+  schema v1, `role: lesson`, `contentStatus: published`, `published: true`, `tags: ["Java", "DSA"]`,
+  and module-appropriate topic groups and difficulty metadata.
+- Archived the supplied sources as `docs/sources/dsa-part-2-module-8-sliding-window.md` through
+  `docs/sources/dsa-part-2-module-23-advanced-data-structures.md`, plus
+  `docs/sources/dsa-part-2-modules-8-23-overview.md` and
+  `docs/sources/dsa-part-2-modules-8-23-placement-and-authoring.md`. These files are intentionally
+  outside the original 844-file bulk-import manifest.
+- Current registry: **1383 entities, 0 errors** (68 containers + 1315 articles/references), **1203
+  learning topics**, **1032 published**, **171 pending**, **112 source references**; preparation
+  **1032/1203 = 85.79%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for the DSA Part 2 Modules 8–23 supplements (7/10/10/10/9/6/6/5/6/12/12/6/6/5/3/13 appended lessons,
+  module totals, orders, permanent IDs, table/code/mermaid rendering assertions, shared appendix
+  assertions, and 1203/1032/171/1315 totals).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md` with all 1315 article rows.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring-rules.md`,
+  `docs/content-testing.md` and `docs/content-architecture.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites** against `lms_test`.
+- `npm.cmd run content:validate`: **1383 entities, 0 errors**.
+- `npm.cmd run content:java-report -- --write-doc`: regenerated `docs/java-course-structure.md` with
+  1203 topics / 1032 published / 171 pending / 1315 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched; tests used `lms_test` only.
+
+### Remaining work
+
+The nine Java Fundamentals topics still have no supplied source and remain pending/empty; do not
+fabricate them. The supplied DSA Part 2 Modules 8–23 batch is complete, and all DSA Part 2 modules 1–23
+have their preserved bulk-import files plus appended supplements. Browser-based visual QA of `/courses`,
+the course reader and `/admin/content` remains pending until a desktop browser is connected.

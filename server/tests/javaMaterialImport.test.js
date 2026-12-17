@@ -125,6 +125,34 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
   assert.equal(additions[0].id,firstId);assert.equal(additions[0].title,firstTitle);
   assert.equal(additions[additions.length-1].id,lastId);assert.equal(additions[additions.length-1].title,lastTitle);
  }
+ // DSA Part 2 Modules 8-23 append 7, 10, 10, 10, 9, 6, 6, 5, 6, 12, 12, 6, 6, 5, 3 and 13 published supplements.
+ for(const [moduleRef,baseOrder,existingCount,newCount,firstId,firstTitle,lastId,lastTitle] of [
+  ['file:java-data-structures-and-algorithms-sliding-window',14,14,7,'file:java-data-structures-and-algorithms-sliding-window-8-1-introduction-to-sliding-window','8.1 Introduction to Sliding Window','file:java-data-structures-and-algorithms-sliding-window-8-7-remaining-sliding-window-problems','8.7 Remaining Sliding Window Problems'],
+  ['file:java-data-structures-and-algorithms-prefix-sum',11,11,10,'file:java-data-structures-and-algorithms-prefix-sum-9-1-introduction','9.1 Introduction','file:java-data-structures-and-algorithms-prefix-sum-9-10-2d-prefix-sum','9.10 2D Prefix Sum'],
+  ['file:java-data-structures-and-algorithms-linked-lists',23,23,10,'file:java-data-structures-and-algorithms-linked-lists-10-1-introduction','10.1 Introduction','file:java-data-structures-and-algorithms-linked-lists-10-10-remaining-linked-list-problems','10.10 Remaining Linked List Problems'],
+  ['file:java-data-structures-and-algorithms-stack-and-queue',23,23,10,'file:java-data-structures-and-algorithms-stack-and-queue-11-1-stack','11.1 Stack','file:java-data-structures-and-algorithms-stack-and-queue-11-10-stack-and-queue-practice-problems','11.10 Stack and Queue Practice Problems'],
+  ['file:java-data-structures-and-algorithms-recursion-and-backtracking',20,20,9,'file:java-data-structures-and-algorithms-recursion-and-backtracking-12-1-recursion','12.1 Recursion','file:java-data-structures-and-algorithms-recursion-and-backtracking-12-9-recursion-and-backtracking-problems','12.9 Recursion and Backtracking Problems'],
+  ['file:java-data-structures-and-algorithms-binary-trees',21,21,6,'file:java-data-structures-and-algorithms-binary-trees-13-1-introduction','13.1 Introduction','file:java-data-structures-and-algorithms-binary-trees-13-6-binary-tree-practice-problems','13.6 Binary Tree Practice Problems'],
+  ['file:java-data-structures-and-algorithms-binary-search-trees',12,12,6,'file:java-data-structures-and-algorithms-binary-search-trees-14-1-introduction','14.1 Introduction','file:java-data-structures-and-algorithms-binary-search-trees-14-6-bst-practice-problems','14.6 BST Practice Problems'],
+  ['file:java-data-structures-and-algorithms-heap-and-priority-queue',13,13,5,'file:java-data-structures-and-algorithms-heap-and-priority-queue-15-1-heap','15.1 Heap','file:java-data-structures-and-algorithms-heap-and-priority-queue-15-5-heap-practice-problems','15.5 Heap Practice Problems'],
+  ['file:java-data-structures-and-algorithms-greedy-algorithms',15,15,6,'file:java-data-structures-and-algorithms-greedy-algorithms-16-1-introduction','16.1 Introduction','file:java-data-structures-and-algorithms-greedy-algorithms-16-6-greedy-practice-problems','16.6 Greedy Practice Problems'],
+  ['file:java-data-structures-and-algorithms-graphs',28,28,12,'file:java-data-structures-and-algorithms-graphs-17-1-introduction','17.1 Introduction','file:java-data-structures-and-algorithms-graphs-17-12-graph-practice-problems','17.12 Graph Practice Problems'],
+  ['file:java-data-structures-and-algorithms-dynamic-programming',40,40,12,'file:java-data-structures-and-algorithms-dynamic-programming-18-1-introduction','18.1 Introduction','file:java-data-structures-and-algorithms-dynamic-programming-18-12-longest-increasing-subsequence-lc-300','18.12 Longest Increasing Subsequence — LC 300'],
+  ['file:java-data-structures-and-algorithms-bit-manipulation',14,14,6,'file:java-data-structures-and-algorithms-bit-manipulation-19-1-bitwise-operators','19.1 Bitwise Operators','file:java-data-structures-and-algorithms-bit-manipulation-19-6-generate-subsets-using-bitmasking','19.6 Generate Subsets Using Bitmasking'],
+  ['file:java-data-structures-and-algorithms-mathematics-and-number-theory',11,11,6,'file:java-data-structures-and-algorithms-mathematics-and-number-theory-20-1-euclidean-algorithm','20.1 Euclidean Algorithm','file:java-data-structures-and-algorithms-mathematics-and-number-theory-20-6-permutations-and-combinations','20.6 Permutations and Combinations'],
+  ['file:java-data-structures-and-algorithms-matrix',11,11,5,'file:java-data-structures-and-algorithms-matrix-21-1-matrix-traversal','21.1 Matrix Traversal','file:java-data-structures-and-algorithms-matrix-21-5-matrix-practice-problems','21.5 Matrix Practice Problems'],
+  ['file:java-data-structures-and-algorithms-trie',9,9,3,'file:java-data-structures-and-algorithms-trie-22-1-introduction','22.1 Introduction','file:java-data-structures-and-algorithms-trie-22-3-trie-practice-problems','22.3 Trie Practice Problems'],
+  ['file:java-data-structures-and-algorithms-advanced-data-structures',12,12,13,'file:java-data-structures-and-algorithms-advanced-data-structures-23-1-segment-tree','23.1 Segment Tree','file:java-data-structures-and-algorithms-advanced-data-structures-standard-format-for-every-dsa-coding-lesson','Standard Format for Every DSA Coding Lesson'],
+ ]) {
+  const moduleEntities=entities.filter(e=>e.parentRef===moduleRef).sort((a,b)=>a.order-b.order);
+  const additions=moduleEntities.filter(e=>e.order>baseOrder);
+  assert.equal(moduleEntities.length,existingCount+newCount);
+  assert.equal(additions.length,newCount);
+  assert.ok(additions.every(e=>e.contentStatus==='published' && e.role==='lesson'));
+  assert.deepEqual(additions.map(e=>e.order),additions.map((_,index)=>baseOrder+index+1));
+  assert.equal(additions[0].id,firstId);assert.equal(additions[0].title,firstTitle);
+  assert.equal(additions[additions.length-1].id,lastId);assert.equal(additions[additions.length-1].title,lastTitle);
+ }
  const dsaTime=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-algorithm-fundamentals-1-1-time-complexity');
  assert.ok(dsaTime);assert.match(dsaTime.answerHtml,/<table>/);assert.match(dsaTime.answerHtml,/<pre><code class="language-java">/);assert.match(dsaTime.plainText,/auxiliary space/i);
  const dsaReversePairs=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-arrays-26-reverse-pairs-lc-493');
@@ -141,8 +169,18 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.ok(dsaRevision);assert.match(dsaRevision.answerHtml,/<table>/);assert.match(dsaRevision.plainText,/Trapping Rain Water/);
  const dsaChecklist=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-two-pointers-final-learning-checklist');
  assert.ok(dsaChecklist);assert.match(dsaChecklist.plainText,/Syllabus topics/);
+ const dsaMinSubarray=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-sliding-window-8-5-minimum-size-subarray-sum-lc-209');
+ assert.ok(dsaMinSubarray);assert.match(dsaMinSubarray.answerHtml,/<table>/);assert.match(dsaMinSubarray.answerHtml,/<pre><code class="language-java">/);assert.match(dsaMinSubarray.plainText,/positive-number constraint/);
+ const dsaHouseRobber=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-dynamic-programming-18-6-house-robber-lc-198');
+ assert.ok(dsaHouseRobber);assert.match(dsaHouseRobber.answerHtml,/<table>/);assert.match(dsaHouseRobber.answerHtml,/<pre><code class="language-java">/);assert.match(dsaHouseRobber.plainText,/Take/);
+ const dsaSegmentTree=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-advanced-data-structures-23-1-segment-tree');
+ assert.ok(dsaSegmentTree);assert.match(dsaSegmentTree.answerHtml,/language-mermaid/);assert.match(dsaSegmentTree.answerHtml,/<pre><code class="language-java">/);assert.match(dsaSegmentTree.plainText,/Range query/);
+ const dsaCheatSheet=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-advanced-data-structures-important-dsa-pattern-recognition-cheat-sheet');
+ assert.ok(dsaCheatSheet);assert.match(dsaCheatSheet.answerHtml,/<table>/);assert.match(dsaCheatSheet.plainText,/Monotonic deque/);
+ const dsaLessonFormat=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-advanced-data-structures-standard-format-for-every-dsa-coding-lesson');
+ assert.ok(dsaLessonFormat);assert.match(dsaLessonFormat.plainText,/Completion target/);
  const addedModules7to12=11+14+27+15+17+21;
- const addedDsaPart2Modules=9+27+18+17+17+13+13;
+ const addedDsaPart2Modules=9+27+18+17+17+13+13+126;
  const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
  assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
  const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
