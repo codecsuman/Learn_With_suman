@@ -1,0 +1,15 @@
+# Content authoring rules
+
+**Current source:** the later uploaded learning material supersedes the earlier instruction to wait for all topics. Its source-backed entries are imported under the existing six-part course, and the separately supplied Java Fundamentals roadmap + Introduction to Java lesson are published/pending under Module 1. Missing modules (Core Java modules 2–7) and unanswered exercises remain missing/pending; do not fabricate answers. See [import audit](java-material-import.md).
+
+- Follow the supplied source headings and sibling order. Never treat page numbers, difficulty headings or recommended practice counts as questions.
+- Source-backed topics from the later attachment are now imported; do not invent the missing chapters. The six-part module outline is supplied in `docs/sources/java-skeleton-request.txt`; its approved names are also captured in `docs/sources/java-module-outline.json`.
+- Assign globally unique permanent IDs. Repeated problems in different algorithm modules remain separate occurrences; retain their problem numbers, titles, difficulty and groups from the source.
+- Pending article: `contentStatus: pending`, `published: false`, empty body. Draft: `contentStatus: draft`, `published: false`. Published: `contentStatus: published`, `published: true`, nonempty sanitized body. Inconsistent states fail validation. Legacy metadata without a status retains its boolean publication behavior.
+- Course/part/module `published` controls container visibility. Publishing an article under an unpublished ancestor does not make it publicly readable. Container publication is not a claim that its lessons have been authored.
+- Article generators and the article template now create pending, empty articles. Other generated entity types remain draft by default. Do not execute generators merely to invent missing syllabus entries.
+- Use exact permanent parent IDs when slugs are ambiguous. New modules can be generated with `npm.cmd run content:create-module -- --part <permanent-part-id-without-file-prefix> --title "Exact supplied module title"`; then assign its syllabus order and publish its container when appropriate. Existing files are never silently overwritten.
+- When updating an existing answer, locate its existing file and preserve identity, hierarchy, order and other learning material. Do not replace files wholesale or edit personal study records.
+- Keep practice targets/instructions as reference sections, not synthetic topics. Optional topic-group metadata and deeper hierarchy need explicit implementation before importing those structures; do not flatten away source information to fit the current reader.
+- Run validation and regenerate reports after updates. Back up file content through source backups independently of MongoDB backups. No production database migration is needed for this file skeleton.
+- No executable Markdown JavaScript, secrets in content folders, fabricated answers, or automatic publication of unfinished learning content.

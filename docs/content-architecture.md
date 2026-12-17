@@ -1,0 +1,54 @@
+# Hybrid content architecture
+
+**Learning import update:** supplied material now exists under the Java module folders. The original byte-preserved text and line/ID/hash manifest live in `docs/sources/`. References (`role: reference`) are excluded from preparation counts and use separate reader navigation. Java Fundamentals also has the separately supplied 10-topic roadmap and published Introduction to Java lesson (9 topics remain pending). Earlier empty-syllabus statements below are historical. See [import audit](java-material-import.md).
+
+## Java skeleton update
+
+`server/content/courses/java/` now contains one course, six parts and 61 modules in the exact order supplied by the later master prompt. The bulk import and the separately supplied Module 1 roadmap populate 854 Markdown files (571 published learning articles, 171 pending topics, 112 source references). Core Java modules 2–7 remain empty. The source request and ordered module manifest are retained under `docs/sources/`; see `docs/java-course-structure.md` for IDs and paths generated from the registry.
+
+File articles have pending/draft/published status validation. Private owner syllabus/detail routes support pending outlines and draft preview; public APIs and exports retain published-only access. The owner preparation tracker derives scope counts from the registry and never writes personal completion. Personal file-article study state is stored in the parallel `ContentStudyState` collection keyed by `(ownerId, contentId)` and exposed through `/api/study/content/:contentId` and the merged study/search endpoints; legacy `StudyState` remains untouched. The course reader exposes Done/Favorite/notes/revision controls, a client-built table of contents and reading progress. Mixed-source CRUD, local assets, syntax highlighting, mathematics/diagrams, and push refresh remain incomplete.
+
+## Implemented structure
+
+```
+server/content/
+  categories.json
+  courses/                    # Java course + any code-authored courses
+  shared-assets/
+  templates/
+    skill.template.json
+    part.template.json
+    module.template.json
+    article.template.md
+server/src/content/contentRegistry.js
+server/src/services/unifiedContentService.js
+server/src/routes/content.js
+server/scripts/content.js
+server/scripts/benchmark-content.js
+server/tests/content.phase16.test.js
+client/src/api/content.js
+client/src/pages/CoursesPage.jsx
+client/src/pages/admin/ContentManagerPage.jsx
+```
+
+Existing MongoDB models, old APIs and study records are preserved. There is no migration and no production database write in this implementation. The additive `/api/content` API normalizes skills, modules and articles from MongoDB and files. Categories are reserved configuration, not yet a rendered grouping.
+
+A file course contains `skill.json`; optional nested parts contain `part.json`; modules contain `module.json`; articles are Markdown in a module directory. IDs are explicit metadata IDs prefixed with `file:`. Never change an ID after publishing: titles, filenames, paths and order can change independently. Duplicate IDs across all entity kinds are reported as errors.
+
+The registry scans at most once per two seconds on demand. A per-file modification-time/size cache avoids re-reading and rendering unchanged files. Public API responses omit source paths, drafts, descendants of draft ancestors and article bodies in the syllabus. The owner report includes drafts and relative source paths. Invalid edits retain the previous valid entity when available; invalid new files do not interrupt other courses. Renaming uses the same ID. Removed files are removed from the registry. Symlinks are excluded.
+
+Markdown uses existing marked and sanitize-html; the reader applies DOMPurify again and reuses exact code-copy controls from AnswerRenderer. The provider never inserts file bodies into MongoDB. Website-created content remains editable through existing administration pages. File entities advertise read-only capabilities. No generic file-write API exists.
+
+## Extension contracts and unfinished integration
+
+This is an architecture foundation, not completion of every Phase 15?25 acceptance criterion.
+
+- File `parentRef` overrides the folder parent. File parent kind checks are enforced. MongoDB parent reference existence checks, mixed-source creation/reassignment and the missing-parent recovery workflow remain to implement.
+- Existing `StudyState` retains ObjectId question references and its existing unique index. File study state has its own `ContentStudyState` collection keyed by `(ownerId, contentId)`; legacy endpoints still take only database question IDs. A future additive migration for merging the two must preserve existing records and indexes, with idempotent migration and restore tests.
+- Existing database export paths remain intact. File question/module/skill exports use the current three renderers. Complete-part and mixed-source exports, backup reference recovery and desktop export verification remain pending.
+- Global `/api/search` and favorites/revision merge published file articles with database content using `source` and `href`; `/api/content?q=` still matches metadata only. Pagination and safe highlight snippets beyond the current caps remain pending.
+- The reader provides a table of contents and reading progress. Local assets, aliases/friendly slugs, syntax highlighting, mathematics, diagrams, reading settings and focus mode remain pending.
+- Automatic scanning occurs when data is requested; no filesystem watcher, push notification or automatic browser refresh is installed. Refresh the page or use the owner reload control.
+- Article HTML is held in the registry, not a bounded lazy-body cache. Benchmark results describe current limitations, not a scalability guarantee.
+
+No paid services or new dependencies were introduced.

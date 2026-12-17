@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "new-part",
+  "slug": "new-part",
+  "title": "New part",
+  "description": "",
+  "order": 1,
+  "published": false
+}

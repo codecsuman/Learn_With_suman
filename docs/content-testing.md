@@ -1,0 +1,36 @@
+# Hybrid content verification
+
+## Automated checks (current)
+
+- Full server suite (`npm --prefix server test`, 2026-12-17): **169 tests, 169 passed, 0 failed, 37 suites**, ~112 s against `lms_test`. Includes `content.phase16.test.js` (9), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4) and `contentStudy.phase17.test.js` (6).
+- `contentStudy.phase17.test.js` uses a temporary file fixture plus `lms_test` and covers: content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates`.
+- `npm.cmd run content:validate`: **922 entities, 0 errors** (68 containers + 854 articles/references; Java Fundamentals has 10 topics: 1 published, 9 pending).
+- `npm.cmd run build:client`: production build passed (1,813 modules) after the course reader, hybrid study UI, theme overhaul and Content Manager redesign.
+- Earlier export smoke on an imported article: DOCX/PPTX/PDF file signatures passed (not a desktop-viewer check).
+
+## Manual browser checklist (pending)
+
+1. Create a disposable course, module and article with generators; publish all three.
+2. Browse `/courses`, select the course and open its article; check syllabus collapse, TOC anchors, reader progress bar and prev/next.
+3. Check code copying, tables, mobile layout, keyboard navigation and both themes (emerald/teal accent, subtle gradients).
+4. Change the article filename while retaining its ID; refresh and verify the link still opens.
+5. Signed in: mark a published article Done, Favorite, add a private note, mark it Review again; verify Home/Sidebar progress, `/favorites`, `/revision` and `/search` reflect the file article alongside database content, then verify non-owner/signed-out access stays blocked.
+6. Make metadata invalid; reload `/admin/content`, inspect errors and verify the prior valid content remains readable; test copy buttons and authoring command snippets.
+7. Check anonymous access to `/api/content/report` returns 401.
+8. Export published file question/module/skill in PDF, DOCX and PPTX and open the resulting files.
+9. Backup/restore round trip with file study state included; confirm legacy backups without `contentStudyStates` still validate.
+10. Confirm original database content, admin CRUD and study flows still work.
+
+Browser checks and existing B19–B49 remain unverified. Full requested TC01–TC30 acceptance is not yet achieved.
+
+## Performance report
+
+Command: `node server/scripts/benchmark-content.js` (or `npm.cmd run content:benchmark`). Generated fixtures live in a temporary directory and are removed afterwards. Node v24.18.0, current Windows workstation, tiny generated articles; no HTTP transport or database queries included. RSS is whole-process memory after each run and can include earlier allocations. Values are a single measured run, not averages or capacity targets.
+
+| Articles | Initial scan ms | Metadata list ms | Cached rescan ms | Process RSS MB | Validation errors |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 228 | 0.52 | 14 | 67 | 0 |
+| 1,000 | 2,191 | 1.63 | 144 | 90 | 0 |
+| 10,000 | 18,548 | 12.81 | 1,055 | 218 | 0 |
+
+The synchronous request-triggered full directory walk and retained article bodies need replacement with an incremental watcher and bounded lazy article cache before claiming efficient large-library operation. Startup and memory will increase with realistic article lengths.

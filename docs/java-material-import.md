@@ -1,0 +1,128 @@
+# Java learning material import
+
+The two supplied attachments are byte-identical. One source copy was imported; the second was not imported again.
+
+Source SHA-256: `7cb2f75a8fe76223113b46743a1e4deef5e045fb64a18b8eb5bc277374da8374`.
+
+## Actual result
+
+- 6 existing parts and 61 existing modules retained.
+- 570 published learning articles; 162 pending topics/exercises without a separate supplied answer.
+- 112 source references: 111 published and one owner-only draft containing the incomplete opening excerpt.
+- 844 Markdown files total; 732 learning topics/exercises counted for preparation.
+- Preparation: 570 / 732 = 77.87%. This measures content availability, not personal learning completion.
+
+### Java Fundamentals supplement (supplied separately later)
+
+The owner later supplied the Core Java Module 1 roadmap (10 topics) and the full **Introduction to Java** lesson. Those 10 explicit topic files now live under `server/content/courses/java/01-core-java/01-java-fundamentals/` with permanent IDs `file:java-core-java-java-fundamentals-<slug>`; the lesson is published and topics 2–10 are pending with empty bodies. Current totals are **854 Markdown files, 922 registry entities, 742 learning topics, 571 published, 171 pending, 112 source references**; preparation is **571 / 742 = 76.95%**. Core Java modules 2–7 still have no supplied material. The original bulk import manifest and hashes below remain the audit record for the 844 bulk-imported files; the Module 1 files are intentionally outside that manifest.
+
+Some detailed sections in the supplied source combine related concepts. Original outline occurrences retain separate titles and permanent IDs; their source spans may refer to the same supplied section. Repeated LC problems in different modules remain separate occurrences. Reviewed title aliases and explicit shared source sections match the original outline; no approximate title matching was used to publish uncertain answers. Unmatched outline items remain pending; unmatched detailed sections are retained as additional source-backed lessons.
+
+## Missing and limited source material
+
+The bulk attachment starts with `int result = 10 / 0;` midway through Exception Handling. Java Fundamentals has since been supplied separately (10 topics: 1 published, 9 pending). Core Java modules 2–7 still have no supplied material:
+- Control Flow
+- Basic Java Programming Questions
+- Pattern Programming
+- Methods
+- Object-Oriented Programming
+- Strings
+
+The complete 20,558-line text is retained byte-for-byte in `docs/sources/java-learning-material.txt`. The source manifest maps all nonblank learning lines 1-20,490 to imported articles or source references. The remaining conversation about link sharing/PDF creation is retained in the archive, not published as course lessons. No PDF file was attached, and no PDF was downloaded or reconstructed.
+
+Interactive quiz/tracker/diagram content was pasted as rendered text. Hidden questions, hidden answers, chart geometry, widget state and interactive behavior are not present. The available visible text is preserved as static reference material. Claims such as "20 MCQs" are source claims, not proof that all twenty questions were supplied. The company lists are representative practice, not verified previous-year interview questions. No 950-question target was expanded into fabricated questions.
+
+Java, SQL and Spring snippets are imported educational examples. They have not been individually compiled or executed; the app does not execute uploaded code. Mathematical notation is preserved in fenced text because the reader has no math renderer. No technical research or external-link verification was performed as part of this source import.
+
+## Where to open the content
+
+- `/courses/file%3Ajava`: course, parts, modules and articles.
+- `/courses/file%3Ajava/articles/file%3Ajava-core-java-java-fundamentals-introduction-to-java`: published Introduction to Java lesson (the other 9 Fundamentals topics are pending).
+- Sign in to view pending topics and draft source material, and to use Done/Favorite/notes/revision in the reader.
+- `/admin/content`: preparation totals, filters, IDs, Copy File Path and copyable authoring commands.
+- The sidebar supports title, group and LeetCode-number filtering, including Easy/Medium/Hard and DP subgroup labels.
+- Source references are grouped separately, excluded from preparation counts and separated from lesson navigation.
+
+## Module coverage
+
+| Part | Module | Published learning | Pending | References |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Java Fundamentals | 1 | 9 | 0 |
+| 1 | Control Flow | 0 | 0 | 0 |
+| 1 | Basic Java Programming Questions | 0 | 0 | 0 |
+| 1 | Pattern Programming | 0 | 0 | 0 |
+| 1 | Methods | 0 | 0 | 0 |
+| 1 | Object-Oriented Programming | 0 | 0 | 0 |
+| 1 | Strings | 0 | 0 | 0 |
+| 1 | Exception Handling | 48 | 40 | 31 |
+| 1 | Collections Framework | 21 | 0 | 4 |
+| 1 | Modern Java Features | 13 | 0 | 3 |
+| 1 | Multithreading and Concurrency | 15 | 0 | 3 |
+| 1 | Advanced Java Fundamentals | 17 | 0 | 4 |
+| 2 | Algorithm Fundamentals | 8 | 0 | 8 |
+| 2 | Arrays | 26 | 0 | 1 |
+| 2 | Strings | 17 | 0 | 1 |
+| 2 | Sorting Algorithms | 12 | 0 | 1 |
+| 2 | Binary Search | 15 | 0 | 1 |
+| 2 | Hashing | 12 | 0 | 2 |
+| 2 | Two Pointers | 10 | 0 | 3 |
+| 2 | Sliding Window | 12 | 0 | 2 |
+| 2 | Prefix Sum | 9 | 0 | 2 |
+| 2 | Linked Lists | 21 | 0 | 2 |
+| 2 | Stack and Queue | 21 | 0 | 2 |
+| 2 | Recursion and Backtracking | 19 | 0 | 1 |
+| 2 | Binary Trees | 20 | 0 | 1 |
+| 2 | Binary Search Trees | 11 | 0 | 1 |
+| 2 | Heap and Priority Queue | 12 | 0 | 1 |
+| 2 | Greedy Algorithms | 14 | 0 | 1 |
+| 2 | Graphs | 26 | 1 | 1 |
+| 2 | Dynamic Programming | 39 | 0 | 1 |
+| 2 | Bit Manipulation | 13 | 0 | 1 |
+| 2 | Mathematics and Number Theory | 10 | 0 | 1 |
+| 2 | Matrix | 10 | 0 | 1 |
+| 2 | Trie | 7 | 1 | 1 |
+| 2 | Advanced Data Structures | 10 | 0 | 2 |
+| 3 | Frequently Asked Java Interview Questions | 25 | 0 | 2 |
+| 3 | Interview Coding Practice | 12 | 0 | 1 |
+| 4 | Database Connectivity | 7 | 0 | 1 |
+| 4 | Java Backend Development | 17 | 0 | 1 |
+| 5 | DBMS | 7 | 0 | 1 |
+| 5 | SQL | 6 | 20 | 1 |
+| 5 | Operating System | 6 | 0 | 1 |
+| 5 | Computer Networks | 5 | 0 | 1 |
+| 5 | Software Engineering | 5 | 0 | 1 |
+| 5 | System Design | 5 | 0 | 1 |
+| 5 | Low-Level Design | 4 | 0 | 1 |
+| 5 | Aptitude | 3 | 0 | 1 |
+| 6 | TCS NQT | 0 | 8 | 1 |
+| 6 | Infosys | 0 | 7 | 1 |
+| 6 | Wipro | 0 | 7 | 1 |
+| 6 | Cognizant | 0 | 7 | 1 |
+| 6 | Accenture | 0 | 7 | 1 |
+| 6 | Capgemini | 0 | 7 | 1 |
+| 6 | HCLTech | 0 | 7 | 1 |
+| 6 | LTIMindtree | 0 | 7 | 1 |
+| 6 | Deloitte | 0 | 7 | 1 |
+| 6 | Zoho | 0 | 7 | 1 |
+| 6 | Amazon | 0 | 8 | 1 |
+| 6 | Microsoft | 0 | 7 | 1 |
+| 6 | Adobe | 0 | 7 | 1 |
+| 6 | Oracle | 0 | 7 | 3 |
+
+## Reproducible import and future answers
+
+`python server/scripts/import-java-material.py` performs an audit preview. `--apply` is a checksum-pinned initial import; it preflights destinations, refuses changed files or a conflicting manifest and never contacts MongoDB. It is not an update command for authored answers. Imported Markdown carries explicit IDs and source-line provenance; the manifest records original file/body/source hashes and outline source lines.
+
+For future answers, locate the existing pending entry in the tracker and provide the exact hierarchy plus its permanent ID or relative source path. Edit only that article, retain its ID and ordering, and publish only the supplied answer. Do not rerun the original import to overwrite authored edits. Update the per-file import audit/test expectations deliberately when intentionally revising imported content. Personal study data must remain untouched.
+
+The complete ID/path table is generated in `docs/java-course-structure.md`. `npm.cmd run content:java-report -- --write-doc` refreshes it from the registry.
+
+## Verification
+
+**After the Java Fundamentals supplement and hybrid study work (current):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 742/571/171/854 totals and Module 1 files), full server suite **169/169 passed** in 18 files/37 suites (~112 s) including the new content-study suite, `content:validate` reports **922 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md`, and the client production build passed (1,813 modules). Browser walkthroughs remain unverified.
+
+**Bulk-import snapshot (historical, before the Module 1 supplement):** dedicated import and skeleton tests on the final mapping 10/10; clean importer rerun preserved 844-file inventory and hashes; content validation 912 entities, zero errors; full server suite 163 passed in 33 suites; production build passed. Actual imported-article PDF, DOCX and PPTX generation passed file-signature checks (75,542 / 12,180 / 143,704 bytes). Desktop document viewing and individual educational snippets remain unverified.
+
+## Remaining platform limitations
+
+After this import, file-article personal progress/favorites/notes/revision, global body search, the course-reader table of contents/reading progress, and backup coverage for `ContentStudyState` were implemented (see `PROGRESS.md`). Mixed-source child editing/recovery, complete-part exports, richer diagrams/math, local assets and automatic browser push refresh remain unfinished. Use page refresh or Reload and validate after edits.

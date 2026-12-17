@@ -1,0 +1,223 @@
+# Project Implementation Plan — Personal MERN LMS
+
+Execution order, deliverables and exit criteria for all 14 phases. Each phase ends with a report and a
+`PROGRESS.md` update.
+
+## Phase 0 — Documentation and scaffolding (this step)
+
+**Deliverables:** `docs/*` set, root `README.md`, `.gitignore`, `PROGRESS.md`, `server/` and `client/`
+package manifests.
+
+**Exit criteria:** folders exist, dependencies install, no secrets committed.
+
+## Phase 1 — Verify the backend and connect React
+
+**Build**
+- Express app on `127.0.0.1:5000` with `helmet`, allow-listed CORS, JSON body limit, request id.
+- MongoDB connection with retry/backoff and clear logs; `connectionState` exposed on `/api/health`.
+- Models: `Skill`, `Module`, `Question`, `StudyState`.
+- Read routes: health, skills, modules (`?skillId=`), questions (`?moduleId=`), detail reads.
+- React app: Vite, Router, Axios client, `AppShell` layout, Home / Skill / Module / Question / 404 pages,
+  loading / empty / error+retry states, light+dark theme.
+- Idempotent `seed:sample` script for demo data (upserts only).
+
+**Exit criteria**
+- `GET /api/health` → `200`, `db.state = connected`.
+- Browser shows real skills and questions; empty DB shows an empty state.
+- Killing the API shows an error with a working Retry.
+- No write endpoint exists yet.
+
+## Phase 2 — Owner login and admin layout ✅ (implemented)
+
+**Built**
+- `owners` collection, bcrypt hash (cost 12), `owner:create` CLI script with `--force` reset and no
+  password echo.
+- `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` with a 12 h JWT in an HttpOnly,
+  `SameSite=Lax` cookie; `requireOwner` + `requireTrustedOrigin` middleware; 10/15 min login rate limit.
+- `/admin/login`, protected `/admin` dashboard with real counts, admin shell, "View as learner",
+  "Log out", 401 auto sign-out.
+
+**Exit criteria**
+- Valid login works, invalid login is rejected with a generic message. ✅
+- Refresh keeps the session; expiry and logout return `401` on the next admin call. ✅
+- Direct unauthenticated admin access → `401`, database unchanged. ✅ (no content write exists yet;
+  `GET /api/admin/stats` is the protected probe)
+
+## Phase 3 — Admin content management and paste editor ✅ (implemented)
+
+**Built**
+- CRUD + full-list reorder for skills, modules, questions; server validation; normalised duplicate
+  detection; `409 HAS_CHILDREN` on non-empty deletes; question delete cascades its `studystates`.
+- Admin screens: skills list, modules list with skill filter, questions list with skill/module filters,
+  and one question editor for create/edit.
+- Question form: skill/module selectors (locked after creation), title, tags, TipTap 2 editor with the
+  contract toolbar, explicit Paste Markdown dialog, Preview using the learner renderer, Save, Cancel,
+  "View as learner", `beforeunload` unsaved guard and disabled-while-saving double-submit protection.
+- Server-side HTML sanitisation allow-list + safe link policy; blank/script-only answers rejected.
+- Delete confirmation dialog; deleting a question requires typing its exact title. Reorder uses
+  keyboard-accessible up/down buttons. The editor route is lazy-loaded.
+
+**Exit criteria**
+- Create → read-back → edit → delete verified for all three collections by 21 API tests and a live
+  PowerShell run against `lms`; temporary records were removed and the seeded data ended unchanged at
+  1/1/1. ✅
+- Blank answers, duplicates, cancelled deletes, non-empty deletes and failed validation return stable error
+  codes and change nothing. ✅
+- The same journey through the browser (B19–B27) is **not yet verified** because the browser tool was
+  disconnected; it is documented as manual QA.
+
+## Phase 4 — Learner experience and search ✅ (implemented)
+
+**Built** — `GET /api/search?q=&skillId=&moduleId=` with plain-text verification, ranking, context and a
+50-result cap; `/search` page with 300 ms debounce, abort-on-change, URL-synced query + skill filter,
+highlighted snippets, idle/loading/error+retry/no-match/results states; search entry points in the sidebar,
+mobile header and Home. Existing breadcrumbs, prev/next, code Copy, 360 px layout and missing-ID pages were
+re-checked and left working.
+
+**Exit criteria**
+- Find a term by answer text (`metaspace`, `bytecode`) and open the question: verified by 18 API tests and a
+  live request against the seeded `lms` library. ✅
+- HTML tag/attribute names never match; every query term is required; regex characters are escaped. ✅
+- Browser checks (search typing, opening a result, 360 px layout, focus, keyboard) are **not yet verified**
+  because the browser tool is disconnected; listed as B28–B33 in `testing-and-qa-debugging.md`.
+
+## Phase 5 — PDF, Word, PowerPoint ✅ (implemented)
+
+**Built** — public `GET /api/exports/:scope/:id?format=pdf|docx|pptx`; `services/export/contentLoader.js`
+ordered model that never reads study state; `docxRenderer` (`docx`), `pptxRenderer` (`pptxgenjs`: cover,
+one question per slide, labelled continuation slides), `pdfRenderer` (`puppeteer-core` + local Chrome/Edge
+with PDFKit fallback); safe slug filenames; `ExportMenu` on question/module/skill pages.
+
+**Exit criteria** — all nine scope/format combinations produce real non-empty files with correct MIME,
+order, tables, code and long answers (9 API tests, DOCX/PPTX archives inspected). ✅ Browser download and
+visual PDF/DOCX/PPTX inspection are **not yet verified** (browser disconnected).
+
+## Phase 6 — Five module types ✅ (implemented)
+
+**Built** — `GET /api/modules/:id/content` with ordered sanitised answers (summary endpoint still omits
+answers); `ModuleTypeReader` for `qa`, `notes`, `cheatsheet`, `roadmap`, `prompt`; prompt cards have a real
+clipboard Copy; existing modules stay `qa`, no answer rewriting.
+
+**Exit criteria** — content endpoint returns answers in order for non-Q&A types, all five types accepted
+and unknown rejected, empty module works (5 API tests). ✅ Browser layout and Copy checks are **not yet
+verified**.
+
+## Phase 7 — Backup and restore ✅ (implemented)
+
+**Built** — owner-only `GET /api/backup/export` (versioned JSON with content + owner's study state, no
+secrets), `POST /api/backup/validate` (dry run, collects all errors, destination counts),
+`POST /api/backup/restore` (`confirm: "REPLACE"`, pre-restore snapshot in `BACKUP_DIR`/`server/backups/`,
+replace with ids preserved, answers re-sanitised, best-effort re-insert of previous snapshot on error);
+`/admin/backup` screen. `mongodump`/`mongorestore` remain documented as an optional layer (not installed here).
+
+**Exit criteria** — export/restore round trip into `lms_test` preserves ids, counts, order and study
+state; malformed files rejected without touching data; snapshot written before replacement (10 API tests).
+✅ Browser flow is **not yet verified**.
+
+## Phase 8 — Progress ✅ (implemented)
+
+**Built** — owner-only study routes; `PUT /api/study/:questionId/progress` field-scoped `done` upsert;
+`GET /api/study/progress` real overall/skill/module counts, `doneQuestionIds`, `favoriteQuestionIds`,
+`0 of 0 = 0%`; `StudyProvider`, progress bars on Home/skill/module, done toggles, sidebar markers.
+
+**Exit criteria** — aggregates, default state, undo, owner isolation and zero-question case covered by 7
+API tests. ✅ Browser bar/marker update is **not yet verified**.
+
+## Phase 9 — Favorites ✅ (implemented)
+
+**Built** — accessible star toggles in lists, sidebar and lesson; field-scoped
+`PUT /api/study/:questionId/favorite`; owner-only `GET /api/study/favorites?q=` with context, plain-text
+snippets and search; `/favorites` page. Saves are server-first (save → refresh, `favoriteTick`), with an
+inline error on failure rather than optimistic rollback.
+
+**Exit criteria** — toggle preserves progress/note/revision, list/search/isolation covered by 7 API tests.
+✅ Browser star flow is **not yet verified**.
+
+## Phase 10 — My Notes ✅ (implemented)
+
+**Built** — private `PUT /api/study/:questionId/note` (plain text ≤ 20 000 chars, field-scoped);
+`NoteEditor` with 800 ms debounce, serialised saves with latest-draft-next, saving/saved/error chip,
+Retry, clear note and `beforeunload` guard; notes excluded from public reads, search, favourites and
+module content.
+
+**Exit criteria** — persistence, limits, field isolation and no-leak checks covered by 5 API tests.
+✅ Browser autosave/retry/clear/leave-warning checks are **not yet verified**.
+
+## Phase 11 — Revision mode ✅ (implemented)
+
+**Built** — `PUT /api/study/:questionId/revision` (`"" | "got-it" | "review"`, `lastReviewedAt`);
+owner-only `GET /api/study/revision?skillId=&moduleId=&scope=review|all` with `missedCount`; `/revision`
+page with hidden answer → Show answer, Previous/Next, Shuffle, Got it / Review again, summary and Repeat
+missed.
+
+**Exit criteria** — persistence, review/all scopes, filters, isolation and validation covered by 8 API
+tests. ✅ Browser session flow is **not yet verified**.
+
+## Phase 12 — Bulk import ✅ (implemented)
+
+**Built** — owner-only `POST /api/import/preview` and `POST /api/import/commit` (`confirm: true`) for JSON,
+Markdown and plain text into an existing module; 500-row and 500 000-character limits; Markdown splits on
+`##` outside fences, `marked` + shared sanitiser; text splits on `---`; duplicate detection against module
+and in-file; created/skipped/failed report; idempotent retry; `/admin/import` page.
+
+**Exit criteria** — parsers, duplicates, sanitisation, limits, confirmation and retry covered by 8 API
+tests. ✅ Browser preview/commit flow is **not yet verified**.
+
+> Phases 5–12 were verified by automated API tests and `vite build`; no desktop browser was connected, so
+> all manual browser checks (B19–B45 in `testing-and-qa-debugging.md`) remain pending.
+
+## Phase 13 — Prompt library ✅
+
+**Build** — prompt cards, tags, expand, copy exact text, title search + tag filter, original source kept
+in backups.
+
+Shipped: `GET /api/prompts?q=&tag=` across prompt modules with tag counts, module/skill context, 200-item
+cap and validation; server-built `plainText` (`services/promptService.js`) that preserves `{{placeholders}}`,
+line breaks and code-block whitespace while leaving viewer chrome out; shared `PromptCard` with collapsed
+preview, Show full prompt / Collapse, Copy prompt feedback, Open and Export; `/prompts` page with URL-synced
+debounced title search and tag chips (All restores everything); `plainText` also exposed by
+`/api/modules/:id/content`; sidebar **Prompts** entry. Backups keep the original prompt source unchanged.
+
+**Exit criteria** — `{{topic}}` and code fences copy byte-for-byte (server `plainText` asserted exactly in
+tests and copied verbatim by the client); title search, tag filter, combined filter and clearing are covered
+by 9 API tests in `prompts.phase13.test.js`. UI copy action is not browser-verified (browser disconnected).
+
+## Phase 14 — Release checks and handoff ✅ (manual browser checks pending)
+
+**Build** — lint, tests, production build, full workflow re-run on a clean test DB, backup round trip, all
+exports, responsive/theme/keyboard/session checks, README completion.
+
+Shipped / run: `release.phase14.test.js` (4 end-to-end tests on a clean `lms_test`: J1 journey, study +
+privacy + all export formats, import preview/commit/retry + backup validate/restore round trip with safety
+snapshot, API surface/guards); `node --check` over 76 server JS files; client production build; live
+read-only API check on the real `lms` database (`0.14.0`); README completed with import examples, export
+dependencies, backup/recovery and MongoDB/port troubleshooting. No ESLint config exists, so syntax check +
+build + tests served as the lint-equivalent gate.
+
+**Exit criteria** — no regressions: full suite 143/143 passing and build passing; documentation covers
+prerequisites, setup, env vars, owner creation, startup, tests, import examples, export dependencies,
+backup/recovery, MongoDB and port troubleshooting. ✅ Manual browser checks B19–B49 remain pending because no
+desktop browser was connected.
+
+---
+
+## Cross-cutting workstreams
+
+| Stream | Where it lands |
+| --- | --- |
+| Accessibility | every phase; audit in 14 |
+| Validation | server first from Phase 3 |
+| Error states | every fetch, from Phase 1 |
+| Tests | grows per phase; `server/tests/` + manual matrix |
+| Docs | updated with each contract change |
+
+## Risk register
+
+| Risk | Mitigation |
+| --- | --- |
+| Data loss from a bad script | backup before writes; tests on `lms_test`; restore rehearsal in Phase 7 |
+| Sanitisation bypass | server-side allow-list + DOMPurify on render |
+| Session loss mid-edit | keep editor state, re-auth prompt (Phase 2/3) |
+| Export clipping | page-break rules, continuation slides, manual visual check |
+| Port conflicts | documented `netstat`/`Get-NetTCPConnection` troubleshooting |
+| Token/session limits of the AI agent | `PROGRESS.md` is the durable handoff artefact |

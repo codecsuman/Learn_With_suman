@@ -1,0 +1,23 @@
+{
+  "name": "learn-with-suman",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal MERN LMS - monorepo convenience scripts",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:server": "npm --prefix server start",
+    "seed:sample": "npm --prefix server run seed:sample",
+    "test:server": "npm --prefix server test",
+    "build:client": "npm --prefix client run build",
+    "content:create-skill": "npm --prefix server run content:create-skill --",
+    "content:create-part": "npm --prefix server run content:create-part --",
+    "content:create-module": "npm --prefix server run content:create-module --",
+    "content:create-article": "npm --prefix server run content:create-article --",
+    "content:validate": "npm --prefix server run content:validate --",
+    "content:report": "npm --prefix server run content:report --",
+    "content:benchmark": "npm --prefix server run content:benchmark",
+    "content:java-report": "npm --prefix server run content:java-report --"
+  }
+}

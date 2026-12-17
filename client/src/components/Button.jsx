@@ -1,0 +1,28 @@
+const VARIANTS = {
+  primary: 'bg-accent text-white hover:opacity-90 active:opacity-95 disabled:opacity-50',
+  secondary:
+    'border border-line bg-surface text-ink hover:bg-surface-2 disabled:opacity-50',
+  ghost: 'text-muted hover:bg-surface-2 hover:text-ink disabled:opacity-50',
+  danger: 'bg-danger text-white hover:opacity-90 disabled:opacity-50',
+};
+
+const SIZES = {
+  sm: 'h-8 gap-1.5 px-3 text-sm',
+  md: 'h-10 gap-2 px-4 text-sm',
+};
+
+export function buttonClasses({ variant = 'primary', size = 'md', className = '' } = {}) {
+  return [
+    'inline-flex items-center justify-center rounded-lg font-medium transition',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+    VARIANTS[variant] ?? VARIANTS.primary,
+    SIZES[size] ?? SIZES.md,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export default function Button({ variant = 'primary', size = 'md', className = '', type = 'button', ...props }) {
+  return <button type={type} className={buttonClasses({ variant, size, className })} {...props} />;
+}

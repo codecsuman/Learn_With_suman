@@ -1,0 +1,97 @@
+{
+  "source": "java-skeleton-request.txt",
+  "topicImportStatus": "waiting-for-full-roadmap",
+  "parts": [
+    {
+      "title": "Core Java",
+      "modules": [
+        "Java Fundamentals",
+        "Control Flow",
+        "Basic Java Programming Questions",
+        "Pattern Programming",
+        "Methods",
+        "Object-Oriented Programming",
+        "Strings",
+        "Exception Handling",
+        "Collections Framework",
+        "Modern Java Features",
+        "Multithreading and Concurrency",
+        "Advanced Java Fundamentals"
+      ]
+    },
+    {
+      "title": "Data Structures and Algorithms",
+      "modules": [
+        "Algorithm Fundamentals",
+        "Arrays",
+        "Strings",
+        "Sorting Algorithms",
+        "Binary Search",
+        "Hashing",
+        "Two Pointers",
+        "Sliding Window",
+        "Prefix Sum",
+        "Linked Lists",
+        "Stack and Queue",
+        "Recursion and Backtracking",
+        "Binary Trees",
+        "Binary Search Trees",
+        "Heap and Priority Queue",
+        "Greedy Algorithms",
+        "Graphs",
+        "Dynamic Programming",
+        "Bit Manipulation",
+        "Mathematics and Number Theory",
+        "Matrix",
+        "Trie",
+        "Advanced Data Structures"
+      ]
+    },
+    {
+      "title": "Java Technical Interview Preparation",
+      "modules": [
+        "Frequently Asked Java Interview Questions",
+        "Interview Coding Practice"
+      ]
+    },
+    {
+      "title": "Java Development",
+      "modules": [
+        "Database Connectivity",
+        "Java Backend Development"
+      ]
+    },
+    {
+      "title": "Placement Computer Science Fundamentals",
+      "modules": [
+        "DBMS",
+        "SQL",
+        "Operating System",
+        "Computer Networks",
+        "Software Engineering",
+        "System Design",
+        "Low-Level Design",
+        "Aptitude"
+      ]
+    },
+    {
+      "title": "Company-Wise Coding Preparation",
+      "modules": [
+        "TCS NQT",
+        "Infosys",
+        "Wipro",
+        "Cognizant",
+        "Accenture",
+        "Capgemini",
+        "HCLTech",
+        "LTIMindtree",
+        "Deloitte",
+        "Zoho",
+        "Amazon",
+        "Microsoft",
+        "Adobe",
+        "Oracle"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "new-module",
+  "slug": "new-module",
+  "title": "New module",
+  "description": "",
+  "order": 1,
+  "published": false,
+  "type": "notes"
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "java-data-structures-and-algorithms-prefix-sum",
+  "slug": "prefix-sum",
+  "title": "Prefix Sum",
+  "type": "notes",
+  "order": 9,
+  "published": true,
+  "outlineStatus": "source-imported"
+}

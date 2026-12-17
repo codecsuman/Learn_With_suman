@@ -1,0 +1,37 @@
+import { env } from '../config/env.js';
+import { Owner } from '../models/Owner.js';
+import { clearSessionCookieOptions, verifySessionToken } from '../services/authService.js';
+import { unauthorized } from '../utils/httpError.js';
+import { asyncHandler } from './asyncHandler.js';
+
+/**
+ * Every write route, every admin route and all private study data go through this.
+ * Missing, malformed, expired and orphaned tokens all produce a clear 401.
+ */
+export const requireOwner = asyncHandler(async (req, res, next) => {
+  const token = req.cookies?.[env.cookieName];
+
+  if (!token) {
+    return next(unauthorized('Sign in to continue.'));
+  }
+
+  let payload;
+  try {
+    payload = verifySessionToken(token);
+  } catch (error) {
+    res.clearCookie(env.cookieName, clearSessionCookieOptions());
+    if (error?.name === 'TokenExpiredError') {
+      return next(unauthorized('Your session expired. Sign in again.', 'SESSION_EXPIRED'));
+    }
+    return next(unauthorized('Your session is not valid. Sign in again.'));
+  }
+
+  const owner = await Owner.findById(payload.sub);
+  if (!owner) {
+    res.clearCookie(env.cookieName, clearSessionCookieOptions());
+    return next(unauthorized('Your session is no longer valid. Sign in again.'));
+  }
+
+  req.owner = owner;
+  return next();
+});

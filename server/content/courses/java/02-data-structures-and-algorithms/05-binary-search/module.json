@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "java-data-structures-and-algorithms-binary-search",
+  "slug": "binary-search",
+  "title": "Binary Search",
+  "type": "notes",
+  "order": 5,
+  "published": true,
+  "outlineStatus": "source-imported"
+}

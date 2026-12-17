@@ -1,0 +1,28 @@
+# Authoring courses in VS Code
+
+**Current Java workflow:** the six-part, 61-module skeleton under `server/content/courses/java/` is populated. The bulk import supplied 844 Markdown files (Exception Handling onward, references and practice prompts). Java Fundamentals was then supplied separately: its 10-topic roadmap and full Introduction to Java lesson are published/pending files under `01-core-java/01-java-fundamentals/`. Core Java modules 2–7 still have no source and stay empty. See [the module mapping](java-course-structure.md) and [answer integration rules](adding-learning-answers.md). The article generator creates pending articles with an empty body; skill/part/module generators create drafts. Other entity generators still create drafts.
+
+Run commands from the repository root. On Windows PowerShell where npm.ps1 is blocked, use `npm.cmd` instead of `npm`.
+
+```powershell
+npm.cmd run content:create-skill -- --id my-course --title "My Course"
+npm.cmd run content:create-part -- --skill my-course --id core --title "Core"
+npm.cmd run content:create-module -- --part core --id fundamentals --title "Fundamentals"
+npm.cmd run content:create-article -- --module fundamentals --id my-topic --title "My Topic"
+npm.cmd run content:validate
+npm.cmd run content:report
+```
+
+Existing files are never overwritten. Generated IDs include a short UUID unless you explicitly supply `--id`; parent arguments accept the parent slug or its metadata ID. Keep IDs permanent. Use unique parent slugs to avoid ambiguity. Keep folder paths unchanged when generating new children from a particular parent.
+
+Generators write JSON configuration and JSON front matter between `---` delimiters. JSON is a YAML subset. The loader also accepts simple YAML scalar fields, JSON inline arrays, and indented lists of strings. Full YAML features (multiline scalars, anchors, nested mappings) are not currently supported; unsupported syntax produces a validation error. Preserve the delimiters.
+
+Paste learning material below the article front matter. Use Markdown headings, fenced code with a language name, tables, lists, blockquotes and links. Article headings are flexible; no fixed eleven-section format is required. Local asset links are not supported yet; use trusted HTTPS images until the asset resolver is implemented.
+
+Set `published` to true on the skill, optional part, module and article when ready. A draft parent hides every descendant from public views and exports. Published articles need `contentStatus: "published"` with a non-empty sanitized body; pending articles must keep an empty body; drafts are owner-preview only. Save, run validation, then open `/courses` in your browser. Select your course and an article from its syllabus. The admin `/admin/content` screen can reload and validate file content, filter statuses/parts/modules/difficulty, copy relative source paths and copy authoring commands. Edit file content in VS Code; use the existing admin skills/modules/questions pages for database content.
+
+The course reader at `/courses/:courseId/articles/:articleId` shows sanitized Markdown prose, a client-built table of contents for `h2`/`h3` headings, reading progress, previous/next links, source/reference badges and exports. Signed-in owners also get Done, Favorite, private notes and revision controls for published articles; these write to `ContentStudyState` and are merged into Home, Sidebar, Search, Favorites, Revision and Progress without touching `StudyState`.
+
+The registry notices saved changes on the next API request after its two-second refresh interval. Reload the browser to request updated content. Restarting the API also rediscovers content.
+
+File backups are your project source backup. The MongoDB JSON backup includes optional `contentStudyStates` for file-article study state, but it never includes the Markdown/JSON course files themselves. Back up both independently. Never put credentials or .env files in a content directory.

@@ -1,0 +1,47 @@
+{
+  "name": "learn-with-suman-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal MERN LMS - Express + MongoDB API",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "seed:sample": "node scripts/seed-sample.js",
+    "owner:create": "node scripts/create-owner.js",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "content:create-skill": "node scripts/content.js create-skill",
+    "content:create-part": "node scripts/content.js create-part",
+    "content:create-module": "node scripts/content.js create-module",
+    "content:create-article": "node scripts/content.js create-article",
+    "content:validate": "node scripts/content.js validate",
+    "content:report": "node scripts/content.js report",
+    "content:benchmark": "node scripts/benchmark-content.js",
+    "content:java-report": "node scripts/report-java-content.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "docx": "^9.16.2",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "marked": "^12.0.2",
+    "mongoose": "^8.9.5",
+    "node-html-parser": "^7.1.0",
+    "pdfkit": "^0.17.2",
+    "pptxgenjs": "^4.0.1",
+    "puppeteer-core": "^26.2.0",
+    "sanitize-html": "^2.18.2"
+  },
+  "devDependencies": {
+    "adm-zip": "^0.5.18",
+    "supertest": "^7.0.0"
+  }
+}

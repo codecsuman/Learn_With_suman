@@ -1,0 +1,230 @@
+# Database — Personal MERN LMS
+
+Database: **MongoDB** (local service, `mongodb://127.0.0.1:27017/lms`).
+Driver: Mongoose 8. Automated tests use a **separate** database `lms_test`.
+
+## 1. Rules that apply to every collection
+
+- `timestamps: true` → `createdAt`, `updatedAt` (ISO 8601 in JSON).
+- `_id` is a Mongo `ObjectId`, serialised as `id` (string) by `utils/serialize.js`.
+- `__v` is hidden from API responses.
+- Names/titles are trimmed and stored with a **normalised** duplicate key (`normalizedName`,
+  `normalizedTitle`) that is lower-cased with collapsed whitespace. This catches `Java`, `java ` and
+  ` JAVA`.
+- Lists sort by `order` ascending, then `_id` ascending. `order` is a float so items can be inserted
+  between neighbours later.
+- Child lists always use an indexed parent reference. No unbounded arrays of children.
+
+## 2. Collections
+
+### 2.1 `skills`
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `_id` | ObjectId | |
+| `name` | String | required, trimmed, 1–120 chars |
+| `normalizedName` | String | required, unique index, derived from `name` |
+| `description` | String | trimmed, ≤ 2000 chars, default `""` |
+| `order` | Number | default `0`, index |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Indexes: `{ normalizedName: 1 }` unique, `{ order: 1, _id: 1 }`.
+
+### 2.2 `modules`
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `skillId` | ObjectId → `skills` | required, indexed, must reference an existing skill |
+| `title` | String | required, trimmed, 1–160 chars |
+| `normalizedTitle` | String | required, derived from `title` |
+| `order` | Number | default `0` |
+| `type` | String enum | `qa` \| `notes` \| `cheatsheet` \| `roadmap` \| `prompt`; default `qa` |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Indexes: `{ skillId: 1, normalizedTitle: 1 }` unique (titles unique **within** a skill),
+`{ skillId: 1, order: 1, _id: 1 }` for ordered child lists.
+
+### 2.3 `questions`
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `moduleId` | ObjectId → `modules` | required, indexed |
+| `title` | String | required, trimmed, 1–200 chars |
+| `normalizedTitle` | String | required, derived from `title` |
+| `answer` | String | required on create; sanitised HTML (server allow-list); code whitespace preserved |
+| `tags` | [String] | lower-cased, trimmed, deduplicated, ≤ 20 tags |
+| `order` | Number | default `0` |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Indexes: `{ moduleId: 1, order: 1, _id: 1 }`, `{ tags: 1 }`, and the `question_search` text index on
+`title`, `tags` and `answer`. The text index is kept for future ranked search; Phase 4 does not query it
+directly (see §4b).
+
+Notes:
+- The same title **is allowed** in different modules, and even inside one module; it is not blocked and not
+  flagged, because two different answers to the same question title can be legitimate.
+- `answer` stores HTML produced by the editor and sanitised on the server. `<pre>` content keeps newlines
+  and indentation exactly as pasted. Updating a title never rewrites the answer.
+- Deleting a question also deletes its `studystates` rows in the same request.
+- There is no `answerText` field, and Phase 4 did **not** require a schema or index migration. Search
+  strips HTML into a plain-text projection at query time (§4b).
+
+### 2.4 `studystates` (private, owner only)
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `ownerId` | ObjectId → `owners` | required, indexed |
+| `questionId` | ObjectId → `questions` | required, indexed |
+| `done` | Boolean | default `false` |
+| `favorite` | Boolean | default `false` |
+| `note` | String | plain text, ≤ 20 000 chars, default `""` |
+| `revisionResult` | String enum | `""` \| `got-it` \| `review` |
+| `lastReviewedAt` | Date \| null | |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Indexes: `{ ownerId: 1, questionId: 1 }` **unique**. Updates are `upsert` operations that touch only the
+field being changed (e.g. toggling `favorite` must not clear `note` or `done`).
+
+Implemented in Phases 8–11 (`controllers/studyController.js`): every study write is
+`findOneAndUpdate({ ownerId, questionId }, { $set: <own field(s)>, $setOnInsert: { ownerId, questionId } }, { upsert: true })`.
+- progress → `$set: { done }`
+- favorite → `$set: { favorite }`
+- note → `$set: { note }` (≤ 20 000 characters)
+- revision → `$set: { revisionResult, lastReviewedAt }`
+
+The owner is always taken from the session (`req.owner._id`), never from the request body. No schema
+migration was needed for Phases 8–12 — the `studystates` collection and its indexes existed from Phase 1/2.
+
+### 2.4b `contentstudystates` (private, owner only)
+
+Parallel collection for file-backed articles. Legacy `studystates` is untouched and keeps ObjectId
+`questionId` references.
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `ownerId` | ObjectId → `owners` | required, indexed |
+| `contentId` | String | required, permanent `file:<id>` (120-char key max) |
+| `done` | Boolean | default `false` |
+| `favorite` | Boolean | default `false` |
+| `note` | String | plain text, ≤ 20 000 chars, default `""` |
+| `revisionResult` | String enum | `""` \| `got-it` \| `review` |
+| `lastReviewedAt` | Date \| null | |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Indexes: `{ ownerId: 1, contentId: 1 }` **unique**. Writes are field-scoped upserts over `/api/study/content/:contentId/*` for published `file:` articles only. Progress rollups exclude `role: reference` articles from totals; favorite/search/revision may include them. Backup schema stays `schemaVersion: 1`: `data.contentStudyStates` and `counts.contentStudyStates` are optional and omitted when there is no file study state.
+
+### 2.5 `owners` (Phase 2 — implemented)
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `username` | String | required, unique, trimmed, lower-cased (normalised in a `pre('validate')` hook) |
+| `passwordHash` | String | bcrypt hash (cost 12), `select: false`; never returned by any endpoint |
+| `displayName` | String | optional, ≤ 80 chars |
+| `lastLoginAt` | Date \| null | updated on successful sign-in |
+
+Indexes: unique `username`. Created by a documented local script
+(`npm --prefix server run owner:create`), which refuses to overwrite an existing owner without `--force`.
+No public registration endpoint exists, and there is exactly one owner document.
+
+## 3. Relationships
+
+```
+skills 1 ──── n modules 1 ──── n questions 1 ──── 1 studystates (per owner)
+   │               │                │
+   └─ order        └─ type          └─ tags[], answer(HTML)
+```
+
+A question's skill is derived: `question → module → skill`. It is never duplicated onto the question.
+
+## 4. Query patterns
+
+| Screen | Query |
+| --- | --- |
+| Home / skill cards | `skills` sorted `order,_id` + aggregation count of modules and questions per skill |
+| Skill page | `modules.find({skillId})` sorted `order,_id` + question counts per module |
+| Module page | module by id + `questions.find({moduleId})` sorted `order,_id` (title/tags/order only) |
+| Question page | question by id + its module + its skill + sibling ids for prev/next |
+| Search (Phase 4) | regex prefilter on `title`/`tags`/`answer`, then plain-text verification in the service; response includes skill + module names |
+| Progress (Phase 8) | `find` over skills/modules/questions plus the owner's done/favorite `studystates`; counts rolled up in Node by module and skill (no per-row queries, no stored counters) |
+| Favorites (Phase 9) | owner's `favorite: true` states sorted by `updatedAt`, then `Question.find({ _id: { $in } })`; optional `q` filtered with the same plain-text service rules; capped at 100 |
+| Revision (Phase 11) | modules in scope (skill/module filter) → questions in `order` → owner's `revisionResult`/`lastReviewedAt` states; `scope=review` keeps only `review` cards |
+| Export (Phase 5) | same ordered reads as the learner pages (question → module + skill; module → skill + questions; skill → modules + questions), never `studystates` or `owners` |
+| Backup (Phase 7) | full `find().sort(...)` of skills, modules, questions and the owner's `studystates`; restore clears the four collections and inserts parents → children with original `_id`s |
+| Import (Phase 12) | reads existing normalized titles in the destination module for duplicate detection; `insertMany` of sanitised new questions appended after `max(order)` |
+| Prompt library (Phase 13) | `modules.find({type:'prompt'})` → `questions.find({moduleId:{$in}})` ordered by module then item order; title filter + tag facet/filter done in Node; `plainText` derived per returned item; capped at 200 with real `total`; read-only, never touches `studystates` |
+
+### 4b. Search implementation (Phase 4)
+
+1. `services/searchService.js` converts the sanitised `answer` HTML into plain text (tags become spaces,
+   block boundaries become spaces, entities are decoded) at query time.
+2. Mongo narrows candidates with an escaped, case-insensitive regex over `title`, `tags` and `answer` using
+   the first query term.
+3. Every candidate is verified in Node: all whitespace-separated terms must appear in the title, tags or
+   plain-text answer. This prevents markup names (`strong`, `code`, `h2`) and URL attributes from creating
+   false matches.
+4. Matches are scored (title > tags > answer, plus a phrase bonus), sorted, and capped at 50 with the real
+   total kept in the response.
+5. No `answerText` column, no extra index and no backfill were needed, so the real `lms` data was never
+   rewritten. If the library grows large enough that the scan hurts, add a derived `answerText` field and a
+   proper text index in a later phase with a documented migration.
+
+## 5. Integrity rules
+
+1. `skillId` must reference an existing skill → `404 NOT_FOUND` on create; a malformed id is `400 INVALID_ID`.
+2. `moduleId` must reference an existing module → same rule.
+3. Deleting a skill with modules → `409 HAS_CHILDREN` with the real count; nothing is deleted.
+4. Deleting a module with questions → `409 HAS_CHILDREN` with the real count; nothing is deleted.
+5. Deleting a question removes that question's `studystates` (owner study data for it) in the same request,
+   and the admin UI asks for the exact title before confirming.
+6. Creating a record without `order` appends it (`max(order)+1`); a reorder PATCH must list every sibling
+   exactly once (`400 INVALID_ORDER` otherwise) and rewrites `order` to the array index.
+7. Orphan records are reported by the backup validator (Phase 7) and never silently repaired.
+
+## 6. Migrations and field mapping
+
+Before adding a field, existing documents are inspected with `mongosh` and existing names are mapped rather
+than renamed. Every schema change is recorded in `PROGRESS.md` with the command used. No destructive
+migration is run against `lms` without a verified `mongodump` backup.
+
+## 7. Backup strategy (Phase 7 — implemented)
+
+| Layer | What | Where |
+| --- | --- | --- |
+| App JSON export/restore | Versioned logical backup (`learn-with-suman-backup`, schema 1) with skills, modules, questions, database study state and optional file-article `contentStudyStates`; no secrets | Downloaded from `/admin/backup`; pre-restore safety snapshots written to `server/backups/pre-restore-<timestamp>.json` (git-ignored) |
+| `mongodump` | Binary BSON dump (optional, documented; not installed on this machine) | `server/backups/dump-<timestamp>/` (git-ignored) |
+| Off-device copy | Manual copy of the backup folder | Another drive / cloud drive chosen by the owner |
+
+Restore replaces all skills, modules, questions and the owner's study state in one confirmed operation:
+the server validates the whole file, requires `confirm: "REPLACE"`, writes a pre-restore safety snapshot
+(`BACKUP_DIR`, default `server/backups/`) and then clears and re-inserts with original ids preserved and
+answers re-sanitised. If an insert fails mid-restore it clears and re-inserts the previous snapshot (best
+effort — there are no multi-document transactions). For a full binary restore, restore into `lms_restore`
+first, verify counts, then switch `MONGODB_URI`.
+
+## 8. Useful `mongosh` commands
+
+```js
+// connect
+mongosh "mongodb://127.0.0.1:27017/lms"
+
+// inspect
+db.skills.find().sort({ order: 1 }).pretty()
+db.modules.find({ skillId: ObjectId("<id>") }).sort({ order: 1 })
+db.questions.countDocuments({ moduleId: ObjectId("<id>") })
+
+// verify indexes
+db.skills.getIndexes()
+db.modules.getIndexes()
+db.questions.getIndexes()
+db.studystates.getIndexes()
+```
+
+## 9. Test database safety
+
+`server/tests/helpers/testDb.js` refuses to run unless the database name ends with `_test`. Tests clear
+only collections in that database. `lms` is never referenced by test code.
+
+
+## Hybrid content extension
+
+See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive file content support and explicit integration limitations. Existing MongoDB models and indexes have not been migrated.

@@ -1,0 +1,716 @@
+I checked your uploaded **Complete Java + DSA + Placement Preparation Roadmap**.
+
+Since you already have all the learning information, the first thing you should do is ask your agent to **create the complete syllabus structure inside your project without adding any answers yet.**
+
+After that, you can provide answers topic by topic.
+
+# Step 1 — Create the complete course structure
+
+Your uploaded syllabus contains these six parts.
+
+| Part | Course section | Modules |
+|---|---|---:|
+| Part 1 | Core Java | 12 |
+| Part 2 | Data Structures and Algorithms | 23 |
+| Part 3 | Java Technical Interview Preparation | 2 |
+| Part 4 | Java Development | 2 |
+| Part 5 | Placement Computer Science Fundamentals | 8 proposed subject modules |
+| Part 6 | Company-Wise Coding Preparation | 14 proposed company modules |
+
+I recommend creating separate modules for each subject in Part 5 and each company in Part 6, giving you **61 modules in total**.
+
+# Step 2 — Give this prompt to your agent
+
+Attach your complete syllabus file along with this prompt.
+
+## MASTER PROMPT — Implement Complete Java Course Skeleton
+
+```markdown
+# TASK: Create Complete Java Learning Course Architecture
+
+I am providing my complete Java + DSA + Placement
+Preparation Roadmap.
+
+I already have the detailed answers and learning materials.
+I will provide them separately after completing this task.
+
+Your current responsibility is to implement the complete
+course structure inside my existing Learn With Suman project.
+
+DO NOT generate explanations or answers at this stage.
+
+==================================================
+PHASE 1 — VERIFY EXISTING ARCHITECTURE
+==================================================
+
+Before making changes, inspect the complete project.
+
+Read:
+
+- README.md
+- PROGRESS.md
+- Existing content architecture
+- Content documentation
+- Markdown templates
+- JSON templates
+- Content providers
+- Content registry
+- Frontend learning components
+- Existing API endpoints
+- Database models
+- Study state implementation
+
+Verify that the following features are implemented
+and working:
+
+1. File-based content loading.
+2. Markdown article rendering.
+3. Automatic course discovery.
+4. Automatic module discovery.
+5. Automatic article discovery.
+6. Course hierarchy.
+7. Permanent unique content IDs.
+8. Mixed MongoDB and file-based content.
+9. Syllabus sidebar.
+10. Expandable modules.
+11. Individual article pages.
+12. Previous and Next navigation.
+13. Search functionality.
+14. Reading progress.
+15. Favourites.
+16. Private notes.
+17. Revision functionality.
+18. PDF, Word and PPT export.
+19. Automatic content refresh.
+20. Content validation.
+21. Syntax highlighting.
+22. Table of contents.
+23. Responsive layouts.
+24. Dark and light modes.
+25. Draft and published content handling.
+
+If any required functionality is missing, implement
+and test it before creating the real course structure.
+
+Preserve all existing functionality and database records.
+
+==================================================
+PHASE 2 — CREATE THE MAIN COURSE
+==================================================
+
+Create one main course.
+
+Course ID: java
+Course Title: Java + DSA + Placement Preparation
+
+Description:
+Complete Java programming, data structures,
+algorithms, technical interview preparation,
+Java development and off-campus placement preparation.
+
+Category: Programming and Placement Preparation
+
+Difficulty: Beginner to Advanced
+
+Content Source: File-based
+
+Follow this hierarchy:
+
+Course
+  → Part
+    → Module
+      → Optional Topic Group
+        → Topic
+          → Learning Article
+
+==================================================
+PHASE 3 — CREATE ALL SIX PARTS
+==================================================
+
+PART 1 — Core Java
+
+01. Java Fundamentals
+02. Control Flow
+03. Basic Java Programming Questions
+04. Pattern Programming
+05. Methods
+06. Object-Oriented Programming
+07. Strings
+08. Exception Handling
+09. Collections Framework
+10. Modern Java Features
+11. Multithreading and Concurrency
+12. Advanced Java Fundamentals
+
+PART 2 — Data Structures and Algorithms
+
+01. Algorithm Fundamentals
+02. Arrays
+03. Strings
+04. Sorting Algorithms
+05. Binary Search
+06. Hashing
+07. Two Pointers
+08. Sliding Window
+09. Prefix Sum
+10. Linked Lists
+11. Stack and Queue
+12. Recursion and Backtracking
+13. Binary Trees
+14. Binary Search Trees
+15. Heap and Priority Queue
+16. Greedy Algorithms
+17. Graphs
+18. Dynamic Programming
+19. Bit Manipulation
+20. Mathematics and Number Theory
+21. Matrix
+22. Trie
+23. Advanced Data Structures
+
+PART 3 — Java Technical Interview Preparation
+
+01. Frequently Asked Java Interview Questions
+02. Interview Coding Practice
+
+PART 4 — Java Development
+
+01. Database Connectivity
+02. Java Backend Development
+
+PART 5 — Placement Computer Science Fundamentals
+
+01. DBMS
+02. SQL
+03. Operating System
+04. Computer Networks
+05. Software Engineering
+06. System Design
+07. Low-Level Design
+08. Aptitude
+
+PART 6 — Company-Wise Coding Preparation
+
+01. TCS NQT
+02. Infosys
+03. Wipro
+04. Cognizant
+05. Accenture
+06. Capgemini
+07. HCLTech
+08. LTIMindtree
+09. Deloitte
+10. Zoho
+11. Amazon
+12. Microsoft
+13. Adobe
+14. Oracle
+
+==================================================
+PHASE 4 — EXTRACT ALL TOPICS
+==================================================
+
+Read the complete attached syllabus.
+
+Extract every individual topic, question and
+programming problem.
+
+Preserve:
+
+- Original part ordering.
+- Original module ordering.
+- Original topic ordering.
+- LeetCode problem numbers.
+- Programming problem names.
+- Difficulty levels.
+- Easy, Medium and Hard groups.
+- Dynamic programming subcategories.
+- Practice programming sections.
+- Interview questions.
+- All supplied syllabus information.
+
+Do not skip any topic.
+
+Do not merge unrelated topics.
+
+Do not treat PDF page numbers as topics.
+
+Do not treat section headings as questions.
+
+Preserve repeated problems appearing under different
+algorithm modules using appropriate unique references.
+
+Keep recommended practice targets and DSA practice
+instructions as separate course reference sections.
+
+Do not generate 950 artificial questions from the
+recommended practice target.
+
+==================================================
+PHASE 5 — CREATE CONTENT FILES
+==================================================
+
+Create the necessary configuration and Markdown
+files for every topic.
+
+Follow the project's actual content architecture.
+
+Example:
+
+server/content/courses/java/
+    skill.json
+
+    01-core-java/
+        part.json
+
+        01-java-fundamentals/
+            module.json
+            01-introduction-to-java.md
+            02-jdk-jre-jvm.md
+            03-compilation-execution.md
+            04-variables-constants.md
+            05-data-types.md
+            06-type-casting.md
+            07-operators.md
+            08-scanner-user-input.md
+            09-variable-scope.md
+            10-command-line-arguments.md
+
+        02-control-flow/
+            module.json
+            01-if-else.md
+            02-switch-statements.md
+            03-for-loop.md
+            04-while-loop.md
+            05-do-while-loop.md
+            06-enhanced-for-loop.md
+            07-break-continue.md
+            08-nested-loops.md
+
+        03-basic-programming/
+            module.json
+
+    02-dsa/
+        part.json
+
+        01-algorithm-fundamentals/
+            module.json
+
+        02-arrays/
+            module.json
+
+    03-interview-preparation/
+        part.json
+
+    04-java-development/
+        part.json
+
+    05-computer-science/
+        part.json
+
+    06-company-preparation/
+        part.json
+
+Create equivalent files for every remaining module
+and topic in the attached roadmap.
+
+==================================================
+PHASE 6 — IMPLEMENT CONTENT STATUS
+==================================================
+
+Implement three separate content statuses:
+
+1. pending
+   Topic exists in the syllabus.
+   Learning material has not been provided yet.
+
+2. draft
+   Learning material is being prepared.
+   It is available for owner preview.
+
+3. published
+   Learning material is complete and available
+   for reading.
+
+Initially, every new unanswered topic must have
+the pending status.
+
+Example Markdown metadata:
+
+---
+schemaVersion: 1
+id: java-core-fundamentals-introduction
+slug: introduction-to-java
+title: Introduction to Java
+order: 1
+difficulty: beginner
+contentStatus: pending
+published: false
+tags:
+  - Java
+  - Fundamentals
+---
+
+Keep the article body empty until I supply the answer.
+
+Adapt these fields to the existing content schema.
+
+Do not create artificial explanations or placeholder
+paragraphs.
+
+Use contentStatus as the authoritative state and
+validate consistency with published if both exist.
+
+==================================================
+PHASE 7 — DISPLAY THE COMPLETE SYLLABUS
+==================================================
+
+The complete syllabus must be visible to me in
+the authenticated frontend even when answers
+have not been provided.
+
+Display all six parts.
+
+Display all modules.
+
+Display all topic titles.
+
+Support expandable and collapsible sections.
+
+Use clear status indicators:
+
+Pending content:
+Grey indicator and Pending label.
+
+Draft content:
+Orange indicator and Draft label.
+
+Published content:
+Blue indicator and Read button.
+
+Completed learning:
+Green checkmark.
+
+Keep content availability separate from the
+learner's completion status.
+
+When I click a pending topic, show a clean message:
+
+"Learning content has not been added yet."
+
+When I click a published topic, open its complete
+learning article.
+
+Unpublished article bodies must remain protected
+from public access.
+
+Do not include pending articles in reading navigation,
+revision, exports or learning completion calculations.
+
+==================================================
+PHASE 8 — IMPLEMENT TWO PROGRESS SYSTEMS
+==================================================
+
+Implement separate progress calculations.
+
+A. Content preparation progress
+
+Shows how much learning material has been added.
+
+- Total planned topics
+- Published topics
+- Pending topics
+- Draft topics
+- Content preparation percentage
+
+B. Personal learning progress
+
+Shows how much I have studied.
+
+- Total published topics
+- Completed topics
+- Remaining published topics
+- Learning completion percentage
+
+Example:
+
+Total syllabus topics: 500
+Published topics: 100
+Pending topics: 400
+Completed topics: 25
+
+Content preparation progress: 20%
+Personal learning progress: 25%
+
+These values are examples only.
+
+Calculate everything dynamically from actual data.
+
+Handle zero published topics correctly.
+
+==================================================
+PHASE 9 — CREATE A CONTENT TRACKER
+==================================================
+
+Create an owner-only content management dashboard.
+
+Include:
+
+- Total parts
+- Total modules
+- Total planned topics
+- Total published articles
+- Total pending articles
+- Total draft articles
+- Content preparation percentage
+- Module-wise preparation percentage
+- Part-wise preparation percentage
+
+Provide filters:
+
+- All topics
+- Pending
+- Draft
+- Published
+- Part
+- Module
+- Difficulty
+
+Allow me to locate the next unanswered topic easily.
+
+Show the relative source file path and permanent
+content ID for each topic.
+
+Provide a Copy File Path button.
+
+==================================================
+PHASE 10 — PREPARE FUTURE ANSWER INTEGRATION
+==================================================
+
+After completing this architecture, I will provide
+learning answers individually or module by module.
+
+Whenever I provide an answer:
+
+1. Identify the correct course.
+2. Identify the correct part.
+3. Identify the correct module.
+4. Identify the correct topic.
+5. Find its existing Markdown file.
+6. Preserve the permanent topic ID.
+7. Insert my supplied learning material.
+8. Apply proper Markdown formatting.
+9. Preserve all explanations and examples.
+10. Format code blocks correctly.
+11. Preserve tables and diagrams.
+12. Validate the article.
+13. Change content status to published.
+14. Refresh the content registry.
+15. Verify the frontend article.
+16. Update preparation progress automatically.
+
+Never create duplicate topics when updating
+existing skeleton files.
+
+Never overwrite unrelated learning material.
+
+Never modify my personal study progress when
+adding an answer.
+
+If a supplied answer cannot be matched confidently,
+report the ambiguous topic instead of writing it
+into the wrong file.
+
+==================================================
+PHASE 11 — GENERATE AUTHORING DOCUMENTATION
+==================================================
+
+Create the following documentation:
+
+docs/java-course-structure.md
+docs/java-content-tracker.md
+docs/adding-learning-answers.md
+docs/content-authoring-rules.md
+
+Include:
+
+- Complete syllabus mapping.
+- Topic IDs.
+- Relative Markdown file paths.
+- Frontend URLs.
+- Content status rules.
+- Instructions for inserting answers.
+- Instructions for adding future modules.
+- Instructions for updating existing answers.
+
+Generate the content tracker from the actual
+registry to prevent outdated information.
+
+==================================================
+PHASE 12 — TEST AND VERIFY
+==================================================
+
+Verify:
+
+- All six parts exist.
+- All 61 planned modules exist.
+- Every supplied topic is represented.
+- All topic IDs are unique.
+- All source paths are valid.
+- All syllabus ordering is correct.
+- Pending topics are visible to the owner.
+- Pending topics cannot be marked completed.
+- Published topics open correctly.
+- Content preparation progress works.
+- Personal learning progress works.
+- Existing MongoDB content remains unchanged.
+- No file-based article bodies are inserted into MongoDB.
+- Existing application features still work.
+
+Use isolated test fixtures to verify publishing
+an article and changing its status.
+
+Do not publish fabricated Java lessons.
+
+Run the existing automated tests.
+Run content validation.
+Run the frontend production build.
+Perform browser verification where available.
+
+Fix issues discovered during implementation.
+
+==================================================
+FINAL COMPLETION REPORT
+==================================================
+
+Provide:
+
+1. Total parts created.
+2. Total modules created.
+3. Total topics extracted.
+4. Total Markdown files created.
+5. Total pending articles.
+6. Total published articles.
+7. Missing or ambiguous syllabus topics.
+8. Files created.
+9. Files modified.
+10. Frontend URLs.
+11. Test results.
+12. Browser verification results.
+13. Remaining issues.
+14. Exact instructions for supplying my first answer.
+
+Implement the actual project changes.
+
+Do not stop after creating a development plan.
+
+Do not generate any Java learning answers yet.
+```
+
+---
+
+# Step 3 — How your website should look before adding answers
+
+## Java + DSA + Placement Preparation
+
+**Content preparation — 0%**
+
+**Learning progress — No published articles yet**
+
+### Part 1 — Core Java
+
+#### Module 1 — Java Fundamentals
+
+| No. | Topic | Content status | Learning status |
+|---|---|---|---|
+| 01 | Introduction to Java | ⚪ Pending | — |
+| 02 | JDK, JRE and JVM | ⚪ Pending | — |
+| 03 | Compilation and Execution | ⚪ Pending | — |
+| 04 | Variables and Constants | ⚪ Pending | — |
+| 05 | Data Types | ⚪ Pending | — |
+| 06 | Type Casting | ⚪ Pending | — |
+| 07 | Operators | ⚪ Pending | — |
+| 08 | Scanner and User Input | ⚪ Pending | — |
+| 09 | Scope of Variables | ⚪ Pending | — |
+| 10 | Command-Line Arguments | ⚪ Pending | — |
+
+Every other module should follow the same structure.
+
+---
+
+# Step 4 — Start providing your answers
+
+Once your agent completes the previous task, give it this shorter prompt whenever you have an answer.
+
+```markdown
+Add the following learning material to my existing
+Java course.
+
+Course: Java + DSA + Placement Preparation
+
+Part: 1 — Core Java
+
+Module: 1 — Java Fundamentals
+
+Topic: 1 — Introduction to Java
+
+Instructions:
+
+- Find the existing topic Markdown file.
+- Preserve its permanent ID and metadata.
+- Add all my supplied learning information.
+- Do not unnecessarily summarise my explanation.
+- Format headings, tables and code blocks properly.
+- Preserve all examples and interview questions.
+- Correct technical and formatting errors.
+- Change the content status to published.
+- Update the content registry.
+- Verify that the article appears on the frontend.
+- Verify syllabus navigation and search.
+- Do not modify other topics.
+- Do not store the article body in MongoDB.
+
+MY LEARNING CONTENT:
+
+[PASTE YOUR COMPLETE ANSWER HERE]
+```
+
+# Step 5 — How your website will look after adding answers
+
+Suppose you have provided three answers.
+
+### Module 1 — Java Fundamentals
+
+**Content preparation — 3/10 (30%)**
+
+| No. | Topic | Content status | Learning status |
+|---|---|---|---|
+| 01 | Introduction to Java | 🟢 Published | ✅ Completed |
+| 02 | JDK, JRE and JVM | 🟢 Published | 📖 Reading |
+| 03 | Compilation and Execution | 🟢 Published | Not started |
+| 04 | Variables and Constants | ⚪ Pending | — |
+| 05 | Data Types | ⚪ Pending | — |
+| 06 | Type Casting | ⚪ Pending | — |
+| 07 | Operators | ⚪ Pending | — |
+| 08 | Scanner and User Input | ⚪ Pending | — |
+| 09 | Scope of Variables | ⚪ Pending | — |
+| 10 | Command-Line Arguments | ⚪ Pending | — |
+
+---
+
+# Your complete working process
+
+```mermaid
+flowchart TD
+    A[Complete website architecture] --> B[Provide complete syllabus]
+    B --> C[Create all parts and modules]
+    C --> D[Create pending topic files]
+    D --> E[Display complete syllabus]
+    E --> F[Provide individual answers]
+    F --> G[Update existing Markdown files]
+    G --> H[Publish learning articles]
+    H --> I[Read and practise]
+    I --> J[Track learning progress]
+```
+
+**My recommendation:** First give your agent the master prompt and your uploaded syllabus together. Let it create and verify the entire course skeleton. After that, you only need to supply your learning answers one by one or module by module.

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "new-skill",
+  "slug": "new-skill",
+  "title": "New skill",
+  "description": "",
+  "order": 1,
+  "published": false
+}

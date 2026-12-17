@@ -1,0 +1,21 @@
+﻿import { writeFile } from 'node:fs/promises';
+import { contentRegistry, sortContent } from '../src/content/contentRegistry.js';
+import { buildContentTracker } from '../src/content/contentTracker.js';
+await contentRegistry.refresh(true);
+if (contentRegistry.errors.length) {
+  process.stderr.write(JSON.stringify(contentRegistry.errors,null,2)+'\n');process.exitCode=1;
+} else {
+  const all=contentRegistry.list({owner:true});
+  const children=id=>all.filter(e=>e.parentRef===id).sort(sortContent);
+  const course=all.find(e=>e.id==='file:java');
+  if(!course) throw new Error('Java course not found.');
+  const records=[course];
+  const walk=id=>{for(const child of children(id)){records.push(child);walk(child.id);}};walk(course.id);
+  const report={...buildContentTracker(records),entities:records,courseUrl:'/courses/file%3Ajava',topicImportStatus:course.outlineStatus};
+  if (process.argv.includes('--write-doc')) {
+    const lines=['# Java course structure','','Generated from the actual registry using `npm.cmd run content:java-report -- --write-doc`. No learning answers are generated.','','**Sources:** `docs/sources/java-skeleton-request.txt` supplies the six parts and 61 module names. Supplied learning material is archived in `docs/sources/java-learning-material.txt`; its checksum, source-line mapping, statuses and generated paths are in `docs/sources/java-material-import.json`. The bulk import begins midway through Exception Handling. Java Fundamentals was supplied separately later with a 10-topic roadmap and a full Introduction to Java lesson (1 published, 9 pending); Core Java modules 2-7 still have no supplied material.','','Course: Java + DSA + Placement Preparation (`file:java`).','','Frontend: `/courses/file%3Ajava`. Owner tracker: `/admin/content`.','',`Parts: ${report.totalParts}. Modules: ${report.totalModules}. Topics: ${report.totalPlannedTopics}. Markdown articles: ${records.filter(e=>e.kind==='article').length}. Pending articles: ${report.pendingTopics}. Published articles: ${report.publishedTopics}.`,'',`Source references: ${report.referenceArticles}. Preparation excludes reference excerpts and recommended practice targets. Pending entries have no separate supplied answer.`, 'The source includes static text copied from interactive widgets; hidden answers, diagrams and widget behavior cannot be recovered from that text.','','| Kind | Status/role | Title | Permanent ID | Relative content path |','| --- | --- | --- | --- | --- |'];
+    for(const e of records) lines.push(`| ${e.kind} | ${e.contentStatus ?? 'published'} / ${e.role ?? 'container'} | ${e.title.replaceAll('|', '\\|')} | \`${e.id}\` | \`server/content/${e.sourcePath}\` |`);
+    lines.push('','Topic URLs use `/courses/file%3Ajava/articles/<encoded permanent topic ID>`. Pending and draft articles require owner sign-in; published articles are publicly readable. Titles, explicit IDs, grouping and order come from the supplied text. Do not manufacture missing Core Java modules or hidden widget answers.','');
+    await writeFile(new URL('../../docs/java-course-structure.md',import.meta.url),lines.join('\n'));
+  } else process.stdout.write(JSON.stringify(report,null,2)+'\n');
+}

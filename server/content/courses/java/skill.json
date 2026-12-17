@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "java",
+  "slug": "java",
+  "title": "Java + DSA + Placement Preparation",
+  "description": "Complete Java programming, data structures, algorithms, technical interview preparation, Java development and off-campus placement preparation.",
+  "category": "programming-and-placement-preparation",
+  "difficulty": "beginner-to-advanced",
+  "order": 1,
+  "published": true,
+  "outlineStatus": "partial-source-imported"
+}

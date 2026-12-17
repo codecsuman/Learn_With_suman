@@ -1,0 +1,33 @@
+# Content schema v1
+
+Articles now support authoritative `contentStatus`: `pending`, `draft`, `published`. If present it must agree with `published`; pending/draft mean false and published means true. Pending bodies must be empty; published bodies must contain meaningful sanitized content. Legacy metadata without contentStatus infers published or draft from its existing boolean.
+
+New owner-only reads: `/api/content/owner` (unpublished unified metadata), `/api/content/owner/:id` (private draft detail), and `/api/content/report` now includes registry-derived preparation counts and per-scope summaries. Public endpoints retain published-only behavior; owner preview navigation skips pending/draft siblings.
+
+All entities require `schemaVersion: 1`, explicit permanent `id`, `slug`, nonblank `title` (up to 200 characters), finite numeric `order` and boolean `published`. IDs and slugs use lowercase letters, digits and hyphens, start with a letter/digit, and have at most 120 characters. IDs are globally unique across file entity kinds. Public IDs are `file:<id>`; existing MongoDB IDs remain unchanged.
+
+Optional metadata: `description`, `difficulty`, `tags` (string array), `updatedAt`, `aliases` (reserved), and `parentRef`. Skill-only presentation fields can include `category`, `icon`, `color`. Optional organization metadata remains available in normalized responses. Module `type` must be qa, notes, cheatsheet, roadmap or prompt.
+
+`parentRef` is a permanent file ID or 24-character MongoDB ID. Otherwise the nearest containing configuration determines the parent. Allowed file edges: skill ? part, skill ? module, part ? module, module ? article. This typed graph cannot contain a cycle. External MongoDB references currently have syntax validation only; mixed-source existence and orphan recovery checks remain pending.
+
+Normalized public entities include `id`, `kind` (skill/part/module/article), `source` (file/database), `title`, `parentRef`, `order`, `published`, `capabilities`. File article detail adds `answerHtml`, `plainText`, `readingTimeMinutes`; navigation adds `previousId` and `nextId` within the same sibling list. File `sourcePath` is owner-only. Syllabus responses omit article bodies. File input is capped at 500 KB per file; unknown YAML constructs fail validation.
+
+See `server/content/templates/` for reusable examples.
+
+## Additive API
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | `/api/content` | Published unified metadata array in `{ data }` |
+| GET | `/api/content?q=text` | Metadata title/description/tag filter |
+| GET | `/api/content/:id` | Published entity detail and sibling navigation |
+| GET | `/api/content/report` | Owner-only file entities and validation errors; forces reload |
+
+Existing `/api/skills`, `/api/modules` and `/api/questions` retain their database-only contracts. The additive hybrid behavior is documented in [API](api.md) and the root README:
+
+- `/api/search` merges published file articles (and reference extracts) into its results with `source: "file"` and a course-reader `href`; database results keep `source: "database"`. Answer HTML is never returned.
+- `/api/study/progress` adds `contentOverall`, `doneContentIds`, `favoriteContentIds`, `courses`, `parts` and `contentModules` while preserving the existing database `overall`/`skills`/`modules` fields. Only published learning articles count toward content totals; reference extracts are excluded.
+- `/api/study/favorites` and `/api/study/revision` merge published file articles with database questions. Each item carries `source` and `href`; file cards use their sanitized article HTML as the revision answer. Reference extracts are excluded from revision/progress totals but can be favorited and searched.
+- `/api/study/content/:contentId` and its `/progress`, `/favorite`, `/note` and `/revision` writes manage owner-private `ContentStudyState` rows for published `file:` articles only. They are field-scoped, owner-scoped and return an honest default when no row exists.
+- Backup schema remains `schemaVersion: 1`; `data.contentStudyStates` and `counts.contentStudyStates` are optional and appear only when file study state exists. Older backups without them still validate.
+- `/api/exports/question|module|skill/:id?format=pdf|docx|pptx` additionally accepts published file IDs. Drafts and pending entries are excluded.

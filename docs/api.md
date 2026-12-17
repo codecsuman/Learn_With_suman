@@ -1,0 +1,521 @@
+# API — Personal MERN LMS
+
+## Owner syllabus extension and hybrid study
+
+`GET /api/content/owner` returns unified metadata including unpublished file entries; `GET /api/content/owner/:id` returns owner-only detail/preview. Both require the existing owner session. `GET /api/content/report` additionally returns a `tracker` with preparation totals and part/module/course scope summaries. Public `/api/content` routes and file exports continue excluding unpublished articles.
+
+File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)`. `/api/study/content/:contentId` plus `/progress`, `/favorite`, `/note` and `/revision` manage only published `file:` articles with owner-scoped, field-limited writes. Existing `/api/study/progress`, `/api/study/favorites`, `/api/study/revision` and `/api/search` add published file results and rollups while preserving their database fields (`source` and `href` identify each result; progress adds `contentOverall`, `doneContentIds`, `favoriteContentIds`, `courses`, `parts`, `contentModules`). Reference extracts (`role: reference`) are searchable/favoritable but excluded from progress and revision totals. Backups keep `schemaVersion: 1` and include optional `data.contentStudyStates` / `counts.contentStudyStates` only when file study state exists. See [content schema](content-schema.md) and the root README API table.
+
+Base URL: `http://127.0.0.1:5000/api`
+Content type: `application/json; charset=utf-8`
+Auth: HttpOnly cookie `lms_session`. Public reads require no auth; every write requires the owner session.
+
+## Conventions
+
+- Success envelope: `{ "data": ... }`
+- Error envelope: `{ "error": { "code": "STRING_CODE", "message": "Human readable", "details": {...} } }`
+- Database IDs are 24-char ObjectId strings. File-course IDs are permanent strings prefixed with `file:` (URL-encode the colon as `%3A`).
+- Dates are ISO 8601 strings.
+- Unknown query parameters are ignored; unknown routes return `404 ROUTE_NOT_FOUND`.
+- Every response includes `x-request-id` (uuid) for log correlation.
+
+### Error codes
+
+| Code | HTTP | Meaning |
+| --- | --- | --- |
+| `VALIDATION_ERROR` | 400 | Body/query failed validation (`details.fields`) |
+| `INVALID_ID` | 400 | Malformed ObjectId |
+| `INVALID_ORDER` | 400 | Reorder list is not exactly the current sibling set |
+| `UNAUTHORIZED` | 401 | Missing or invalid session |
+| `SESSION_EXPIRED` | 401 | Token expired; the cookie is cleared |
+| `FORBIDDEN_ORIGIN` | 403 | Write attempted from a non-allow-listed origin |
+| `NOT_FOUND` | 404 | Record or parent does not exist |
+| `ROUTE_NOT_FOUND` | 404 | No such endpoint |
+| `DUPLICATE` | 409 | Unique name/title conflict (`details.fields`) |
+| `HAS_CHILDREN` | 409 | Delete blocked by child records (`details.count`) |
+| `PAYLOAD_TOO_LARGE` | 413 | Body above limit |
+| `TOO_MANY_ATTEMPTS` | 429 | Login rate limit (10 / 15 min / IP) |
+| `AUTH_NOT_CONFIGURED` | 503 | `JWT_SECRET` missing or too short |
+| `DB_UNAVAILABLE` | 503 | MongoDB not connected |
+
+---
+
+## Phase 1 endpoints (implemented)
+
+### `GET /api/health`
+
+Liveness + database state. Never requires auth.
+
+```json
+200 {
+  "data": {
+    "status": "ok",
+    "uptimeSeconds": 42,
+    "db": { "state": "connected", "name": "lms", "readyState": 1 },
+    "version": "0.15.0",
+    "timestamp": "2026-12-15T10:00:00.000Z"
+  }
+}
+```
+
+`503` when `db.state !== "connected"`, with `error.code = "DB_UNAVAILABLE"` and the same `db` block inside
+`error.details`.
+
+### `GET /api/skills`
+
+```json
+200 {
+  "data": [
+    {
+      "id": "665f...",
+      "name": "Java",
+      "description": "Core Java, DSA and interview answers.",
+      "order": 1,
+      "moduleCount": 3,
+      "questionCount": 18,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+Sorted by `order`, then `id`. Returns `[]` when empty (not `404`).
+
+### `GET /api/skills/:id`
+
+```json
+200 {
+  "data": {
+    "skill": { "id": "...", "name": "Java", "description": "...", "order": 1, "moduleCount": 3, "questionCount": 18 },
+    "modules": [
+      { "id": "...", "title": "Java Fundamentals", "type": "qa", "order": 1, "questionCount": 4 }
+    ]
+  }
+}
+```
+
+`404 NOT_FOUND` for an unknown id, `400 INVALID_ID` for a malformed id.
+
+### `GET /api/modules?skillId=<id>`
+
+`skillId` is optional. Without it, all modules are returned (the admin question editor uses this for its
+skill/module pickers).
+
+```json
+200 {
+  "data": [
+    {
+      "id": "...",
+      "skillId": "...",
+      "skillName": "Java",
+      "title": "Java Fundamentals",
+      "type": "qa",
+      "order": 1,
+      "questionCount": 4,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+`400 INVALID_ID` for a malformed `skillId`. An unknown-but-valid `skillId` returns `[]`.
+
+### `GET /api/modules/:id`
+
+```json
+200 {
+  "data": {
+    "module": { "id": "...", "title": "Java Fundamentals", "type": "qa", "order": 1, "questionCount": 4 },
+    "skill": { "id": "...", "name": "Java" },
+    "questions": [
+      { "id": "...", "title": "What is Java?", "tags": ["java"], "order": 1, "updatedAt": "..." }
+    ]
+  }
+}
+```
+
+The question list intentionally omits `answer` (keeps payload small). Fetch the answer from
+`GET /api/questions/:id`.
+
+### `GET /api/questions?moduleId=<id>`
+
+`moduleId` optional, same semantics as `modules`.
+
+```json
+200 {
+  "data": [
+    { "id": "...", "moduleId": "...", "moduleTitle": "Java Fundamentals", "skillId": "...", "skillName": "Java",
+      "title": "What is Java?", "tags": ["java"], "order": 1, "updatedAt": "..." }
+  ]
+}
+```
+
+### `GET /api/questions/:id`
+
+```json
+200 {
+  "data": {
+    "question": {
+      "id": "...",
+      "title": "What is Java?",
+      "answer": "<h2>What is Java?</h2><p>Java is a programming language…</p><pre><code>…</code></pre>",
+      "tags": ["java"],
+      "order": 1,
+      "createdAt": "...",
+      "updatedAt": "..."
+    },
+    "module": { "id": "...", "title": "Java Fundamentals", "type": "qa" },
+    "skill": { "id": "...", "name": "Java" },
+    "navigation": { "previousId": null, "nextId": "..." }
+  }
+}
+```
+
+`navigation` is computed from the sibling order inside the same module, which keeps prev/next correct
+after a refresh or a direct link.
+
+---
+
+## Phase 2 endpoints (implemented)
+
+| Method | Path | Body | Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | `{ username, password }` | Sets the `lms_session` cookie. `401 UNAUTHORIZED` for a wrong password **and** an unknown username (same message). `400 VALIDATION_ERROR` when a field is missing. `429 TOO_MANY_ATTEMPTS` after 10 attempts / 15 min per IP. `403 FORBIDDEN_ORIGIN` for an unknown browser origin. |
+| `GET` | `/api/auth/me` | — | `{ data: { owner } }`; `401 UNAUTHORIZED`, or `SESSION_EXPIRED` for an expired token |
+| `POST` | `/api/auth/logout` | — | `204`, clears `lms_session` |
+| `GET` | `/api/admin/stats` | — | Owner only. Real counts + the 5 most recently updated questions |
+
+### Login
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{ "username": "owner", "password": "…" }
+```
+
+```http
+200 OK
+Set-Cookie: lms_session=…; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax
+
+{ "data": { "owner": { "id": "…", "username": "owner", "displayName": "Suman", "lastLoginAt": "…" } } }
+```
+
+The cookie holds a 12 h HS256 JWT (`iss: learn-with-suman`, `sub: owner id`). It is never returned in the
+body and never readable from JavaScript. `Secure` is added when `NODE_ENV=production`.
+
+### Stats
+
+```json
+{
+  "data": {
+    "counts": { "skills": 1, "modules": 1, "questions": 1, "done": 0, "favorites": 0, "notes": 0 },
+    "recentQuestions": [
+      {
+        "id": "…",
+        "title": "What is Java?",
+        "moduleId": "…",
+        "moduleTitle": "Java Fundamentals",
+        "skillName": "Java",
+        "updatedAt": "…"
+      }
+    ],
+    "generatedAt": "…"
+  }
+}
+```
+
+All counts are `countDocuments` results. `done`, `favorites` and `notes` read `studystates`; since
+Phases 8–10 they reflect the owner's real study state (`done: true`, `favorite: true`, non-empty `note`).
+
+## Phase 3 endpoints (implemented)
+
+Every write below requires the owner session (`requireOwner`) and passes the global trusted-origin check.
+Requests without a valid cookie return `401 UNAUTHORIZED` and change nothing.
+
+### Skills
+
+| Method | Path | Body | Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/skills` | `{ name, description?, order? }` | `201` + `{ data: { skill } }`. Name trimmed, 1–120 chars. Duplicate normalised name → `409 DUPLICATE`. |
+| `PATCH` | `/api/skills/:id` | any of `name`, `description`, `order` | `200` + `{ data: { skill } }`. Empty body → `400 VALIDATION_ERROR`. |
+| `DELETE` | `/api/skills/:id` | — | `204`. Modules still exist → `409 HAS_CHILDREN` with `details.count`; nothing is deleted. |
+| `PATCH` | `/api/skills/reorder` | `{ orderedIds: [] }` | List must contain **every** current skill exactly once; `order` becomes the array index. Returns `{ data: [skill] }` in the new order. |
+
+### Modules
+
+| Method | Path | Body | Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/modules` | `{ skillId, title, type?, order? }` | `201` + `{ data: { module } }`. `type` defaults to `qa` and must be `qa\|notes\|cheatsheet\|roadmap\|prompt`. Unknown skill → `404 NOT_FOUND`; duplicate title inside that skill → `409 DUPLICATE` (the same title in another skill is allowed). |
+| `PATCH` | `/api/modules/:id` | any of `title`, `type`, `order` | `200`. Duplicate title in the same skill → `409`. |
+| `DELETE` | `/api/modules/:id` | — | `204`; questions still exist → `409 HAS_CHILDREN`. |
+| `PATCH` | `/api/modules/reorder` | `{ skillId, orderedIds: [] }` | Same full-set rule as skills; returns `{ data: [module] }`. |
+
+### Questions
+
+| Method | Path | Body | Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/questions` | `{ moduleId, title, answer, tags?, order? }` | `201` + `{ data: { question, module, skill } }`. `answer` is required, sanitised, and rejected with `400 VALIDATION_ERROR` if it is blank or becomes empty after sanitisation. |
+| `PATCH` | `/api/questions/:id` | any of `title`, `answer`, `tags`, `order` | `200`. `answer` is sanitised again on every save. `moduleId` is **not** accepted: a question cannot be moved after creation. |
+| `DELETE` | `/api/questions/:id` | — | `204`; also deletes that question's `studystates` rows. |
+| `PATCH` | `/api/questions/reorder` | `{ moduleId, orderedIds: [] }` | Same full-set rule; returns `{ data: { questions, module, skill } }`. |
+
+Creation without `order` appends after the last sibling (`max(order)+1`). Tags are trimmed, lower-cased,
+NFKC-normalised, de-duplicated and capped at 20.
+
+### Answer sanitisation (server-side)
+
+`sanitize-html` runs before every question insert/update:
+
+- Allowed tags: `p`, `br`, `h1`–`h4`, `strong`, `b`, `em`, `i`, `u`, `s`, `del`, `ul`, `ol`, `li`,
+  `blockquote`, `hr`, `a`, `code`, `pre`, `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `img`.
+- Allowed attributes: `a[href,title,target,rel]`, `img[src,alt,title,width,height]`, `code/pre[class]`
+  (only one `language-*` survives), `th/td[colspan,rowspan,scope]`, `ol[start]`.
+- Schemes: `http`, `https`, `mailto`, relative URLs, plus `data:` for `img` only.
+- External links gain `target="_blank" rel="noopener noreferrer nofollow"`.
+- Scripts, event handlers, `style`, iframes, forms, unknown tags and `javascript:` URLs are discarded.
+- Whitespace inside `<pre>` is preserved exactly (code indentation survives).
+- Maximum answer length 300 000 characters; the JSON body limit is 2 MB.
+
+### Example write
+
+```powershell
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+Invoke-RestMethod http://127.0.0.1:5000/api/auth/login -Method Post -WebSession $session `
+  -ContentType 'application/json' -Body (@{ username = 'owner'; password = '…' } | ConvertTo-Json) | Out-Null
+
+Invoke-RestMethod http://127.0.0.1:5000/api/skills -Method Post -WebSession $session `
+  -ContentType 'application/json' -Body (@{ name = 'Java' } | ConvertTo-Json)
+```
+
+## Phase 4 endpoints (implemented)
+
+### `GET /api/search?q=<text>&skillId=<id>&moduleId=<id>`
+
+Public read — no session required. Returns at most 50 results plus the real total.
+
+| Query | Required | Rules |
+| --- | --- | --- |
+| `q` | yes | Trimmed, whitespace-collapsed, 1–200 characters. Missing/blank/overlong/repeated → `400 VALIDATION_ERROR` (`details.fields.q`) |
+| `skillId` | no | ObjectId. Malformed → `400 INVALID_ID`; unknown → `404 NOT_FOUND` |
+| `moduleId` | no | ObjectId. Same rules. If both filters are sent they must agree; a valid but contradictory pair returns an empty result |
+
+Matching rules:
+
+- Case-insensitive **substring** matching, so `HashMap`, `hashmap` and code identifiers such as `c++` work.
+- The query is split on whitespace; **every** term must appear in the title, the tags, or the visible text of
+  the answer (AND).
+- HTML is stripped before matching, so querying `strong`, `h2` or `code` does not match markup, and URL
+  attribute values inside links are not searchable.
+- Ranking: title matches outrank tag matches, which outrank answer-only matches; a contiguous phrase hit in
+  the title adds a bonus. Ties fall back to newest `updatedAt`, then title.
+- `snippet` is plain text (no HTML) with up to ~90 characters of context around the first matching term.
+- The stored answer HTML is never returned. Open the question route for the full lesson.
+
+```json
+200 {
+  "data": {
+    "query": "java",
+    "terms": ["java"],
+    "filters": { "skillId": null, "moduleId": null },
+    "total": 1,
+    "limit": 50,
+    "truncated": false,
+    "results": [
+      {
+        "id": "6b2175c25a7e487af9400c15",
+        "title": "What is Java?",
+        "tags": ["java"],
+        "snippet": "What is Java? Java is a programming language. A JVM runs compiled Java bytecode…",
+        "matchedIn": "title",
+        "module": { "id": "…", "title": "Java Fundamentals", "type": "qa" },
+        "skill": { "id": "…", "name": "Java" },
+        "updatedAt": "2026-12-15T10:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+`matchedIn` is one of `title`, `tags`, `answer`. When `total > 50`, `truncated` is `true`; the UI tells the
+owner to narrow the search rather than pretending the extra matches do not exist.
+
+## Phase 5–12 endpoints (implemented)
+
+### `GET /api/exports/:scope/:id?format=pdf|docx|pptx` (Phase 5)
+
+Public read — no session required. `scope` is `question`, `module` or `skill`; `format` is `pdf`, `docx`
+or `pptx`. `400 UNSUPPORTED_SCOPE`, `400 UNSUPPORTED_FORMAT`, `400 INVALID_ID`, `404 NOT_FOUND`.
+
+Success is the file itself (not JSON): matching `Content-Type`, `Content-Length`,
+`Content-Disposition: attachment; filename="learn-with-suman-<scope>-<slug>-<yyyymmdd>.<ext>"` and
+`Cache-Control: no-store`. Only learner content is loaded (ordered by `order`, `_id`); study state, notes
+and the owner are never read.
+
+### `GET /api/modules/:id/content` (Phase 6)
+
+Public read. Returns the full module content with ordered, sanitised answers (used by non-Q&A readers):
+
+```json
+200 {
+  "data": {
+    "module": { "id": "…", "title": "…", "type": "notes", "order": 1, "questionCount": 2 },
+    "skill": { "id": "…", "name": "Java" },
+    "questions": [
+      { "id": "…", "moduleId": "…", "title": "…", "answer": "<h2>…</h2>", "plainText": "…", "tags": ["java"], "order": 1, "createdAt": "…", "updatedAt": "…" }
+    ]
+  }
+}
+```
+
+`plainText` is the plain-text projection of the sanitised answer (block breaks preserved; code-block
+whitespace and `{{placeholders}}` copied exactly; no viewer chrome). Prompt cards copy it verbatim.
+
+`GET /api/modules/:id` still returns the summary list **without** answers. Both return `400 INVALID_ID` /
+`404 NOT_FOUND` for bad or missing ids.
+
+### Backup (Phase 7) — owner only
+
+Every `/api/backup/*` route requires the owner session, including export and validate.
+
+| Method | Path | Body | Notes |
+| --- | --- | --- | --- |
+| `GET` | `/api/backup/export` | — | JSON attachment `learn-with-suman-backup-YYYYMMDD.json`, `no-store`. Shape: `{ format: "learn-with-suman-backup", schemaVersion: 1, appVersion, exportedAt, counts, data: { skills, modules, questions, studyStates } }`. No owner, password hash, token or `.env` value. |
+| `POST` | `/api/backup/validate` | `{ backup }` | Dry run, never writes. `{ data: { valid, errors: [{ path, message }], counts, destination, replaceRequired } }`. Collects **all** errors: wrong format/version, missing arrays, invalid fields, duplicate ids, broken references and orphan modules/questions/study states. |
+| `POST` | `/api/backup/restore` | `{ backup, confirm }` | `400 INVALID_BACKUP` (`details.errors`) when invalid; `400 CONFIRMATION_REQUIRED` unless `confirm === "REPLACE"`. Writes a pre-restore safety snapshot first (`500 SAFETY_BACKUP_FAILED` if that fails, nothing restored), then replaces skills/modules/questions/studyStates preserving ids and re-sanitising answers. Returns `{ data: { restored: { skills, modules, questions, studyStates }, safetyBackup: "<path>" } }`. Re-inserts the previous snapshot on a mid-restore error (best effort). |
+
+The safety snapshot is written to `BACKUP_DIR` (default `server/backups/`, git-ignored) as
+`pre-restore-<timestamp>.json`.
+
+### Study state (Phases 8–11) — owner only
+
+Every `/api/study/*` route requires the owner session. Each `PUT` is a field-scoped upsert
+(`$set` only its own field plus `$setOnInsert: { ownerId, questionId }`), so marking done never clears a
+favourite, note or revision result. Successful writes return `{ data: { study } }` with the complete state:
+`{ questionId, done, favorite, note, revisionResult, lastReviewedAt, updatedAt }`.
+
+| Method | Path | Body / query | Notes |
+| --- | --- | --- | --- |
+| `GET` | `/api/study/progress` | — | `{ overall: { done, total, percent }, doneQuestionIds[], favoriteQuestionIds[], skills: [{ id, name, done, total, percent }], modules: [{ id, skillId, title, done, total, percent }] }`. `0 of 0 → 0%`. Owner-scoped, current questions only. |
+| `GET` | `/api/study/favorites` | `q?` | Owner's favourites, newest first: `{ query, terms, total, limit: 100, truncated, results: [{ id, title, tags, snippet, matchedIn, module, skill, updatedAt }] }`. `q` is optional; omitted or blank lists all favourites, longer than 200 characters or repeated → `400 VALIDATION_ERROR`. Search uses the same all-terms plain-text rules as `/api/search`. |
+| `GET` | `/api/study/revision` | `skillId?`, `moduleId?`, `scope?` | `scope` is `review` (default — only questions marked `review`) or `all`. Returns `{ scope, filters: { skillId, moduleId }, total, missedCount, cards: [{ id, title, answer, tags, module, skill, revisionResult, lastReviewedAt, updatedAt }] }`, ordered by module order then question order. `400 INVALID_ID`, `400 VALIDATION_ERROR`, `404 NOT_FOUND`; valid but contradictory filters return an empty deck. |
+| `GET` | `/api/study/:questionId` | — | `{ data: { study } }`; the owner's row or a default state with `updatedAt: null`. |
+| `PUT` | `/api/study/:questionId/progress` | `{ done: boolean }` | Touches only `done`. |
+| `PUT` | `/api/study/:questionId/favorite` | `{ favorite: boolean }` | Touches only `favorite`. |
+| `PUT` | `/api/study/:questionId/note` | `{ note: string }` | Plain text ≤ 20 000 characters; touches only `note`. |
+| `PUT` | `/api/study/:questionId/revision` | `{ revisionResult }` | `""`, `"got-it"` or `"review"`. Sets `lastReviewedAt = now` for a non-empty result, `null` when cleared. |
+
+All question-id routes return `400 INVALID_ID` for a malformed id and `404 NOT_FOUND` for a missing
+question. Notes are never returned by public endpoints, search, favourites snippets or module content.
+
+### Bulk import (Phase 12) — owner only
+
+Both routes require the owner session and take
+`{ skillId, moduleId, format: "json" | "markdown" | "text", content }`. The module must exist and belong to
+the chosen skill. Limits: 500 rows, 500 000 characters per request.
+
+| Method | Path | Extra body | Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/import/preview` | — | Dry run, never writes. Returns `{ format, destination: { skill, module }, summary: { total, ready, duplicate, error }, rows: [{ row, title, tags, preview, status: "new" \| "duplicate" \| "error", duplicate, errors[] }] }`. `duplicate` is `{ type: "existing", questionId }` or `{ type: "in-file", row }`. |
+| `POST` | `/api/import/commit` | `confirm: true` | Missing/false `confirm` → `400 VALIDATION_ERROR`. Revalidates everything, inserts only `new` rows with sanitised answers appended after the current max `order`, skips duplicates, and returns `{ format, destination, summary: { total, created, skipped, failed }, created[], skipped[], failed[] }`. Retrying is idempotent (created titles are then duplicates). |
+
+Input formats:
+
+- `json` — a top-level array or `{ "questions": [...] }`; items have `title`, `answer` and optional `tags`.
+  Markdown in `answer` is rendered with `marked` and sanitised.
+- `markdown` — only `##` headings **outside fenced code** start a new item; deeper headings stay in the
+  answer. Content without a `##` heading produces a row error and writes nothing.
+- `text` — items are separated by lines containing `---`; the first line is the title and remaining line
+  breaks survive.
+
+Every answer goes through the same server sanitizer as editor content; blank or script-only answers become
+row errors.
+
+### Prompt library (Phase 13) — public read
+
+`GET /api/prompts?q=&tag=`
+
+Returns every item that lives in a module of type `prompt`, across all skills, ordered by module order then
+item order. No owner session is required and no study state is read. `q` searches **titles only**: trimmed,
+whitespace-separated terms, every term required, case-insensitive, max 200 characters. `tag` filters one
+normalised (trimmed, lower-case) tag, max 60 characters. Repeated query values or overlong values return
+`400 VALIDATION_ERROR` with `details.fields`. Blank `q`/`tag` is allowed and means "no filter".
+
+```json
+200 {
+  "data": {
+    "query": "",
+    "tag": "",
+    "tags": [{ "tag": "writing", "count": 2 }, { "tag": "code", "count": 1 }],
+    "total": 3,
+    "limit": 200,
+    "truncated": false,
+    "results": [
+      {
+        "id": "…",
+        "title": "Explain {{topic}} simply",
+        "answer": "<h2>Explain {{topic}}</h2>…",
+        "plainText": "Explain {{topic}}\n\n…",
+        "tags": ["writing", "code"],
+        "module": { "id": "…", "title": "Blog prompts" },
+        "skill": { "id": "…", "name": "Writing" },
+        "updatedAt": "…"
+      }
+    ]
+  }
+}
+```
+
+- `tags` is the tag facet with counts over the items matching the current `q` (the selected `tag` is not
+  applied to the facet, so another chip can be chosen without clearing the search).
+- `results` is capped at 200 (`limit`); `total` is the real filtered count and `truncated` is true when
+  more items exist. An empty library returns `{ query, tag, tags: [], total: 0, limit: 200, truncated:
+  false, results: [] }`.
+- `plainText` is produced on the server (`services/promptService.js`): headings/paragraphs become blank-line
+  separated blocks, `<br>` becomes a newline, list items become `- item`, table rows become `a | b`,
+  entities are decoded, and `<pre><code>` content keeps its internal newlines, indentation and fences
+  exactly. Copy prompt copies this string verbatim, so placeholders and code blocks are byte-for-byte.
+- Tag matching is exact and lower-case (tags are normalised on write).
+- If `tag` is supplied that matches nothing, the response is an honest empty result list with the real
+  `tags` facet from the `q` filter.
+
+### Prompt library — Phase 13 frontend
+
+- Route `/prompts` (`PromptLibraryPage.jsx`), sidebar **Prompts** entry.
+- URL is the source of truth: `?q=&tag=` (written with `replace`). Title search debounces 300 ms; tag chips
+  apply immediately. The **All** chip, pressing the active chip again, the input clear button and **Clear
+  filters** restore the full library.
+- Shared `PromptCard` is used both on `/prompts` and inside `prompt`-type module pages.
+- States: loading skeleton, `ErrorState` with Retry, honest empty library state, "No prompts match these
+  filters" with clear action, and a real count line with `aria-live` (including "showing the first 200"
+  when truncated).
+
+## Manual verification (PowerShell)
+
+```powershell
+cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
+Invoke-RestMethod http://127.0.0.1:5000/api/health | ConvertTo-Json -Depth 5
+Invoke-RestMethod http://127.0.0.1:5000/api/skills | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:5000/api/modules?skillId=<skillId>" | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:5000/api/questions?moduleId=<moduleId>" | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:5000/api/search?q=java" | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:5000/api/search?q=bytecode&skillId=<skillId>" | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:5000/api/prompts" | ConvertTo-Json -Depth 6
+Invoke-RestMethod "http://127.0.0.1:5000/api/prompts?q=explain&tag=writing" | ConvertTo-Json -Depth 6
+Invoke-RestMethod "http://127.0.0.1:5000/api/questions/<questionId>" | ConvertTo-Json -Depth 5
+```
+
+Expected failure check:
+
+```powershell
+try { Invoke-RestMethod http://127.0.0.1:5000/api/questions/000000000000000000000000 } catch {
+  $_.Exception.Response.StatusCode.value__   # 404
+}
+```
+
+
+## Hybrid content extension
+
+See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive file content support and explicit integration limitations. Existing MongoDB models and indexes have not been migrated.

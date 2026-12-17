@@ -1,0 +1,92 @@
+import { contentRouter } from './content.js';
+import { Router } from 'express';
+import { env } from '../config/env.js';
+import { healthRouter } from './health.js';
+import { skillsRouter } from './skills.js';
+import { modulesRouter } from './modules.js';
+import { questionsRouter } from './questions.js';
+import { searchRouter } from './search.js';
+import { promptsRouter } from './prompts.js';
+import { exportsRouter } from './exports.js';
+import { backupRouter } from './backup.js';
+import { studyRouter } from './study.js';
+import { importRouter } from './import.js';
+import { authRouter } from './auth.js';
+import { adminRouter } from './admin.js';
+
+export const apiRouter = Router();
+
+apiRouter.get('/', (_req, res) => {
+  res.json({
+    data: {
+      name: 'Learn With Suman API',
+      version: env.version,
+      endpoints: [
+        'GET /api/health',
+        'GET /api/content?q=',
+        'GET /api/content/:id',
+        'GET /api/content/report (owner only)',
+        'GET /api/skills',
+        'GET /api/skills/:id',
+        'POST /api/skills (owner only)',
+        'PATCH /api/skills/:id (owner only)',
+        'PATCH /api/skills/reorder (owner only)',
+        'DELETE /api/skills/:id (owner only)',
+        'GET /api/modules?skillId=',
+        'GET /api/modules/:id',
+        'GET /api/modules/:id/content',
+        'POST /api/modules (owner only)',
+        'PATCH /api/modules/:id (owner only)',
+        'PATCH /api/modules/reorder (owner only)',
+        'DELETE /api/modules/:id (owner only)',
+        'GET /api/questions?moduleId=',
+        'GET /api/questions/:id',
+        'GET /api/search?q=&skillId=&moduleId=',
+        'GET /api/prompts?q=&tag=',
+        'GET /api/exports/:scope/:id?format=pdf|docx|pptx',
+        'GET /api/backup/export',
+        'POST /api/backup/validate',
+        'POST /api/backup/restore',
+        'GET /api/study/progress',
+        'GET /api/study/favorites',
+        'GET /api/study/revision',
+        'GET /api/study/:questionId',
+        'PUT /api/study/:questionId/progress',
+        'PUT /api/study/:questionId/favorite',
+        'PUT /api/study/:questionId/note',
+        'PUT /api/study/:questionId/revision',
+        'GET /api/study/content/:contentId',
+        'PUT /api/study/content/:contentId/progress',
+        'PUT /api/study/content/:contentId/favorite',
+        'PUT /api/study/content/:contentId/note',
+        'PUT /api/study/content/:contentId/revision',
+        'POST /api/import/preview',
+        'POST /api/import/commit',
+        'POST /api/questions (owner only)',
+        'PATCH /api/questions/:id (owner only)',
+        'PATCH /api/questions/reorder (owner only)',
+        'DELETE /api/questions/:id (owner only)',
+        'POST /api/auth/login',
+        'GET /api/auth/me',
+        'POST /api/auth/logout',
+        'GET /api/admin/stats (owner only)',
+      ],
+      writes: 'All content writes require the owner session and are sanitised and validated on the server.',
+    },
+  });
+});
+
+apiRouter.use(healthRouter);
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/admin', adminRouter);
+apiRouter.use('/skills', skillsRouter);
+apiRouter.use('/modules', modulesRouter);
+apiRouter.use('/questions', questionsRouter);
+apiRouter.use('/search', searchRouter);
+apiRouter.use('/prompts', promptsRouter);
+apiRouter.use('/exports', exportsRouter);
+apiRouter.use('/backup', backupRouter);
+apiRouter.use('/study', studyRouter);
+apiRouter.use('/import', importRouter);
+
+apiRouter.use('/content', contentRouter);

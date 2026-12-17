@@ -1,0 +1,2056 @@
+# PROGRESS — Learn With Suman (Personal MERN LMS)
+
+Durable phase log. A new session should read this file first, then compare it with the actual code.
+No passwords, tokens or personal learning content belong in this file.
+
+Last updated: 2026-12-17 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
+Java material import and Module 1 lesson. Latest full suite 169/169 passed; client build passed;
+browser UI checks B19–B49 and newer walkthroughs still unverified.
+
+---
+
+## Status overview
+
+| Phase | Feature | Status |
+| --- | --- | --- |
+| 0 | Documentation set + scaffolding | ✅ complete |
+| 1 | Backend verification, MongoDB, read API, React read UI | ✅ complete |
+| 2 | Owner login + admin dashboard | ✅ complete |
+| 3 | Content management + paste editor | ✅ complete |
+| 4 | Learner experience + search | ✅ complete |
+| 5 | PDF / Word / PowerPoint export | ✅ complete (UI checks unverified) |
+| 6 | Five module types | ✅ complete (UI checks unverified) |
+| 7 | Backup and restore | ✅ complete (UI checks unverified) |
+| 8 | Progress | ✅ complete (UI checks unverified) |
+| 9 | Favorites | ✅ complete (UI checks unverified) |
+| 10 | My notes | ✅ complete (UI checks unverified) |
+| 11 | Revision mode | ✅ complete (UI checks unverified) |
+| 12 | Bulk import | ✅ complete (UI checks unverified) |
+| 13 | Prompt library | ✅ complete (UI checks unverified) |
+| 14 | Release checks and handoff | ✅ complete (automated checks; browser checks unverified) |
+| 15–25 | Hybrid DB + file courses, Java import/Module 1, reader + file study state | 🟡 core reader/study done; mixed-source CRUD/assets/watcher/manual QA pending |
+
+---
+
+## Hotfix 2026-12-17 — login and session persistence
+
+**Symptoms reported:** `401 Unauthorized` on `/api/auth/me`, `/api/study/progress`, `/api/admin/stats`, and
+sign-in failing in the browser.
+
+### Root causes
+
+1. **Rate limiter state was exhausted and counted successful logins.** The running API process
+   (`node src/index.js`, started 01:39) still had the old in-memory limiter, which incremented on every
+   `/api/auth/login` call (even successful ones), never reset after a successful sign-in, and had already
+   passed 10 attempts from this IP. Live login returned `429 TOO_MANY_ATTEMPTS` regardless of credentials.
+   The counter lives in process memory, so restarting the API clears it.
+2. **Wrong credentials were being tried.** The real owner in `lms` is `owner` (one document) and its bcrypt
+   hash matches the local `server/.env` `OWNER_PASSWORD` (verified with `bcrypt.compare`, no secrets
+   printed). The old sample credentials that used to be in `.env.example` are not the account in `lms`.
+   A failed check correctly returns `401 UNAUTHORIZED` with the generic message.
+3. **Loopback host mismatch dropped the session cookie.** The cookie is host-only and `SameSite=Lax`.
+   Opening the UI at `http://localhost:5173` while `VITE_API_URL` is `http://127.0.0.1:5000/api` makes the
+   browser store the cookie for `127.0.0.1` but never send it from a `localhost` page, so a `200` login was
+   followed by `401` on `/api/auth/me`, `/api/study/progress` and `/api/admin/stats`.
+
+### Fixes
+
+- `server/src/middleware/loginRateLimit.js`: only `401` credential failures count toward the 10-per-15-min
+  limit; a successful sign-in clears that IP's counter; blocked requests return `429` plus `Retry-After`.
+  Exports `recordFailedLogin` / `clearFailedLogins` for the login controller.
+- `server/src/controllers/authController.js`: records a failure for an unknown username or wrong password
+  (same generic `401` message) and clears failures on success.
+- `client/src/api/client.js`: aligns a loopback API base URL with the browser page host
+  (`localhost` ↔ `127.0.0.1`) when resolving `apiBaseUrl`, so the `SameSite=Lax` cookie stays same-site on
+  either loopback spelling. CORS/CSP/cookie flags unchanged; `withCredentials: true` was already set.
+- `server/tests/auth.phase2.test.js`: added regression test — 9 failures then success clears the quota,
+  then 10 failures are 401 and the 11th attempt is `429` with `Retry-After` (auth suite 14 → 15 tests).
+
+### Verification (live API against `lms`, 2026-12-17)
+
+- Owner check: 1 owner document, username `owner`, env password matches stored bcrypt hash; counts
+  skills 1, modules 1, questions 1, study states 0 (no content changed).
+- API restarted: old process stopped, new `node src/index.js` on `127.0.0.1:5000`; `/api/health` 200,
+  version `0.14.0`, db connected/`lms`.
+- Anonymous GET `/api/auth/me`, `/api/study/progress`, `/api/admin/stats` → `401 UNAUTHORIZED`.
+- Wrong password → `401 UNAUTHORIZED` `Incorrect username or password.`, no `Set-Cookie`.
+- Valid `.env` credentials (`Origin: http://127.0.0.1:5173`) → `200` + HttpOnly/SameSite=Lax cookie; with
+  cookie: `/api/auth/me` 200, `/api/study/progress` 200 (`0/1`), `/api/admin/stats` 200
+  (`skills 1, modules 1, questions 1`).
+- Same flow through `http://localhost:5000` with `Origin: http://localhost:5173` (what the aligned client
+  uses when the page is opened on `localhost`) → login 200 and all three protected GETs 200.
+- `POST /api/auth/logout` → 204 and clears the cookie. (The JWT is stateless and not revoked server-side;
+  replaying an old cookie value still works until expiry — existing documented limitation; browsers drop
+  the cookie on logout.)
+- Single-suite auth test: **15/15 passed** (`node --test --test-concurrency=1 tests/auth.phase2.test.js`).
+- Full suite: **153 tests, 153 passed, 0 failed, 33 suites (~116 s)** via
+  `node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/` (includes the new
+  `content.phase16.test.js`). Two earlier full-suite attempts failed only because a concurrent process
+  cleared `lms_test` mid-run (`DocumentNotFoundError` on `Owner.save()` and duplicate owner inserts); the
+  isolated rerun passed.
+- Client production build: passed (1,810 modules; learner JS 443.57 kB / gzip 130.71 kB).
+- Docs updated: `README.md` (counts, rate-limit semantics, troubleshooting rows), `docs/integration.md`
+  (loopback host alignment), `docs/authentication-and-security.md` (limiter semantics, 15 tests).
+- `.env.example` placeholders were scrubbed earlier in the README update; `server/.env` untouched.
+
+**How to sign in:** open <http://127.0.0.1:5173> (or `http://localhost:5173`; the client now adapts), go
+to `/admin/login`, and use the `OWNER_USERNAME` / `OWNER_PASSWORD` values from local `server/.env`.
+If the API returns `429 TOO_MANY_ATTEMPTS`, wait for the 15-minute window or restart the API.
+
+---
+
+## Phase 0 — Documentation and scaffolding
+
+**Completed**
+
+- Created the full documentation set in `docs/`:
+  `project-requirements-document.md`, `design.md`, `architecture.md`, `database.md`, `api.md`,
+  `agents.md`, `project-implementation.md`, `setup.md`, `feature-development.md`,
+  `authentication-and-security.md`, `mcp-connection.md`, `integration.md`,
+  `testing-and-qa-debugging.md`, `readme.md`.
+- Root `README.md`, `PROGRESS.md`, `.gitignore`, convenience `package.json`.
+- `server/` and `client/` package manifests (JavaScript, npm, ESM).
+
+**Notes**
+
+- Real `.env` files were created locally from the `.env.example` files and are git-ignored.
+
+---
+
+## Phase 1 — Verify the backend and connect React ✅ PASSED
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- Express 4 app on `127.0.0.1:5000`, `helmet`, allow-listed CORS with credentials, 2 MB JSON limit,
+  `x-request-id` on every response.
+- MongoDB connection at boot with a 5 s selection timeout, visible failure (no in-memory fallback).
+- Models with the documented indexes:
+  - `Skill` — unique normalised name, ordered list index.
+  - `Module` — `skillId`, type enum (`qa|notes|cheatsheet|roadmap|prompt`), unique title per skill,
+    ordered child index.
+  - `Question` — `moduleId`, tags, ordered child index, tags index, text index (`question_search`).
+  - `StudyState` — unique `(ownerId, questionId)`. It was not registered in Phase 1; Phase 2 registers it
+    because the admin dashboard counts it, so an **empty** `studystates` collection with its indexes exists
+    now. No documents are written until Phases 8–10.
+- Read endpoints:
+  `GET /api/health`, `/api/skills`, `/api/skills/:id`, `/api/modules?skillId=`, `/api/modules/:id`,
+  `/api/questions?moduleId=`, `/api/questions/:id`, plus `GET /api`.
+- Counts computed with one aggregation per request (`utils/counts.js`) — no per-row queries.
+- Stable error envelope `{ error: { code, message, requestId } }`; 400/404/409/413/503 mapping.
+- **No write endpoints.** `POST /api/skills` returns `404 ROUTE_NOT_FOUND` (asserted in tests).
+
+**Client** (`client/`)
+
+- Vite + React 18 + React Router + Tailwind (CSS-variable colour tokens, `darkMode: 'class'`).
+- `AppShell`: fixed desktop sidebar, mobile drawer (Escape + overlay close, scroll lock), skip link,
+  focus moved to `<main>` on navigation.
+- Pages: Home (real counts), Skill (ordered modules), Module (question sidebar + answer pane with
+  `?q=` selection kept in the URL), Question (direct link with breadcrumbs), 404.
+- `useApiResource`: abort on unmount/dep change, ignores cancellations, `reload()` for Retry.
+- `AnswerRenderer`: DOMPurify allow-list + DOM-based enhancement adding a Copy button per code block
+  (copies original text incl. indentation), language label and table scroll wrapper.
+- Explicit loading (skeletons), empty, error + Retry states; `ApiStatus` indicator in the sidebar.
+- Light/dark theme remembered in `localStorage`, applied before first paint.
+
+**Demo data**
+
+- `server/scripts/seed-sample.js` — idempotent upserts by normalised name/title. Never overwrites or
+  deletes. Creates `Java` → `Java Fundamentals` → `What is Java?` with the exact sample answer
+  (heading, list, table, fenced Java code).
+
+### Files created (main)
+
+```
+server/src/index.js, app.js
+server/src/config/{env.js, db.js}
+server/src/models/{Skill,Module,Question,StudyState}.js
+server/src/controllers/{skill,module,question}Controller.js
+server/src/routes/{index,health,skills,modules,questions}.js
+server/src/middleware/{asyncHandler,errorHandler,notFound,requestId}.js
+server/src/utils/{logger,httpError,normalize,serialize,counts}.js
+server/scripts/seed-sample.js
+server/tests/helpers/testDb.js, server/tests/api.phase1.test.js
+server/.env.example, server/package.json
+
+client/src/{main.jsx,App.jsx}
+client/src/api/{client.js,lms.js}
+client/src/components/{AnswerRenderer,ApiStatus,Badge,Breadcrumbs,Button,EmptyState,ErrorState,
+  LessonArticle,LessonView,LoadingState,NotFoundBlock,PageHeader,Sidebar,ThemeToggle,TypeBadge}.jsx
+client/src/context/{ThemeContext,SkillsContext}.jsx
+client/src/layouts/AppShell.jsx
+client/src/pages/{HomePage,SkillPage,ModulePage,QuestionPage,NotFoundPage}.jsx
+client/src/routes/AppRoutes.jsx
+client/src/styles/index.css
+client/src/utilities/{useApiResource,enhanceAnswer,format,moduleTypes}.js
+client/{index.html,vite.config.js,tailwind.config.js,postcss.config.js,.env.example,package.json}
+```
+
+### Commands used
+
+```powershell
+cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
+npm --prefix server install
+npm --prefix client install
+Copy-Item server\.env.example server\.env
+Copy-Item client\.env.example client\.env
+npm --prefix server run dev        # API on 127.0.0.1:5000
+npm --prefix client run dev        # UI on 127.0.0.1:5173
+npm --prefix server run seed:sample
+npm --prefix server test
+npm --prefix client run build
+```
+
+Environment: MongoDB already running as a local service on `127.0.0.1:27017`. Node 24.18.0, npm 12.2.0.
+npm blocked esbuild's install script, fixed with `npm --prefix client install-scripts approve esbuild`.
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `npm --prefix server test` | **18 tests, 18 passed, 0 failed** (3.4 s) against `lms_test` |
+| `npm --prefix client run build` | **passed** — 1662 modules, CSS 19.78 kB, JS 298.35 kB (gzip 99.97 kB) |
+| `GET /api/health` | `200`, `db.state = connected`, `db.name = lms` |
+| `GET /api/skills` on empty DB | `200`, `data: []` (empty state is real, not mocked) |
+| `seed:sample` (first run) | created Java / Java Fundamentals / What is Java? |
+| `GET /api/skills` after seed | 1 skill, `moduleCount 1`, `questionCount 1` |
+| `GET /api/skills/:id` | skill + 1 module (`type: qa`, `questionCount: 1`) |
+| `GET /api/modules?skillId=…` | 1 module, `skillName: Java` |
+| `GET /api/questions?moduleId=…` | 1 question, **no `answer` field** in the list |
+| `GET /api/questions/:id` | full HTML answer, module, skill, `navigation {previousId, nextId}` |
+| `GET /api/skills/000000000000000000000000` | `404 NOT_FOUND` |
+| `GET /api/questions/nope` | `400 INVALID_ID` |
+| `POST /api/skills` | `404 ROUTE_NOT_FOUND`, `skills` count unchanged |
+| Cross-origin `GET` with `Origin: http://127.0.0.1:5173` | `200`, `Access-Control-Allow-Origin` echoed, credentials `true` |
+| `OPTIONS` preflight | `204`, methods `GET,POST,PATCH,PUT,DELETE,OPTIONS` |
+| Vite dev server | `200` at `/`, `/src/main.jsx` transformed |
+| MongoDB indexes | `normalizedName_1`, `order_1__id_1`, `skillId_1_normalizedTitle_1`, `skillId_1_order_1__id_1`, `moduleId_1_order_1__id_1`, `tags_1`, `question_search` |
+| API stopped then restarted, question re-fetched | content still returned from MongoDB |
+
+### Bug found and fixed during verification
+
+`GET /api/modules?skillId=…` and `GET /api/questions?moduleId=…` returned
+`400 INVALID_ID ("_id" is not a valid id)` **only in the dev server**. Cause:
+`mongoose.set('sanitizeFilter', true)` rewrote the internal `$in` operator into `$eq`, so the cast to
+ObjectId failed. The test suite did not catch it because tests connected with `mongoose.connect` directly
+and never ran that configuration line.
+
+Fix:
+- Removed `sanitizeFilter` (all filters in this codebase are built from validated values, never raw user
+  objects).
+- Added `configureMongoose()` in `server/src/config/db.js` and called it from **both** `connectToDatabase`
+  and `tests/helpers/testDb.js`, so test and production configuration can no longer diverge.
+- Re-ran the suite: 18/18 still passing, and both filtered endpoints verified manually with real data.
+
+### Checks still unverified (need a browser — no browser tool was connected in this session)
+
+The desktop browser automation tool reported "no desktop browser connected", so these were **not** executed
+automatically and must be done by hand:
+
+1. Home empty state appears before seeding.
+2. Skill card → module list → answer rendering with table and code block.
+3. Copy button copies the Java snippet with indentation (`textContent`, not rendered HTML).
+4. Stop API → error state with Retry → restart → Retry recovers.
+5. Theme toggle persists after reload.
+6. 360 px layout: drawer opens/closes, no page-level horizontal scroll.
+7. Keyboard: skip link, Tab order, visible focus ring, Escape closes the drawer.
+
+Manual path is in `README.md` §7 and `docs/testing-and-qa-debugging.md` §5.
+
+### Remaining issues / notes
+
+- `StudyState` is defined but not registered with Mongoose yet (no collection/index until Phase 8). This is
+  intentional to avoid an empty collection.
+- The seeded answer starts with `<h2>What is Java?</h2>`, so the page shows the title twice. That is the
+  exact pasted content from the guide and is preserved verbatim by design.
+- No lint script is configured yet; Phase 14 adds it.
+- The client has no automated tests; verified by production build + manual browser checks.
+
+### Suggested commit message
+
+```
+feat(phase-1): add read-only LMS API, MongoDB models, and React learner read UI
+
+- Express 4 API on 127.0.0.1:5000 with health, skills, modules, questions reads
+- Mongoose models and indexes for skills, modules, questions, study state
+- React/Vite/Tailwind app with sidebar, breadcrumbs, themes and retry states
+- 18 API tests against lms_test; idempotent sample seed script
+- Fix $in filtering broken by sanitizeFilter; share mongoose config with tests
+```
+
+### Next action
+
+**Phase 2 — Owner login and admin layout.** Add the `owners` collection and `owner:create` script, JWT
+session cookie (`lms_session`, HttpOnly, SameSite=Lax, 12 h), login/me/logout endpoints,
+`requireOwner` + `requireTrustedOrigin`, `/admin/login` and a protected `/admin` dashboard with real
+MongoDB counts.
+
+---
+
+## Phase 2 — Owner login and admin dashboard ✅ PASSED
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- `Owner` model: normalised unique `username`, `passwordHash` (bcrypt cost 12, `select: false` so it is
+  never returned by a query by default), optional `displayName`, `lastLoginAt`.
+- `scripts/create-owner.js` (`npm --prefix server run owner:create`):
+  reads `OWNER_USERNAME` / `OWNER_PASSWORD` / `OWNER_DISPLAY_NAME` from `server/.env`, hashes with bcrypt,
+  and **refuses to overwrite an existing owner** unless `-- --force` is passed. It never prints the password.
+- Session:
+  - `POST /api/auth/login` → verifies bcrypt, updates `lastLoginAt`, signs an HS256 JWT
+    (`iss: learn-with-suman`, `sub: owner id`, 12 h) and sets it in an **HttpOnly, SameSite=Lax** cookie
+    named `lms_session` (`Path=/`, `Max-Age=43200`). `Secure` is off only because local dev is HTTP on
+    loopback; it switches on when `NODE_ENV=production`.
+  - `GET /api/auth/me` → current owner or `401`.
+  - `POST /api/auth/logout` → `204` and an expiring cookie.
+- `requireOwner` middleware: missing token → `401 UNAUTHORIZED`; expired → `401 SESSION_EXPIRED` and the
+  cookie is cleared; valid token whose owner row is gone → `401`. The owner document is re-read on every
+  request, so deleting the owner invalidates live sessions immediately.
+- `requireTrustedOrigin`: every non-GET/HEAD/OPTIONS request that carries an `Origin` header must match
+  `ALLOWED_ORIGINS`, otherwise `403 FORBIDDEN_ORIGIN` (second CSRF layer behind CORS + SameSite).
+- `loginRateLimit`: 10 attempts / 15 minutes per IP, in-memory, returns `429 TOO_MANY_ATTEMPTS`.
+- Unknown username and wrong password take the same bcrypt work (dummy hash) and return the identical
+  message `Incorrect username or password.`
+- `GET /api/admin/stats` (owner only): real `countDocuments` for skills, modules, questions, done,
+  favorites and notes, plus the 5 most recently updated questions with skill/module context.
+- `JWT_SECRET` is validated at boot: a secret shorter than 32 characters disables sign-in with a clear
+  log warning and `503 AUTH_NOT_CONFIGURED` from the login route — the API still serves reads.
+
+**Client** (`client/`)
+
+- `AuthContext`: session state comes only from `GET /api/auth/me` (the cookie is HttpOnly, so nothing is
+  stored in `localStorage`). `login()`, `logout()`, `refresh()`; a `401` from any protected call dispatches
+  `lms:unauthorized`, which drops the owner state and sends the UI back to sign-in.
+- `/admin/login`: real form (username, password, show/hide, disabled while submitting), inline error panel
+  with hints for `AUTH_NOT_CONFIGURED` and `TOO_MANY_ATTEMPTS`, redirect back to the page you asked for.
+- `RequireOwner` guards `/admin`; while the session check runs it shows a spinner rather than flashing the
+  sign-in page.
+- `AdminShell`: separate admin chrome (desktop sidebar + mobile drawer), owner name, **View as learner**,
+  **Log out**, theme toggle. Only the Dashboard is listed — no dead menu items.
+- `/admin` dashboard: six live count tiles, recently updated questions with links, empty state that is
+  honest about an empty database, error + Retry, and a short "what this phase added" note.
+- Admin 404 page for unknown `/admin/*` routes.
+
+### Files created / changed
+
+```
+server/src/models/Owner.js
+server/src/services/{passwordService,authService}.js
+server/src/middleware/{requireOwner,requireTrustedOrigin,loginRateLimit}.js
+server/src/controllers/{authController,adminController}.js
+server/src/routes/{auth,admin}.js
+server/scripts/create-owner.js
+server/tests/helpers/testEnv.js, server/tests/auth.phase2.test.js
+server/src/config/env.js            (JWT/session/owner settings, authConfigured)
+server/src/app.js                   (cookie-parser, origin check, auth + admin routers)
+server/src/routes/index.js          (mounts, endpoint list, version 0.2.0)
+server/src/index.js                 (auth boot log)
+server/src/utils/httpError.js       (unauthorized / authNotConfigured helpers)
+server/src/utils/serialize.js       (serializeOwner)
+server/package.json                 (owner:create script, jsonwebtoken/bcryptjs/cookie-parser)
+
+client/src/api/{auth,admin}.js
+client/src/context/AuthContext.jsx
+client/src/components/RequireOwner.jsx
+client/src/layouts/AdminShell.jsx
+client/src/pages/admin/{AdminLoginPage,AdminDashboardPage}.jsx
+client/src/routes/AppRoutes.jsx     (admin routes)
+client/src/App.jsx                  (AuthProvider)
+client/src/api/client.js            (401 → lms:unauthorized event)
+```
+
+### Commands used
+
+```powershell
+cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
+npm --prefix server install jsonwebtoken bcryptjs cookie-parser
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # → JWT_SECRET in server/.env
+npm --prefix server run owner:create
+npm --prefix server test
+npm --prefix client run build
+```
+
+The real owner credentials live only in `server/.env` (git-ignored). To rotate the password, edit
+`OWNER_PASSWORD` there and run `npm --prefix server run owner:create -- --force`.
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `npm --prefix server test` | **32 tests, 32 passed** (18 Phase 1 + 14 Phase 2) against `lms_test` |
+| `npm --prefix client run build` | **passed** — 1669 modules, CSS 21.55 kB, JS 319.57 kB (gzip 104.80 kB) |
+| `owner:create` | created 1 owner; second run reports "already exists" and changes nothing |
+| `POST /api/auth/login` (correct) | `200`, owner payload, **no** `passwordHash`, `Set-Cookie: lms_session=…; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax` |
+| `POST /api/auth/login` (wrong password / unknown user) | `401 UNAUTHORIZED`, identical message, no cookie |
+| `POST /api/auth/login` with missing fields | `400 VALIDATION_ERROR` with per-field messages |
+| `POST /api/auth/login` from `http://evil.test` | `403 FORBIDDEN_ORIGIN` |
+| 11 failed logins in a row | first 10 → `401`, 11th → `429 TOO_MANY_ATTEMPTS` |
+| `GET /api/auth/me` without cookie | `401 UNAUTHORIZED` |
+| `GET /api/auth/me` with cookie | `200` — `{ id, username, displayName, lastLoginAt }` |
+| forged token (wrong secret) | `401 UNAUTHORIZED` |
+| expired token | `401 SESSION_EXPIRED` + cookie-clearing header |
+| `GET /api/admin/stats` without cookie | `401` |
+| `GET /api/admin/stats` with cookie | `200` — skills 1, modules 1, questions 1, done 0, favorites 0, notes 0 + real recent question |
+| `POST /api/auth/logout` | `204`, `lms_session=; Expires=Thu, 01 Jan 1970…` |
+| `GET /api/auth/me` after logout | `401` |
+| Owner row deleted while a session is live | next request → `401` |
+| Phase 1 read endpoints after the change | unchanged, still `200` with real data |
+
+### Bugs found and fixed during this phase
+
+1. **Build failure — wrong relative import depth.** `pages/admin/AdminLoginPage.jsx` imported
+   `../components/Button.jsx`; from `pages/admin/` it needs `../../`. Vite failed to resolve it, which is
+   exactly why the build is part of every phase check. Fixed and rebuilt.
+2. **Dev watcher hit `EADDRINUSE` while files were being edited.** `node --watch` restarted before the old
+   listener released port 5000 and then waited for the next change, so the running process could have been
+   older than the new routes. Restarted the API deliberately and confirmed `/api/health` reports `0.2.0`
+   and auth routes exist before running any manual check.
+
+### Checks still unverified (no browser tool connected this session)
+
+The browser automation tool again reported no connected desktop browser, so these are manual:
+
+1. `/admin` while signed out → redirected to `/admin/login`, and after signing in lands back on `/admin`.
+2. Sign-in form: labels, error panel, show/hide password, button disabled while submitting.
+3. Refreshing `/admin` keeps the session (cookie is sent automatically).
+4. **Log out** → return to `/admin/login`; pressing Back does not restore the dashboard.
+5. Dashboard numbers visually match `/api/admin/stats`.
+6. 360 px admin drawer opens, closes on overlay/Escape, no horizontal scroll.
+7. Keyboard: Tab order, visible focus, error announced (`role="alert"`).
+
+Manual path is in `README.md` §7 and `docs/testing-and-qa-debugging.md`.
+
+### Remaining issues / notes
+
+- The rate limiter is in-memory and per process: restarting the API clears it. Deliberate for a
+  single-owner local app (documented in `docs/authentication-and-security.md`).
+- `Secure` cookies require HTTPS, which is out of scope for loopback-only local development; the flag is
+  already environment-driven for a future deployment.
+- The owner account exists in `lms` now. `owners` is not seeded by `seed:sample`, and no test touches `lms`.
+- Registering `StudyState` for the dashboard counts created an **empty** `studystates` collection with
+  indexes (`ownerId_1`, `questionId_1`, unique `ownerId_1_questionId_1`). No documents exist; Phases 8–10
+  will write to it. The two single-field indexes are redundant next to the compound one and can be dropped
+  in Phase 8 if they bother you.
+- Admin content editors do not exist yet, so the admin menu intentionally has one item.
+
+### Suggested commit message
+
+```
+feat(phase-2): add owner authentication and protected admin dashboard
+
+- owners collection + owner:create script (bcrypt cost 12, no password echo)
+- login/me/logout with 12h HS256 JWT in HttpOnly SameSite=Lax cookie
+- requireOwner, trusted-origin check and 10/15min login rate limit
+- GET /api/admin/stats with real MongoDB counts and recent items
+- /admin/login, guarded /admin shell and dashboard, 401 auto sign-out
+- 14 new API tests on lms_test (32 total); admin UI build passes
+```
+
+### Next action
+
+**Phase 3 — Content management and paste editor.** Owner-only writes for skills, modules and questions
+(`POST`/`PATCH`/`DELETE`), paste-an-answer editor with preview and sanitisation, reorder support, delete
+confirmation, and admin list/detail screens — all behind `requireOwner`, with tests on `lms_test` and a
+backup before any change to real content.
+
+---
+
+## Phase 3 — Content management and paste editor ✅ PASSED
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- Owner-only write endpoints (every one behind `requireOwner`; the global trusted-origin check already
+  covers non-GET requests):
+  - `POST /api/skills`, `PATCH /api/skills/:id`, `DELETE /api/skills/:id`,
+    `PATCH /api/skills/reorder`
+  - `POST /api/modules`, `PATCH /api/modules/:id`, `DELETE /api/modules/:id`,
+    `PATCH /api/modules/reorder` (`{ skillId, orderedIds }`)
+  - `POST /api/questions`, `PATCH /api/questions/:id`, `DELETE /api/questions/:id`,
+    `PATCH /api/questions/reorder` (`{ moduleId, orderedIds }`)
+- Validation: trimmed required text with the same maximum lengths as the models, optional descriptions,
+  module type enum, tags normalised/deduplicated/capped at 20, and a PATCH with no recognised field
+  rejected as `400 VALIDATION_ERROR` instead of silently doing nothing.
+- Duplicate protection uses the existing unique indexes **and** an explicit pre-check, so creating
+  `" java "` next to `Java` returns `409 DUPLICATE` with a field message. Unknown parents return
+  `404 NOT_FOUND`; malformed ids return `400 INVALID_ID`.
+- Delete guards: a skill with modules and a module with questions return `409 HAS_CHILDREN` with the real
+  child count and change nothing. Deleting a question also deletes that question's private `StudyState`
+  rows (cascade), so a later progress feature cannot inherit orphaned state.
+- Reorder is an explicit full-list operation: the payload must contain every current sibling exactly once
+  (otherwise `400 INVALID_ORDER`), then `order` is rewritten to the array index in one `bulkWrite`.
+  Creation without `order` appends at the end.
+- **Server-side answer sanitisation** (`services/answerSanitizer.js`, `sanitize-html`):
+  allow-list `p, br, h1–h4, strong, b, em, i, u, s, del, ul, ol, li, blockquote, hr, a, code, pre,
+  table, thead, tbody, tfoot, tr, th, td, img`; attributes limited per tag (`a[href,title,target,rel]`,
+  `img[src,alt,title,width,height]`, `code/pre[class]`, `th/td[colspan,rowspan,scope]`, `ol[start]`).
+  Only `http`, `https`, `mailto` and relative links survive; external links get
+  `target="_blank" rel="noopener noreferrer nofollow"`. A `<code>` keeps at most one `language-*` class.
+  Images allow `http(s)` and `data:` (the JSON body limit caps their size). Every other tag, attribute and
+  `javascript:` URL is discarded. Code whitespace inside `<pre>` is preserved byte-for-byte.
+- A blank answer, a script-only answer (empty after sanitisation) and an answer over 300 000 characters
+  are rejected with `400 VALIDATION_ERROR` naming the `answer` field.
+- API version is now `0.3.0`; `GET /api` lists the new endpoints.
+
+**Client** (`client/`)
+
+- Admin menu now has **Dashboard, Skills, Modules, Questions** — every item opens a working screen, no
+  dead links. The editor screen is lazy-loaded so TipTap is not in the learner bundle.
+- `/admin/skills`: create form, inline edit, delete confirmation, up/down reordering, live module and
+  question counts, links into modules, honest empty/error/loading states.
+- `/admin/modules`: skill filter kept in the URL, create/edit with the five module types, question counts,
+  delete confirmation, reordering, links to the module's questions and "Add question".
+- `/admin/questions`: skill → module filters kept in the URL, ordered list, tags and updated date, delete
+  confirmation that requires typing the exact question title, reordering, links to the learner view.
+- `/admin/questions/new` and `/admin/questions/:id/edit`: one editor screen.
+  - **TipTap 2** with the contract toolbar: H2/H3, bold, italic, underline, strikethrough, bullet and
+    numbered lists, blockquote, code block, link, image, table (with add/delete row/column/table controls),
+    horizontal rule, undo/redo, clear formatting.
+  - **Paste Markdown** opens a real dialog, converts Markdown (headings, lists, tables, fenced code) with
+    `marked`, sanitises it client-side and inserts it at the cursor. No clipboard permission required.
+  - **Preview** uses the exact same sanitised `AnswerRenderer` as the learner page.
+  - Save (create or update), Cancel (confirms when dirty), "View as learner", inline saved banner, field
+    validation, server error messages mapped to a readable alert, and a `beforeunload` guard while there
+    are unsaved changes.
+- Shared `ConfirmDialog` (focus handling, Escape, scroll lock, inline error) and `RowControls`
+  (accessible arrow/edit/delete buttons with record-specific labels).
+- Learner empty states no longer mention a future phase; they point at Admin → Skills / Modules /
+  Questions. The dashboard lists the new screens and describes the phase that actually shipped.
+
+### Files created / changed (main)
+
+```
+server/src/services/answerSanitizer.js
+server/src/utils/contentHelpers.js
+server/src/controllers/{skill,module,question}Controller.js   (write handlers)
+server/src/routes/{skills,modules,questions}.js                (owner-only writes)
+server/src/routes/index.js, server/src/config/env.js           (0.3.0, endpoint list)
+server/tests/crud.phase3.test.js, server/tests/api.phase1.test.js (write surface now 401)
+server/package.json                                            (sanitize-html)
+
+client/src/api/admin.js
+client/src/components/{ConfirmDialog,RichTextEditor}.jsx
+client/src/components/admin/RowControls.jsx
+client/src/pages/admin/{SkillsAdminPage,ModulesAdminPage,QuestionsAdminPage,QuestionEditorPage}.jsx
+client/src/layouts/AdminShell.jsx                              (admin nav)
+client/src/routes/AppRoutes.jsx                                (lazy editor routes)
+client/src/utilities/apiMessages.js
+client/src/pages/{HomePage,SkillPage,ModulePage}.jsx, components/Sidebar.jsx
+client/src/pages/admin/AdminDashboardPage.jsx
+client/src/styles/index.css                                    (TipTap typography/placeholder)
+client/package.json                                            (TipTap 2.x, marked)
+```
+
+### Commands used
+
+```powershell
+cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
+npm --prefix server install sanitize-html
+npm --prefix client install "@tiptap/react@^2.11.5" "@tiptap/pm@^2.11.5" "@tiptap/starter-kit@^2.11.5" `
+  "@tiptap/extension-underline@^2.11.5" "@tiptap/extension-link@^2.11.5" `
+  "@tiptap/extension-table@^2.11.5" "@tiptap/extension-table-row@^2.11.5" `
+  "@tiptap/extension-table-cell@^2.11.5" "@tiptap/extension-table-header@^2.11.5" `
+  "@tiptap/extension-image@^2.11.5" "@tiptap/extension-placeholder@^2.11.5" "marked@^12"
+npm --prefix server test
+npm --prefix client run build
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `npm --prefix server test` | **53 tests, 53 passed, 0 failed** (18 Phase 1 + 14 Phase 2 + 21 Phase 3) against `lms_test` |
+| `npm --prefix client run build` | **passed** — 1794 modules; learner JS 348.68 kB (gzip 110.88 kB); lazy editor chunk 438.26 kB (gzip 138.41 kB); CSS 23.47 kB (gzip 5.59 kB) |
+| Anonymous `POST /api/skills` | `401 UNAUTHORIZED`, database unchanged |
+| Create skill with hostile duplicate `"  phase 3 verification "` | first create `201`; duplicate `409 DUPLICATE` |
+| Delete skill while it has a module | `409 HAS_CHILDREN`; nothing deleted |
+| Create question with hostile HTML | `201`; script, `onclick`, `javascript:`, iframe, `onerror` and the extra `hljs` class all removed |
+| Sanitised answer kept | `<table>`, `<th>`, `<pre><code class="language-java">`, exact code newlines/indentation, hardened external link |
+| Anonymous `GET /api/questions/:id` | `200`; returns the same sanitised HTML |
+| PATCH answer `<p>Clean</p><script>…</script>` | stored as `<p>Clean answer</p>` |
+| Counts with temporary records | skills 2, modules 2, questions 2 |
+| Cleanup (question → module → skill) | all `204`; deleted question read now `404` |
+| Final live `lms` counts | **skills 1, modules 1, questions 1** — the seeded content is unchanged |
+| Tags `['Java',' java ','OOP']` | stored as `['java','oop']` |
+| `GET /api/health` after restart | `200`, version `0.3.0`, database `lms` connected |
+
+The live checks used temporary records named "Phase 3 Verification" and removed them afterwards. No real
+skill, module, question, owner or study state was edited, reordered or deleted.
+
+### Bug found and fixed during this phase
+
+**`ReferenceError: iso is not defined`** in `moduleController.getModule`. While adding imports for the
+write handlers, the `iso` helper was accidentally dropped from the `../utils/normalize.js` import even
+though the read handler still used it. Two tests failed (`GET /api/modules/:id` and the public-read test).
+The error handler logged it as a 500 and the tests pinpointed the stack line; restoring `iso` made the
+suite 53/53. This is why every phase runs the full suite before the build and manual checks.
+
+### Checks still unverified (no browser tool connected this session)
+
+The desktop browser automation tool still reports no connected browser, so these UI checks must be done by
+hand:
+
+1. Admin menu shows Dashboard / Skills / Modules / Questions with correct active states, desktop and
+   360 px drawer.
+2. Create a skill in the UI; confirm validation messages, duplicate-name message, inline edit, and that the
+   new skill appears in the learner sidebar.
+3. Create/edit a module, change its type, and confirm the delete guard message when it has questions.
+4. Question editor toolbar: headings, bold/italic/underline/strike, lists, quote, code block, link, image,
+   table controls, undo/redo, clear formatting.
+5. Paste Markdown dialog converts a heading/list/table/fenced code correctly and Preview matches the
+   learner rendering (including Copy buttons on code blocks).
+6. Unsaved-changes guard: browser reload prompts; Cancel asks before discarding; Save then "View as
+   learner" opens the new question.
+7. Deleting a question requires typing the exact title; the confirm button stays disabled until it matches.
+8. Reorder arrows persist after a reload; keyboard focus is visible in the dialogs and Escape closes them.
+9. First visit to the editor downloads the lazy chunk (`QuestionEditorPage-*.js`) without blocking the
+   learner pages.
+
+Manual steps are in `docs/testing-and-qa-debugging.md`; browser checks are listed as B19–B27.
+
+### Remaining issues / notes
+
+- Toolbar link and image buttons use the browser's native prompt for a URL. It works everywhere but is
+  deliberately the smallest honest implementation; a styled popover can replace it in Phase 14 polish.
+- A question cannot be moved to another module after creation: the server PATCH intentionally ignores
+  `moduleId` and the editor locks the skill/module selects once the question exists (the UI says so).
+  Moving requires delete + recreate; add a move endpoint if it becomes annoying.
+- Reordering is arrow-button based, not drag-and-drop, so it stays keyboard accessible.
+- A `401` during a save redirects to `/admin/login` and unsaved editor text is lost (the `beforeunload`
+  guard only covers reload/close). Save often; preserving drafts across re-authentication is a later polish
+  item.
+- The server sanitises again on every save; the browser sanitises again before preview/render. Both layers
+  are intentional.
+- `sanitize-html` allows `data:` images so a pasted diagram is not silently lost; the 2 MB JSON body limit
+  caps the payload.
+- `StudyState` cascade delete is implemented and tested, even though Phases 8–10 are what will create
+  those rows in real use.
+- No `lms` restore point is needed because no real content was modified this phase; the verification
+  records were temporary.
+
+### Suggested commit message
+
+```
+feat(phase-3): add owner content CRUD, answer sanitisation and paste editor
+
+- owner-only POST/PATCH/DELETE and full-list reorder for skills, modules, questions
+- sanitize-html allow-list with safe links, language classes and blank-answer rejection
+- 409 HAS_CHILDREN delete guards; deleting a question cascades its study state
+- admin screens for skills, modules and questions with confirmations and reordering
+- TipTap 2 editor with toolbar, Paste Markdown dialog, live preview and unsaved guard
+- lazy editor chunk keeps TipTap out of the learner bundle
+- 21 new API tests on lms_test (53 total); live API checks left seeded data at 1/1/1
+```
+
+### Next action
+
+**Phase 4 — Learner experience and search.** Add `GET /api/search?q=` over the existing
+`question_search` text index with skill/module/tag filters, a debounced search screen with honest empty
+and error states, and connect search results to the module reader. Keep the same rules: tests on
+`lms_test`, no change to real content without a backup, update this file, then report.
+
+---
+
+## Phase 4 — Learner experience and search ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- `GET /api/search?q=&skillId=&moduleId=` — public read, no session required.
+  - `q` is trimmed, whitespace-collapsed and limited to 200 characters. Missing, blank, overlong or
+    repeated `q` returns `400 VALIDATION_ERROR` with `details.fields.q`.
+  - Optional `skillId` / `moduleId` are validated (`400 INVALID_ID`), and unknown ids return `404 NOT_FOUND`.
+    Contradictory but valid filters return an honest empty result.
+  - Matching is a case-insensitive **substring** search (so `HashMap`, `hashmap` and `c++` work), split on
+    whitespace with **every** term required. Terms may appear in the title, tags or the visible answer text.
+  - `services/searchService.js` converts sanitised answer HTML to plain text (block tags become spaces,
+    entities decoded) before verification, so `strong`, `h2`, `code` and link attribute values never
+    match markup. Snippets are plain text with ~90 characters of context.
+  - Ranking: title > tags > answer, plus a contiguous-title bonus; ties fall back to newest `updatedAt`,
+    then title. The response is capped at 50 with the real `total` and a `truncated` flag.
+  - The stored answer HTML is never returned; each result carries skill/module context and `matchedIn`.
+- **No schema, index or data migration.** The existing `question_search` text index is left in place for a
+  future ranked implementation; the real `lms` library was read only. API version is `0.4.0`.
+- 18 new tests in `server/tests/search.phase4.test.js` (validation, ranking, HTML false positives, regex
+  escaping, filters, cap, no answer leak, public access).
+
+**Client** (`client/`)
+
+- New `/search` page:
+  - 300 ms debounce; the previous request is aborted by `useApiResource` when the debounced query or skill
+    filter changes.
+  - Query and skill filter are kept in the URL with `replace`, so refresh/share reproduces the search
+    without one history entry per keystroke.
+  - Highlighted query terms without injecting HTML, idle / typing-skeleton / error+Retry / no-match /
+    results states, `aria-live` result count and a real "showing 50 of N" notice.
+  - Result cards link to `/questions/:id` and show title, skill / module context, plain-text snippet, tags
+    and updated date.
+- Search entry points: a **Search** item in the sidebar, a magnifier in the mobile header and a
+  “Search answers” action on the Home page.
+- `AppShell` now skips its focus-the-main-region step when the destination already focused an element
+  (the search input), so auto-focus is not stolen.
+- Existing breadcrumbs, prev/next navigation, code Copy buttons, 360 px layout and missing-ID pages were
+  re-checked and left unchanged.
+
+### Files created / changed (main)
+
+```
+server/src/services/searchService.js
+server/src/controllers/searchController.js
+server/src/routes/search.js
+server/src/routes/index.js                 (mount /search, endpoint list)
+server/src/config/env.js                   (0.4.0)
+server/src/models/Question.js              (comment: text index retained, Phase 4 path)
+server/tests/search.phase4.test.js         (18 tests)
+
+client/src/pages/SearchPage.jsx
+client/src/api/lms.js                      (searchLibrary)
+client/src/routes/AppRoutes.jsx            (/search)
+client/src/components/Sidebar.jsx          (Search item)
+client/src/layouts/AppShell.jsx            (mobile search icon, focus guard)
+client/src/pages/HomePage.jsx              (Search action; missing Link import fixed)
+```
+
+### Commands used
+
+```powershell
+cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
+npm --prefix server test
+npm --prefix client run build
+Invoke-RestMethod "http://127.0.0.1:5000/api/health"
+Invoke-RestMethod "http://127.0.0.1:5000/api/search?q=java"
+```
+
+No new dependencies, no `.env` changes, no backups needed (read-only phase).
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| Full server suite (`lms_test`) | **71 tests, 71 passed, 0 failed** (18 Phase 1 + 14 Phase 2 + 21 Phase 3 + 18 Phase 4) |
+| Client production build | **passed** — learner JS 356.04 kB (gzip 112.64 kB), lazy editor chunk 438.29 kB, CSS 23.80 kB |
+| `GET /api/health` | `200`, version `0.4.0`, database `lms` connected |
+| `GET /api/search?q=java` (live data) | `total: 1`, `matchedIn: "title"`, skill `Java`, module `Java Fundamentals`, plain-text snippet |
+| `GET /api/search?q=java&skillId=<seeded skill>` | `total: 1` |
+| `GET /api/search?q=bytecode&moduleId=<seeded module>` | `total: 1`, `matchedIn: "answer"` (found only in answer text) |
+| `GET /api/search?q=zzzznotfound` | `200`, `total: 0`, `results: []` |
+| Unknown module filter | `404 NOT_FOUND` |
+| Tests T57 (markup names) | `strong`, `h2`, `code` → zero results |
+| Tests T61 (55 matches) | `total: 55`, 50 returned, `truncated: true` |
+| Live data after phase | still skills 1, modules 1, questions 1 — nothing written |
+
+### Bug found and fixed during this phase
+
+**`ReferenceError: Link is not defined` in `HomePage.jsx`.** The page rendered `<Link>` for skill cards but
+never imported it from `react-router-dom`. The build cannot catch an undefined global, so it survived until
+this phase added another `<Link>` to the same file. The import now exists; this also means the Home page
+skill grid will stop crashing when it is finally clicked through in a browser.
+
+### Checks still unverified (no browser tool connected this session)
+
+The desktop browser automation tool still reports no connected browser, so these manual checks remain:
+
+1. Search entry points in the sidebar, mobile header and Home all open `/search`.
+2. Typing shows results after ~300 ms and the input keeps focus; no layout jump.
+3. Answer-only terms (`metaspace`, `bytecode`) find the question, highlight the snippet and open the lesson.
+4. No-match state has a working clear action; the skill filter narrows results and survives refresh.
+5. The URL uses `replace` (no back-stack spam) and reproduces the search after refresh.
+6. 360 px layout has no horizontal scroll; Tab reaches input, filter, clear and result links.
+
+Manual steps are in `docs/testing-and-qa-debugging.md` as B28–B33.
+
+### Remaining issues / notes
+
+- Search uses a regex prefilter plus in-memory plain-text verification rather than the text index. This is
+  accurate and needs no migration, but a very large library would eventually benefit from a derived
+  `answerText` field and ranked text search.
+- Substring matching can return broad results for short terms (`a`); the UI asks the owner to narrow it.
+- URL attribute values inside links are intentionally not searchable (only visible text is).
+- The first 50 matches are shown; the real total is displayed and the page asks for a narrower query.
+- The API already supports `moduleId`, but the search UI filters by skill only.
+- No search history, saved searches, fuzzy matching or pagination yet.
+
+### Suggested commit message
+
+```
+feat(phase-4): add global answer search and learner search page
+
+- public GET /api/search over titles, tags and plain-text answers
+- markup-proof matching, all-terms requirement, title/tag/answer ranking
+- 50-result cap with real total and plain-text snippets; no answer HTML leaked
+- /search page with 300 ms debounce, abort-on-change, URL-synced query and skill filter
+- search entry points in sidebar, mobile header and Home; focus guard for autofocus
+- fix missing Link import in HomePage
+- 18 new API tests on lms_test (71 total); no schema or data changes
+```
+
+### Next action
+
+**Phase 5 — PDF / Word / PowerPoint export.** Add `GET /api/exports/:scope/:id?format=`, a shared ordered
+content loader, and PDF/DOCX/PPTX renderers with safe filenames, no remote resources and no private notes.
+Keep the same rules: tests on `lms_test`, back up before any real-data change, update this file, then report.
+
+---
+
+## Phase 5 — PDF / Word / PowerPoint export ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- Public read `GET /api/exports/:scope/:id?format=pdf|docx|pptx` — no session required.
+  - `scope` is `question`, `module` or `skill`; anything else → `400 UNSUPPORTED_SCOPE`.
+  - `format` is `pdf`, `docx` or `pptx`; anything else → `400 UNSUPPORTED_FORMAT`.
+  - Malformed id → `400 INVALID_ID`; unknown record → `404 NOT_FOUND`.
+- `services/export/contentLoader.js` loads one ordered content model
+  (`{ scope, title, subtitle, generatedAt, sections[{ id, title, type, questions[] }] }`) sorted by `order`
+  then `_id`. It never loads `StudyState` or the owner, so notes and progress cannot leak into a file.
+- Renderers:
+  - `services/export/docxRenderer.js` — real `.docx` via `docx`: headings, paragraphs, lists, tables, code
+    blocks and both questions in stored order; an empty module still yields a valid file.
+  - `services/export/pptxRenderer.js` — real `.pptx` via `pptxgenjs` (16:9): cover slide, one question per
+    slide, labelled `(continued n/m)` continuation slides when the body exceeds 1 050 characters or 14
+    lines, so nothing is silently truncated.
+  - `services/export/pdfRenderer.js` — `puppeteer-core` drives a locally installed Chrome/Edge
+    (`CHROME_PATH` override or standard Windows/macOS/Linux paths) with remote resource loading disabled,
+    with a `pdfkit` fallback if no browser binary is found.
+  - `services/export/htmlBlocks.js` — shared HTML → block model used by the renderers.
+- Safe download filename `learn-with-suman-<scope>-<slug>-<yyyymmdd>.<ext>` with a matching
+  `Content-Type`, `Content-Length` and `Cache-Control: no-store`.
+- New dependencies: `docx`, `pdfkit`, `pptxgenjs`, `puppeteer-core`, `node-html-parser`, `marked` (server);
+  `adm-zip` (dev, used by tests to inspect the generated `.docx`/`.pptx` archives).
+
+**Client** (`client/`)
+
+- `components/ExportMenu.jsx` — accessible three-item menu (PDF / Word / PowerPoint) on question, module and
+  skill pages, linking directly to the export endpoint so the browser downloads the file.
+
+### Files created / changed (main)
+
+```
+server/src/routes/exports.js
+server/src/controllers/exportController.js
+server/src/services/export/{contentLoader,htmlBlocks,docxRenderer,pptxRenderer,pdfRenderer}.js
+server/src/routes/index.js                 (mount /exports, endpoint list)
+server/src/config/env.js                   (0.5.0)
+server/tests/export.phase5.test.js         (9 tests)
+
+client/src/components/ExportMenu.jsx
+client/src/pages/{QuestionPage,ModulePage,SkillPage}.jsx  (Export menu)
+client/src/api/client.js                   (apiBaseUrl export)
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `server` full suite after this phase | **80 tests, 80 passed** (71 + 9 export) against `lms_test` |
+| Export tests cover | loader order; unknown scope/malformed id/missing record; all nine scope × format combinations as non-empty files with correct MIME; DOCX headings/table/code/order; PPTX cover + question slide + labelled continuations; unsupported format/scope codes; public access without a session; empty-module DOCX |
+| `client` production build | passed after every phase (see Phase 12 final build below) |
+| Live `lms` data | not modified — no writes were made outside `lms_test` |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Opening each generated PDF/DOCX/PPTX in a desktop viewer and checking page breaks, fonts and slide
+  overflow visually. The tests verify file structure (unzipped XML) and MIME types, not printed layout.
+- PDF through the local Chrome/Edge path versus the PDFKit fallback on this machine.
+- Clicking the Export menu on question, module and skill pages and confirming the browser download filename.
+
+### Remaining issues / notes
+
+- PDF quality depends on the locally installed browser; without Chrome/Edge the PDFKit fallback produces a
+  simpler, valid PDF. Set `CHROME_PATH` if the browser lives somewhere non-standard.
+- Exports are generated on demand and streamed; very large skills will take longer but are not capped.
+- Notes, progress, favourites and revision history are intentionally **never** exported.
+
+### Suggested commit message
+
+```
+feat(phase-5): add PDF, DOCX and PPTX export for questions, modules and skills
+
+- public GET /api/exports/:scope/:id?format= with stable validation codes
+- shared ordered content loader that never reads owner study state
+- DOCX via docx, PPTX via pptxgenjs with labelled continuation slides
+- PDF via puppeteer-core + local Chrome/Edge with PDFKit fallback
+- ExportMenu on question, module and skill pages
+- 9 new API tests on lms_test (80 total)
+```
+
+### Next action
+
+**Phase 6 — Five module types.** Add `GET /api/modules/:id/content` and distinct reader layouts for notes,
+cheat sheet, roadmap and prompt modules without rewriting stored answers.
+
+---
+
+## Phase 6 — Five module types ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- `Module.type` already accepted `qa | notes | cheatsheet | roadmap | prompt`; existing modules stay `qa`.
+- New public read `GET /api/modules/:id/content` returns `{ module, skill, questions }` with each question's
+  sanitised `answer`, ordered by `order` then `_id`. `400 INVALID_ID` / `404 NOT_FOUND` as usual.
+- The summary endpoint `GET /api/modules/:id` still omits answers, so a non-Q&A reader fetches only what it
+  needs.
+
+**Client** (`client/`)
+
+- `components/ModuleTypeReader.jsx` branches on `module.type`:
+  - `qa` — existing lesson reader (question sidebar + answer pane, Copy buttons on code blocks).
+  - `notes` — article-style reader.
+  - `cheatsheet` — compact sections with copyable snippets.
+  - `roadmap` — ordered steps with progress.
+  - `prompt` — titled prompt cards with tags and a real clipboard **Copy** button.
+- `ModulePage` fetches `/api/modules/:id/content` for non-Q&A modules and keeps loading / empty / error +
+  Retry states.
+
+### Files created / changed (main)
+
+```
+server/src/routes/modules.js               (GET /:id/content)
+server/src/controllers/moduleController.js (getModuleContent)
+server/src/routes/index.js                 (endpoint list)
+server/src/config/env.js                   (0.6.0)
+server/tests/moduleTypes.phase6.test.js    (5 tests)
+
+client/src/components/ModuleTypeReader.jsx
+client/src/pages/ModulePage.jsx            (reader branching)
+client/src/utilities/moduleTypes.js        (labels + hints)
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `server` full suite after this phase | **85 tests, 85 passed** (80 + 5 module types) against `lms_test` |
+| Module-type tests cover | every answer returned in stored order for non-Q&A readers; summary endpoint still free of answers; all five types accepted and unknown type rejected; unknown module `404` / malformed id `400`; empty module works |
+| Live `lms` data | not modified |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Each of the five layouts in light/dark theme at desktop and 360 px.
+- Prompt card **Copy** actually copying plain text with line breaks, `{{placeholders}}` and fences intact.
+- Swapping a module's type in admin and seeing the reader change after refresh.
+
+### Remaining issues / notes
+
+- The readers share the stored `answer` HTML; no content is rewritten per type. A `notes` answer is still
+  authored in the same TipTap editor.
+- Prompt search/tag filtering across prompt modules is Phase 13, not this phase.
+
+### Suggested commit message
+
+```
+feat(phase-6): add module type readers and module content endpoint
+
+- public GET /api/modules/:id/content with ordered, sanitised answers
+- distinct Q&A, notes, cheat sheet, roadmap and prompt card readers
+- prompt cards copy plain text to the clipboard
+- 5 new API tests on lms_test (85 total)
+```
+
+### Next action
+
+**Phase 7 — Backup and restore.** Add owner-only versioned JSON export, dry-run validation and a
+REPLACE-confirmed restore that writes a safety snapshot first.
+
+---
+
+## Phase 7 — Backup and restore ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- Owner-only router (`requireOwner` on every route, including reads).
+- `GET /api/backup/export` — versioned JSON snapshot:
+  `{ format: "learn-with-suman-backup", schemaVersion: 1, appVersion, exportedAt, counts, data }` with
+  `skills`, `modules`, `questions` and the owner's `studyStates`. No owner document, password hash, JWT or
+  `.env` value is included. Sent as an attachment `learn-with-suman-backup-YYYYMMDD.json`, `no-store`.
+- `POST /api/backup/validate` `{ backup }` — dry run, never writes. Returns
+  `{ valid, errors[], counts, destination, replaceRequired }`; validation collects **every** problem
+  (format/version, missing arrays, invalid fields, duplicate ids, broken references, orphan modules/questions
+  or study states) rather than stopping at the first.
+- `POST /api/backup/restore` `{ backup, confirm }`:
+  - invalid backup → `400 INVALID_BACKUP` with `details.errors`;
+  - `confirm !== "REPLACE"` → `400 CONFIRMATION_REQUIRED` and nothing is written;
+  - writes a pre-restore safety snapshot JSON into `BACKUP_DIR` (default `server/backups/`, git-ignored)
+    before touching data; failure to write it → `500 SAFETY_BACKUP_FAILED` and no restore;
+  - clears content collections and inserts parents → children with original ids preserved, answers
+    re-sanitised and study states re-owned to the signed-in owner;
+  - re-inserts the previous snapshot on a mid-restore error (best effort), then rethrows;
+  - returns `{ restored: { skills, modules, questions, studyStates }, safetyBackup: <path> }`.
+
+**Client** (`client/`)
+
+- `/admin/backup` (`AdminBackupPage`, admin nav **Backup**):
+  - **Download backup** saves the JSON file from the API.
+  - Choose a `.json` file (25 MB limit, clear parse error), **Validate** shows counts, errors and
+    destination counts without writing.
+  - Restore requires typing `REPLACE`; the report shows what was restored and where the safety snapshot was
+    written.
+
+### Files created / changed (main)
+
+```
+server/src/services/backupService.js
+server/src/controllers/backupController.js
+server/src/routes/backup.js
+server/src/routes/index.js                 (mount /backup, endpoint list)
+server/src/config/env.js                   (0.7.0)
+server/tests/backup.phase7.test.js         (10 tests)
+
+client/src/pages/admin/AdminBackupPage.jsx
+client/src/layouts/AdminShell.jsx          (Backup nav item)
+client/src/api/admin.js                    (backup functions)
+client/src/routes/AppRoutes.jsx            (/admin/backup)
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `server` full suite after this phase | **95 tests, 95 passed** (85 + 10 backup) against `lms_test` |
+| Backup tests cover | owner session required; versioned snapshot with content + study state and no secrets; real export accepted and destination counts reported without writing; broken refs, duplicate ids and invalid fields collected; non-object rejected; exact confirmation required and no write on invalid input; replace restores content, sanitises answers, keeps order and restores study state; pre-restore snapshot written first; full export/restore round trip preserves ids and counts; restore into an empty destination |
+| Live `lms` backup/restore | **not run** — no destructive exercise against the real database |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Clicking Download backup in `/admin/backup` and checking the downloaded file in a text editor.
+- Choosing a broken file, reading the validation errors, typing `REPLACE` and restoring.
+- Confirming the pre-restore safety file exists under `server/backups/`.
+
+### Remaining issues / notes
+
+- `mongodump` / `mongorestore` are not installed on this machine; `README.md` still documents them as an
+  optional binary layer. The JSON export/restore in the app is the implemented backup path.
+- Restore replaces the whole library by design (no merge mode). The safety snapshot is the rollback path
+  along with the pre-restore file written to `server/backups/`.
+- Task instruction: "best-effort rollback" = re-insert previous snapshot if an insert fails; it is not a
+  MongoDB transaction.
+
+### Suggested commit message
+
+```
+feat(phase-7): add owner-only JSON backup, validation and confirmed restore
+
+- versioned export with content and study state, no secrets
+- whole-file validate endpoint that collects all errors without writing
+- REPLACE-confirmed restore with pre-restore safety snapshot and rollback attempt
+- /admin/backup screen with download, validate, restore and report
+- 10 new API tests on lms_test (95 total)
+```
+
+### Next action
+
+**Phase 8 — Progress.** Add field-scoped `done` writes, real aggregate counts and progress UI on home, skill,
+module and lesson views.
+
+---
+
+## Phase 8 — Progress ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- `/api/study/*` is owner-only (`requireOwner` on the router).
+- `GET /api/study/:questionId` — `{ data: { study } }` with the owner's state or a default
+  `{ done: false, favorite: false, note: "", revisionResult: "", lastReviewedAt: null }`.
+  `400 INVALID_ID` / `404 NOT_FOUND` for bad or missing questions.
+- `PUT /api/study/:questionId/progress` `{ done: boolean }` — field-scoped upsert:
+  `$set: { done }` + `$setOnInsert: { ownerId, questionId }`. Favourite, note and revision fields are never
+  touched, even when the row is created by this call.
+- `GET /api/study/progress` — real aggregates from current content joined with the signed-in owner's state:
+  - `overall: { done, total, percent }` (`0 of 0 → 0%`);
+  - `doneQuestionIds`, `favoriteQuestionIds` (for sidebar markers/stars);
+  - `skills[]` and `modules[]` with `done`, `total`, `percent`.
+  - Another owner's study state is never counted; deleted questions drop out because counts derive from the
+    current `questions` collection.
+
+**Client** (`client/`)
+
+- `context/StudyContext.jsx` (`StudyProvider`): when an owner is signed in, fetches progress and exposes
+  `progress`, `loading`, `error`, `refresh`, `toggleDone`, `toggleFavorite`, `loadState`, `favoriteTick`.
+  Writes save first, then refresh; a failed save surfaces an error and leaves the previous state.
+- `components/ProgressBar.jsx` and done controls `components/StudyControls.jsx`.
+- Progress bars on Home, skill cards/modules and module views; done toggle on the lesson; sidebar shows a
+  done marker and a favourite star toggle per question.
+
+### Files created / changed (main)
+
+```
+server/src/controllers/studyController.js  (getStudyState, setProgress, getProgress)
+server/src/routes/study.js
+server/src/routes/index.js                 (mount /study, endpoint list)
+server/src/config/env.js                   (0.8.0)
+server/tests/progress.phase8.test.js       (7 tests)
+
+client/src/context/StudyContext.jsx
+client/src/components/{ProgressBar,StudyControls}.jsx
+client/src/components/Sidebar.jsx          (done markers + star toggle)
+client/src/pages/{HomePage,SkillPage,ModulePage,QuestionPage}.jsx
+client/src/api/lms.js                      (study endpoints)
+client/src/App.jsx                         (StudyProvider)
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `server` full suite after this phase | **102 tests, 102 passed** (95 + 7 progress) against `lms_test` |
+| Progress tests cover | owner session required; honest default before anything is marked; done/undone leaves favourite, note and revision untouched; non-boolean, malformed id and unknown question rejected; overall/skill/module aggregation with real counts; another owner's state never counted; zero questions → 0% |
+| Latest change | `GET /api/study/progress` now also returns `favoriteQuestionIds`; the progress test asserts it |
+| Live `lms` data | not modified |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Marking a lesson done and seeing the bar, module count, skill bar, Home bar and sidebar marker update.
+- Unmarking it and seeing counts drop back.
+- Signed-out view shows no owner study state and no fake percentages.
+
+### Remaining issues / notes
+
+- Progress lives only in MongoDB for the single owner; signing out hides it.
+- `GET /api/study/progress` returns id arrays and aggregate counts; `doneQuestionIds` grows with done
+  questions, which is fine for a personal library.
+
+### Suggested commit message
+
+```
+feat(phase-8): add owner progress tracking and progress UI
+
+- owner-only study routes with field-scoped progress upsert
+- real overall/skill/module aggregates plus done and favourite ids
+- StudyProvider, progress bars, done controls and sidebar markers
+- 7 new API tests on lms_test (102 total)
+```
+
+### Next action
+
+**Phase 9 — Favorites.** Add a field-scoped favourite toggle, a searchable `/favorites` page and star
+toggles in lists and detail.
+
+---
+
+## Phase 9 — Favorites ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- `PUT /api/study/:questionId/favorite` `{ favorite: boolean }` — field-scoped `$set` upsert; progress,
+  note and revision fields are preserved.
+- `GET /api/study/favorites?q=` — owner-only list of the owner's favourite questions, newest-favourited
+  first, enriched with module/skill context and plain-text snippets. `q` is optional (trimmed, ≤ 200 chars,
+  single value); when present the same all-terms substring rules as global search apply (title, tags,
+  plain-text answer). Capped at 100 with real `total` and `truncated`.
+- Repeating the request after un-starring drops the item; another owner's favourites are never listed.
+
+**Client** (`client/`)
+
+- `/favorites` page (`FavoritesPage`) with search box, result cards showing skill/module context, snippet,
+  tags and updated date, plus loading / empty / no-match / error + Retry states.
+- Star toggle on the question detail and on list rows; sidebar star toggle uses `favoriteQuestionIds` from
+  progress and bumps `favoriteTick` so lists refresh after a toggle.
+- Sidebar **Favorites** entry.
+
+### Files created / changed (main)
+
+```
+server/src/controllers/studyController.js  (setFavorite, listFavorites)
+server/src/routes/study.js
+server/src/config/env.js                   (0.9.0)
+server/tests/favorites.phase9.test.js      (7 tests)
+
+client/src/pages/FavoritesPage.jsx
+client/src/components/Sidebar.jsx
+client/src/components/StudyControls.jsx
+client/src/pages/{ModulePage,QuestionPage}.jsx
+client/src/routes/AppRoutes.jsx            (/favorites)
+client/src/api/lms.js
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `server` full suite after this phase | **109 tests, 109 passed** (102 + 7 favourites) against `lms_test` |
+| Favorites tests cover | owner session required; toggling changes only `favorite` and preserves progress/note/revision; bad values and unknown questions rejected; list includes context and plain-text snippets; search inside favourites uses the same rules; another owner's favourites excluded and unstarred items dropped; query validation |
+| Live `lms` data | not modified |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Starring from the lesson, seeing the sidebar star and `/favorites` entry appear, un-starring and seeing it
+  disappear.
+- Searching inside `/favorites`, empty state, and Star toggle failure message.
+
+### Remaining issues / notes
+
+- Favourites list loads at most 100; the real total is reported.
+- `favorite` state is owner-private and never appears in public reads or exports.
+
+### Suggested commit message
+
+```
+feat(phase-9): add favourites with searchable list and star toggles
+
+- field-scoped PUT /api/study/:questionId/favorite
+- owner-only GET /api/study/favorites with plain-text snippets and q search
+- /favorites page and star toggles in sidebar, lists and lesson
+- 7 new API tests on lms_test (109 total)
+```
+
+### Next action
+
+**Phase 10 — My Notes.** Add a private note field with debounced serialised autosave, retry, clear and a
+leave warning.
+
+---
+
+## Phase 10 — My notes ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- `PUT /api/study/:questionId/note` `{ note: string }` — plain text up to 20 000 characters; rejects
+  non-text, overlong text, malformed ids and unknown questions. Field-scoped `$set` upsert so done,
+  favourite and revision fields survive.
+- Notes never leak: public reads (`/api/questions/:id`, `/api/modules/:id/content`), search and favourites
+  snippets, exports and backup validation output do not include another owner's note text. (The owner's own
+  backup snapshot includes the owner's study state by design.)
+
+**Client** (`client/`)
+
+- `components/NoteEditor.jsx` under the answer on the lesson:
+  - 800 ms debounce (`AUTOSAVE_DELAY_MS`);
+  - requests are serialised — one save in flight, the latest draft is saved next;
+  - status chip (saving / saved / error), Retry on failure, Clear note;
+  - `beforeunload` guard while text is unsaved or a save is pending/failed.
+
+### Files created / changed (main)
+
+```
+server/src/controllers/studyController.js  (setNote)
+server/src/routes/study.js
+server/src/config/env.js                   (0.10.0)
+server/tests/notes.phase10.test.js         (5 tests)
+
+client/src/components/NoteEditor.jsx
+client/src/pages/QuestionPage.jsx          (note editor)
+client/src/api/lms.js
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `server` full suite after this phase | **114 tests, 114 passed** (109 + 5 notes) against `lms_test` |
+| Notes tests cover | owner session required; save/update/clear without touching other study fields; 20 000 chars accepted, longer and non-text rejected; malformed id and missing question rejected; notes never leak into public reads, search/favorites snippets or module content |
+| Live `lms` data | not modified |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Typing a note, waiting ~800 ms, seeing the saved chip; typing during an in-flight save and confirming the
+  latest text wins.
+- Going offline → error chip → Retry → saved.
+- Reload prompt with unsaved note; Clear note empties it; note survives reload after save.
+
+### Remaining issues / notes
+
+- The `beforeunload` guard cannot be triggered when a session expires (redirect); a failed save keeps the
+  draft in the box and warns on unload.
+- Notes are plain text only (no rich text) by design.
+
+### Suggested commit message
+
+```
+feat(phase-10): add private per-question notes with debounced autosave
+
+- field-scoped PUT /api/study/:questionId/note with 20,000-character limit
+- serialised 800 ms autosave, status chip, retry, clear and leave guard
+- notes excluded from public reads, search, favourites and module content
+- 5 new API tests on lms_test (114 total)
+```
+
+### Next action
+
+**Phase 11 — Revision mode.** Add revision result persistence and a review session UI with filters,
+shuffle, summary and repeat-missed.
+
+---
+
+## Phase 11 — Revision mode ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- `PUT /api/study/:questionId/revision` `{ revisionResult }` — only `""`, `"got-it"` or `"review"`.
+  Sets `lastReviewedAt` to now for a non-empty result and `null` when cleared; field-scoped upsert so done,
+  favourite and note survive.
+- `GET /api/study/revision?skillId=&moduleId=&scope=review|all` — owner-only deck:
+  - `scope` defaults to `review` (only questions marked `review`); `all` returns every question in scope
+    with its persisted result;
+  - optional `skillId` / `moduleId` validated (`400 INVALID_ID`), unknown → `404 NOT_FOUND`, valid but
+    contradictory ids → honest empty deck;
+  - cards ordered by module order then question order, with `answer`, `tags`, module/skill context,
+    `revisionResult`, `lastReviewedAt`;
+  - `missedCount` reported; another owner's results never included;
+  - repeated query params, invalid scope and bad filters → `400 VALIDATION_ERROR`.
+
+**Client** (`client/`)
+
+- `/revision` page (`RevisionPage`, sidebar entry):
+  - shows the count of questions marked "Review again";
+  - skill/module filters; start a session over the missed deck or the whole scope;
+  - shuffle toggle; answer hidden → **Show answer** → **Got it** / **Review again** → **Previous** / **Next**;
+  - summary with counts and **Repeat missed** to start another round with only the missed cards.
+
+### Files created / changed (main)
+
+```
+server/src/controllers/studyController.js  (setRevision, listRevisionCards)
+server/src/routes/study.js
+server/src/config/env.js                   (0.11.0)
+server/tests/revision.phase11.test.js      (8 tests)
+
+client/src/pages/RevisionPage.jsx
+client/src/components/Sidebar.jsx          (Revision entry)
+client/src/routes/AppRoutes.jsx            (/revision)
+client/src/api/lms.js
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `server` full suite after this phase | **122 tests, 122 passed** (114 + 8 revision) against `lms_test` |
+| Revision tests cover | owner session required; `got-it`/`review` persisted and other study fields preserved; bad results, malformed ids and unknown questions rejected; default query returns only `review` cards with context and answer; `scope=all` returns every question in order with persisted results and missed count; skill/module filters including contradictory pair; another owner's results excluded; scope, filters and repeated params validated |
+| Live `lms` data | not modified |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Full revision round: hide → show → Got it / Review again → Next/Previous → summary → Repeat missed.
+- Result persisting after reload and the missed count updating on `/revision`.
+- Shuffle toggle, skill/module filters, empty deck state at 360 px and dark mode.
+
+### Remaining issues / notes
+
+- Revision is a simple self-rating loop (no spaced-repetition scheduling — explicitly in the backlog).
+- Cards include full sanitised answer HTML; they are owner-only responses.
+
+### Suggested commit message
+
+```
+feat(phase-11): add revision mode with persisted self-ratings
+
+- field-scoped PUT /api/study/:questionId/revision with lastReviewedAt
+- GET /api/study/revision with review/all scopes, skill/module filters and missedCount
+- /revision session: flip, Got it / Review again, prev/next, shuffle, summary, repeat missed
+- 8 new API tests on lms_test (122 total)
+```
+
+### Next action
+
+**Phase 12 — Bulk import.** Add owner-only preview and confirmed commit for JSON, Markdown and plain-text
+pastes with duplicate skipping and an import report.
+
+---
+
+## Phase 12 — Bulk import ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server** (`server/`)
+
+- Owner-only `POST /api/import/preview` and `POST /api/import/commit`.
+  Body: `{ skillId, moduleId, format: "json" | "markdown" | "text", content }`.
+  Limits: 500 rows and 500 000 characters per request; destination skill/module must exist and the module
+  must belong to the chosen skill.
+- Parsers (`services/importService.js`):
+  - **JSON** — a top-level array or `{ questions: [...] }`; each item has `title`, `answer` (HTML or
+    Markdown) and optional `tags`; per-row errors are reported, not fatal.
+  - **Markdown** — only `##` headings **outside fenced code** start a new item; deeper headings stay inside
+    the answer. Each answer is rendered with `marked` and then sanitised by the same answer sanitiser.
+    Markdown without any `##` heading returns a clear row error and writes nothing.
+  - **Plain text** — items are separated by lines containing `---`; the first line is the title and the
+    remaining line breaks survive as paragraphs.
+- Every answer is sanitised with the Phase 3 allow-list; blank or script-only answers become row errors.
+- Preview is a dry run: returns `destination`, `format`, `summary { total, ready, duplicate, error }` and
+  `rows[]` with `row`, `title`, `tags`, `preview`, `status: new|duplicate|error`, duplicate info
+  (`existing` with question id, or `in-file` with the earlier row) and `errors[]`. Duplicate detection uses
+  normalised titles against the destination module's existing questions **and** within the file.
+- Commit requires `confirm: true` (`400 VALIDATION_ERROR` otherwise), revalidates everything, inserts only
+  `new` rows with sanitised answers, appends them after the current maximum `order`, skips duplicates, and
+  returns `{ summary: { total, created, skipped, failed }, created[], skipped[], failed[] }`. Retrying the
+  same commit is idempotent because already-created titles are now detected as duplicates.
+
+**Client** (`client/`)
+
+- `/admin/import` (`AdminImportPage`, admin nav **Import**): destination skill → module selects, explicit
+  format selector with per-format help, content textarea, **Preview** showing summary and a row table
+  (status, title, tags, errors, duplicate note), then **Import** which sends `confirm: true` and shows the
+  created / skipped / failed report. Preview is never destructive; validation and server errors are shown
+  inline with Retry/re-preview.
+
+### Files created / changed (main)
+
+```
+server/src/services/importService.js
+server/src/controllers/importController.js
+server/src/routes/import.js
+server/src/routes/index.js                 (mount /import, endpoint list)
+server/src/config/env.js                   (0.12.0)
+server/tests/import.phase12.test.js        (8 tests)
+
+client/src/pages/admin/AdminImportPage.jsx
+client/src/layouts/AdminShell.jsx          (Import nav item)
+client/src/api/admin.js                    (previewImport, commitImport)
+client/src/routes/AppRoutes.jsx            (/admin/import)
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| Full `server` suite | **130 tests, 130 passed, 0 failed** across 28 suites in ~130 s (2026-12-17) via `node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/` (18 + 14 + 21 + 18 + 9 + 5 + 10 + 7 + 7 + 5 + 8 + 8) against `lms_test` |
+| Import tests cover | owner session required for preview and commit; destination, format, content shape and row limit validated; Markdown `##`-outside-fences splitting with deeper headings kept; no-heading Markdown returns a row error and writes nothing; JSON arrays/objects with row errors and Markdown answers + tags; plain-text `---` splitting with first-line title and preserved line breaks; existing and in-file duplicates via normalised titles; commit creates only new rows, sanitises answers, appends order and is idempotent on retry |
+| `client` production build | **passed** — 1 805 modules; learner JS 429.51 kB (gzip 128.68 kB); lazy editor chunk 437.48 kB (gzip 138.26 kB); CSS 28.87 kB (gzip 6.54 kB) |
+| Live read-only check (2026-12-17, API started briefly then stopped) | `GET /api/health` → `200`, version `0.12.0`, db `connected`/`lms`; `GET /api/skills` → 1 skill; `GET /api/search?q=java` → `total: 1`; `GET /api` version `0.12.0`; `GET /api/study/progress` and `GET /api/backup/export` without a session → `401`. Port 5000 was free again after the check. |
+| Live `lms` data | not modified — all automated writes went to `lms_test`; the live check made read-only GETs only |
+
+### Checks still unverified (no browser tool connected this session)
+
+- Pasting real Markdown with fenced code containing `##` comments — the code must stay in the answer, not
+  split the item.
+- Preview table showing duplicates/errors, then Import report and a second Import run skipping everything
+  (idempotent retry).
+- Skill/module selects, format help text and report at 360 px and dark mode.
+- Existing manual browser checks B19–B33 from Phases 3–4 also remain unverified because no desktop browser
+  was connected.
+
+### Remaining issues / notes
+
+- Import only adds to an existing module (choose or create the destination in admin first); it does not
+  create skills/modules.
+- Title duplicates are skipped, never overwritten. There is no merge/update mode.
+- Answers are capped by the existing 300 000-character answer limit; a row over the limit fails with a row
+  error.
+- `marked` renders Markdown to HTML before the shared sanitizer, so imported content has the same safety
+  guarantees as editor content.
+
+### Suggested commit message
+
+```
+feat(phase-12): add owner-only bulk import for JSON, Markdown and plain text
+
+- preview and confirm-required commit endpoints with row/character limits
+- Markdown split on ## outside fences; marked + sanitize-html answers
+- plain-text --- separators with first-line title
+- duplicate detection against module and in-file; idempotent retry
+- /admin/import screen with format help, preview table and report
+- 8 new API tests on lms_test (130 total)
+```
+
+### Next action
+
+**Phase 13 — Prompt library.** Add prompt-module browsing/filtering (title search + tag filter across prompt
+modules) and verify the copy flow, then Phase 14 release checks and handoff. UI checks B19–B33 and the
+Phase 5–12 browser checks still need a connected desktop browser or manual pass.
+
+---
+
+## Phase 13 — Prompt library ✅ PASSED (UI checks unverified)
+
+### Implemented behaviour
+
+**Server**
+
+- `services/promptService.js`: `answerToCopyText(html)` converts the stored sanitised answer HTML into
+  the exact prompt text. Paragraphs/headings/blockquotes become blank-line-separated blocks, `<br>` becomes
+  a newline, `<li>` becomes `- item`, table rows become `cell | cell`, `<hr>` becomes `---`, entities are
+  decoded, `{{placeholders}}` are left untouched, and `<pre><code>` content keeps its internal newlines,
+  indentation and fences byte-for-byte. Constants: `PROMPTS_LIMIT = 200`, query ≤ 200 chars, tag ≤ 60.
+- `controllers/promptController.js` + `routes/prompts.js`: public `GET /api/prompts?q=&tag=` across
+  modules of type `prompt` only, in module order then item order, with module/skill context, tags, `answer`
+  and `plainText`. `q` searches titles only (all whitespace-separated terms, case-insensitive); `tag` is a
+  single normalised lower-case tag matched exactly; the tag facet is counted over the title-filtered set
+  (selected tag not applied) so chips can be switched without clearing the search. Results are capped at
+  200 with the real `total` and `truncated`. Repeated / non-string / overlong params return
+  `400 VALIDATION_ERROR`; blank `q`/`tag` means no filter; an empty library returns an honest empty
+  payload. No owner session or study state is read.
+- `GET /api/modules/:id/content` now also returns `plainText` on every question so prompt cards in module
+  pages copy the same exact text.
+- Version `0.13.0`; `/api` endpoint list includes `GET /api/prompts?q=&tag=`.
+
+**Client**
+
+- `components/PromptCard.jsx` (shared by prompt-type module pages and the library): title, tag pills,
+  skill/module context links, collapsed preview, **Show full prompt / Collapse** (`aria-expanded`),
+  **Copy prompt** copying `question.plainText` verbatim with Copied / Copy failed feedback and an
+  `aria-live` status, Open link and Export menu.
+- `pages/PromptLibraryPage.jsx` at `/prompts` + sidebar **Prompts** entry: 300 ms debounced title search
+  and tag chips (All + toggle the active chip) synced to `?q=&tag=` with `replace`; loading skeleton,
+  `ErrorState` + Retry, honest "No prompts yet" empty state, "No prompts match these filters" + Clear
+  action, real count line with a truncation note, responsive 2-column card grid.
+- `utilities/enhanceAnswer.js` exports `copyText` (clipboard API + execCommand fallback);
+  `api/lms.js` adds `listPrompts`; `routes/AppRoutes.jsx` registers `/prompts`;
+  `ModuleTypeReader.jsx` uses the shared card and no longer copies from `innerText` (which could include
+  viewer chrome such as code Copy buttons and language labels).
+
+### Files created / changed (main)
+
+```
+server/src/services/promptService.js       (answerToCopyText, limits, tag normalisation)
+server/src/controllers/promptController.js (GET /api/prompts logic)
+server/src/routes/prompts.js                (public route)
+server/src/controllers/moduleController.js  (/content questions include plainText)
+server/src/routes/index.js                  (mount /prompts, endpoint list)
+server/src/config/env.js                    (0.13.0)
+server/tests/prompts.phase13.test.js        (9 tests)
+client/src/components/PromptCard.jsx        (new shared card)
+client/src/pages/PromptLibraryPage.jsx      (new /prompts page)
+client/src/components/ModuleTypeReader.jsx  (uses shared PromptCard)
+client/src/utilities/enhanceAnswer.js       (exports copyText)
+client/src/api/lms.js                       (listPrompts)
+client/src/components/Sidebar.jsx           (Prompts nav item)
+client/src/routes/AppRoutes.jsx             (/prompts route)
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| `prompts.phase13.test.js` | **9 tests, 9 passed, 0 failed** — cross-module list + order + context; exact `plainText` with placeholders/code; title search rules; tag filter + facet + normalisation + combined filter; clearing restores all; empty payload; validation errors; 205 items → 200 returned with `total: 205`, `truncated: true`; `/content` `plainText` |
+| Full `server` suite after Phase 13 | **139 tests, 139 passed, 0 failed** against `lms_test` (Phase 14 final run below: 143/143) |
+| `client` production build | **passed** — 1 807 modules; learner JS 437.65 kB (gzip 130.24 kB); lazy editor chunk 437.48 kB (gzip 138.26 kB); CSS 29.38 kB (gzip 6.60 kB) |
+| Live `lms` data | not modified — all writes went to `lms_test` |
+
+### Checks still unverified (no browser tool connected this session)
+
+- B46: `/prompts` cards, preview, expand/collapse, empty state.
+- B47: typing debounce, URL `?q=&tag=`, tag chips All/toggle/clear, refresh reproduces filters, no-match
+  state.
+- B48: Copy prompt in a real clipboard (placeholders, line breaks, code indentation; no viewer chrome),
+  feedback, and prompt source surviving backup → restore.
+- B19–B45 from earlier phases remain unverified as well.
+
+### Remaining issues / notes
+
+- `q` searches titles only (by design for this phase); tag filter is one tag at a time.
+- `plainText` is generated on read by the server for each returned item; the source of truth stays the
+  single sanitised `answer` field (no new database column or migration).
+- Answer-renderer chrome is never part of the copied text because the client copies server `plainText`
+  instead of reading `innerText`.
+
+### Suggested commit message
+
+```
+feat(phase-13): add prompt library browsing, title search, tag filter and exact copy
+
+- public GET /api/prompts?q=&tag= across prompt modules with tag facet and context
+- server-built plainText keeps {{placeholders}} and code-block bytes; no viewer chrome
+- shared PromptCard with preview, expand/collapse and Copy prompt feedback
+- /prompts page with URL-synced debounced title search and tag chips
+- plainText exposed by /api/modules/:id/content; 9 API tests on lms_test
+```
+
+### Next action
+
+**Phase 14 — Release checks and handoff.** Run the full workflow on a clean test DB, backup round trip,
+all exports, syntax/build/test checks, live read-only check, and complete the README/handoff docs.
+
+---
+
+## Phase 14 — Release checks and handoff ✅ PASSED (automated; browser checks unverified)
+
+### Implemented behaviour / verification
+
+- Added `server/tests/release.phase14.test.js` (4 end-to-end tests on a clean `lms_test`, owner created and
+  content written only through the HTTP API):
+  1. **J1 acceptance journey** — health + db state, anonymous write 401, empty admin stats, owner creates
+     skill → Q&A module + prompt module → questions (hostile HTML sanitised, tags normalised), public reads
+     for skills/skill/module summary (no answers)/module content/question with prev/next, search by answer
+     and title, prompt library list/filter/clear, real admin stats.
+  2. **Study, privacy and exports** — done, favourite, note and revision writes stay independent; progress
+     aggregates (overall/skill/module) and done/favourite ids are real; favourites list + search (private
+     note token not searchable); revision default/scope=all lists; notes absent from every public read and
+     search; all three export formats for a question plus module PDF, skill DOCX and prompt DOCX are real
+     files with correct MIME, safe filename and magic bytes (`%PDF-` / `PK`).
+  3. **Import, backup and restore** — Markdown with fenced `##` previews without writing, commits two items
+     with the fenced code intact, retries idempotently (skipped 2); backup contains content + study state
+     with no secrets and keeps the prompt's original HTML unchanged; validate is a dry run; post-backup
+     delete + added question are replaced by `REPLACE`-confirmed restore; pre-restore safety snapshot is
+     written with the pre-restore state (including the post-backup question); restored ids, order, prompt
+     source, `plainText` and study state match.
+  4. **API surface and guards** — `/api` version semver + prompts/exports endpoints, `x-request-id`,
+     `404 ROUTE_NOT_FOUND`, `400 INVALID_ID`, `404 NOT_FOUND`, `401 UNAUTHORIZED` on admin, study, backup
+     and import routes, `409 HAS_CHILDREN` delete guards, question delete removing its study state, and
+     deleting only empty modules/skills afterwards.
+- Version bumped to `0.14.0` in `server/src/config/env.js`.
+- Static check: `node --check` passed for all 76 server JS files; no `console.log(`, `TODO`, `FIXME` or
+  `debugger` in server/client source; no stray temp files; `.gitignore` covers `.env`, backups, `dist/`,
+  logs and caches. There is no ESLint config in either package, so syntax check + `vite build` + full
+  suite are the lint-equivalent gate.
+- Live read-only check against the real `lms` database (API started briefly, then stopped): `/api/health`
+  `200` status `ok` version `0.14.0` db `connected`/`lms`; `/api` lists `GET /api/prompts?q=&tag=`;
+  `/api/skills` → 1; `/api/prompts` → `total: 0`, limit 200; `/api/search?q=java` → `total: 1`;
+  `/api/study/progress`, `/api/backup/export`, `/api/admin/stats` without a session → `401`. Port 5000 was
+  free afterwards. The real `lms` data was not modified (no login, only unauthenticated GETs).
+- README completed: current status, feature table, API table (`/api/prompts`, `/content` `plainText`),
+  prompt-library browser check, import examples (JSON / Markdown with fenced `##` / plain text with `---`),
+  export dependencies (Chrome/Edge + `CHROME_PATH`, PDFKit fallback, `docx`/`pptxgenjs`), backup/recovery
+  steps, and expanded MongoDB/port troubleshooting. All status/contract/architecture/test/QA docs updated.
+
+### Files created / changed (main)
+
+```
+server/tests/release.phase14.test.js   (new, 4 end-to-end release tests)
+server/src/config/env.js               (0.14.0)
+README.md                              (status, features, API, import examples, export/backup/troubleshooting, tests, roadmap)
+PROGRESS.md, LMS_Agent_Guide.md        (phase map, status, this log)
+docs/feature-development.md            (Phases 13–14 shipped notes)
+docs/api.md                            (/api/prompts contract, /content plainText, 0.14.0)
+docs/architecture.md                   (prompt library pipeline)
+docs/database.md                       (prompt library query pattern)
+docs/integration.md, docs/readme.md    (endpoint map + conventions)
+docs/project-implementation.md         (Phases 13–14 exit criteria)
+docs/testing-and-qa-debugging.md       (5h table, 5i B46–B49, 5j release verification)
+```
+
+### Checks run — actual results
+
+| Check | Result |
+| --- | --- |
+| Full `server` suite (final release run) | **143 tests, 143 passed, 0 failed, 33 suites, ~126 s** via `node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/` against `lms_test` (18 + 14 + 21 + 18 + 9 + 5 + 10 + 7 + 7 + 5 + 8 + 8 + 9 + 4) |
+| `release.phase14.test.js` | **4 tests, 4 passed, 0 failed** |
+| Server syntax check | `node --check` on 76 server JS files → 0 failures |
+| Client production build | **passed** — 1 807 modules; learner JS 437.65 kB (gzip 130.24 kB); editor 437.48 kB (gzip 138.26 kB); CSS 29.38 kB (gzip 6.60 kB) |
+| Live read-only API check | `/api/health` 200 `0.14.0` `connected`/`lms`; `/api` lists prompts endpoint; `/api/skills` 1; `/api/prompts` total 0; `/api/search?q=java` total 1; protected study/backup/admin routes 401; port 5000 free after stop |
+| Live `lms` data | not modified — all test writes went to `lms_test`; live check used only unauthenticated GETs |
+
+### Checks still unverified (no desktop browser connected this session)
+
+- Manual browser checklist **B19–B49** in `docs/testing-and-qa-debugging.md`: editor/CRUD flows (Phases
+  3–4), exports opened in desktop viewers, module-type readers, backup/restore UI, progress/favourites/notes/
+  revision UI, import UI, prompt library UI + real clipboard Copy (B46–B48), and the final responsive /
+  theme / keyboard / session-expiry / missing-page walkthrough (B49).
+- No real browser automation was possible: the browser tool still reports
+  `[browser.disconnected] No desktop browser is connected to this session`.
+
+### Remaining issues / notes
+
+- No ESLint config exists; add ESLint later only if a lint step is wanted.
+- No Git repository is initialised in this workspace yet; nothing has been committed or pushed.
+- `mongodump`/`mongorestore` are not installed; the JSON backup/restore path is the supported one.
+- `GET /api/prompts` on the live `lms` database currently returns `total: 0` because the seeded content
+  has no prompt-type module yet — that is an honest empty library, not a failure.
+
+### Suggested commit message
+
+```
+chore(phase-14): add release checks, end-to-end workflow tests and handoff docs
+
+- release.phase14.test.js: J1 journey, study/privacy/exports, import + backup round trip, guards
+- bump API version to 0.14.0; static syntax check + production build re-verified
+- README: import examples, export dependencies, backup recovery, MongoDB/port troubleshooting
+- docs: prompt library contract, release verification, remaining manual browser checks B19–B49
+```
+
+### Next action
+
+All 14 feature phases are complete. Remaining optional work: run the manual browser checklist B19–B49
+with a connected desktop browser (or by hand) to mark UI checks verified, and optionally initialise Git and
+make phase commits when the owner asks. Do not push or deploy unless asked.
+
+
+## Hybrid architecture foundation ? 2026-12-17
+
+**Verdict: partially passed.** This entry supersedes the earlier ?all feature phases complete? statement only for the newly requested hybrid extension. Existing Phases 0?14 remain preserved; the new Phases 15?25 are not all finished.
+
+### Implemented
+
+- Phase 15: additive schema, explicit stable file IDs, optional parts, reusable configuration/Markdown templates, empty course directory and documented migration strategy. Existing MongoDB schema/indexes remain unchanged; no migration was run.
+- Phase 16 (partial): scanner, JSON/simple-YAML front matter, marked conversion, server sanitization, duplicate validation, typed file parents, file cache, draft visibility, invalid-update recovery. Local assets and richer YAML remain pending.
+- Phase 17 (partial): unified metadata/detail API at `/api/content`, source capabilities, public path privacy and sibling navigation. Existing database APIs remain unchanged. Mixed-source CRUD and external parent validation remain pending.
+- Phases 18/19 (partial): `/courses`, syllabus with optional parts/modules, article routes, reused sanitized answer reader and code-copy tools, previous/next links. Professional reader settings, TOC, highlighting, aliases and diagrams remain pending.
+- Phase 21 (partial): owner-only `/admin/content`, drafts/published filters, validation/reload and relative source-path copying. Recovery and mixed-source child creation remain pending.
+- Phase 22 (partial): modification-time/size parse cache, metadata filtering and actual isolated 100/1,000/10,000 article benchmarks. Watcher, ranked search, bounded lazy bodies and automatic browser refresh remain pending.
+- Phase 23 (partial): course/part/module/article draft generators, validate/report/benchmark commands, overwrite refusal. Generator behavior has source inspection but still needs dedicated CLI integration tests.
+- Phase 24 (partial): published file question/module/skill exports feed existing PDF/DOCX/PPTX renderers. File export content loader tested. Mixed exports, part scope and backup reference recovery remain pending.
+- Phase 20 remains pending: file study state, favourites, notes, revision and reading history. Legacy study tools remain available for database articles.
+- Phase 25 remains partial: new fixture/API guards tests and build pass; legacy regression run fails and browser verification is pending.
+
+### Main additions
+
+`server/src/content/contentRegistry.js`, `server/src/services/unifiedContentService.js`, `server/src/routes/content.js`, `server/content/`, `server/scripts/content.js`, `server/scripts/benchmark-content.js`, `server/tests/content.phase16.test.js`, `client/src/api/content.js`, `client/src/pages/CoursesPage.jsx`, `client/src/pages/admin/ContentManagerPage.jsx`, and four `docs/content-*.md` guides. Root/server scripts, navigation, API index, export loader and README updated.
+
+### Verification and environment
+
+- `node --test server/tests/content.phase16.test.js`: **9 passed, 0 failed**. Temporary filesystem fixtures only, including export model, invalid-ID rejection and unauthenticated diagnostics protection.
+- `npm.cmd run content:validate`: passed, zero courses and zero errors. No Java syllabus or production sample content was added.
+- `npm.cmd run build:client`: passed, 1,810 modules. esbuild required the approved build command outside the restricted sandbox to resolve parent directories. PowerShell blocks npm.ps1, so commands used npm.cmd without changing execution policy.
+- `node --check` passed for new unified service, export loader and authoring command.
+- `npm.cmd run test:server`: attempted; **failed** with disappearing Owner fixtures, duplicate records and expectation failures. Subsequent `node --test --test-concurrency=1 tests/auth.phase2.test.js` from server reproduced this: **9 passed, 6 failed**. Competing test activity is suspected but unconfirmed. No claim of regression-free release is made; investigate test database contention before another full run.
+- `node server/scripts/benchmark-content.js`: measured startup 228/2,191/18,548 ms, metadata listing 0.52/1.63/12.81 ms, cached rescans 14/144/1,055 ms at 100/1,000/10,000 tiny generated articles. RSS 67/90/218 MB. Full method and limits in `docs/content-testing.md`.
+- No browser verification performed. Mobile/theme/keyboard/copy/download behavior and earlier B19?B49 remain unverified.
+- No credentials read or changed, no production database writes, no destructive migration, no push or deployment. Existing user changes preserved.
+
+### Browser test path and next work
+
+Generate a disposable course/module/article using the authoring guide; publish ancestors and article; open `/courses`; verify syllabus and reader; sign in and open `/admin/content`; invalidate metadata and reload to see a report. Verify themes, mobile navigation and exported files by hand. Add real Java material only after the reusable architecture and the remaining integration are verified.
+
+Next implementation work: complete Phase 16 asset handling, then Phase 17 mixed-source references and owner recovery; extend StudyState and backup compatibility before connecting file study controls. Resolve legacy suite contention and repeat regression checks. Suggested future commit: `feat: add hybrid content architecture foundation and authoring tools`.
+
+## Syllabus-based Step 1 review - 2026-12-17
+
+**Verdict: partially passed; exact outline blocked by missing source.** Latest user instruction replaces
+the previous all-phases workflow with small reviewed steps. Stop after the current step; Step 2 requires
+additional requirements and explicit user approval. No later step was started.
+
+### Work completed
+
+- Inspected the actual file registry, unified service, content routes, course UI, database models,
+  study controller, backup/export services, templates and relevant architecture/progress documentation.
+- Recorded the current hierarchy and gaps against Part -> Module -> Topic -> Subtopic -> Lessons,
+  Examples and Practice. Documented permanent identity, exact display titles, ordered source mapping,
+  compatibility constraints and proposed topic/module/part progress semantics.
+- Searched the repository and available text attachments. The six-part syllabus referenced as
+  `Pasted text(1).txt` was not found. The older architecture prompt contains illustrative Java examples,
+  not the authoritative syllabus. Requested its path or contents; did not infer its six headings.
+- Created `docs/syllabus-implementation.md`; updated `README.md` and this log. No application code,
+  models, routes, UI, credentials, source course files or database records changed in this step.
+
+### Verification performed
+
+- `node --test server/tests/content.phase16.test.js`: **9 passed, 0 failed**. Temporary filesystem
+  fixtures and API guard checks; no MongoDB writes.
+- `npm.cmd run content:validate`: **passed**, count 0, errors 0. This confirms the existing empty
+  content directory is valid, not that the missing syllabus has been validated.
+- No new tests needed for documentation-only changes. No full database suite, client build or browser
+  verification rerun. Prior legacy regression failures and browser checks remain unresolved.
+
+### Remaining Step 1 work and proposed Step 2
+
+Obtain the actual syllabus, retain its source and map every original heading with its nesting and order;
+compare the full outline against that source. Do not mark Step 1 complete until those checks pass.
+
+Proposed Step 2 (not authorized or started): implement the reviewed syllabus schema and owner management,
+with explicit hierarchy validation, backward-compatible identities and backup handling. Reuse existing
+authentication. Wait for the user's requirements and approval before starting it.
+
+Suggested eventual commit: `docs: record syllabus architecture review and source requirements`.
+
+## Hotfix 2026-12-17 — backend port 5000 conflict (EADDRINUSE)
+
+### Root cause
+
+- A hidden API instance started earlier while fixing login/session persistence (PID `9868`, `node src/index.js`, started 01:50:48) was still listening on `127.0.0.1:5000` against the real `lms` database. Starting the backend again with `npm run start` from VS Code connected to MongoDB and then failed with `EADDRINUSE`.
+- Startup scripts inspected: `server/package.json` `start` is `node src/index.js`, `dev` is `node --watch src/index.js`; root aliases are `start:server` / `dev:server`. Other Node processes were Vite (PID `5204`) and VS Code js-debug watchdog helpers, not duplicate backends.
+
+### Fix (`server/src/index.js` only)
+
+- Preflight probe of `GET /api/health` (800 ms timeout) before connecting to MongoDB: if an existing Learn With Suman API answers, log `A Learn With Suman API is already running ... Not starting a second instance`, print the stop command and exit `0` without a duplicate listener or extra DB connection.
+- On `EADDRINUSE`: probe again; if the listener is our API, same graceful `exit 0`; if it is another process, log the PowerShell commands to identify and confirm the PID, close the MongoDB connection, exit `1` and never kill the other process.
+- Graceful shutdown for `SIGINT`, `SIGTERM` and `SIGBREAK`: idempotent guard, stop accepting connections, close idle keep-alive sockets, close MongoDB, log `[api] stopped`, and let the event loop exit naturally (`exitCode = 0`); 8 s unref'd force-exit fallback.
+- Error paths set `process.exitCode` and let handles drain instead of calling `process.exit()` immediately after `mongoose` close; this avoids a Node 24 Windows libuv assertion (`win\async.c`, `UV_HANDLE_CLOSING`) seen in the async `EADDRINUSE` path.
+- Frontend configuration untouched: `client/.env` stays `VITE_API_URL=http://127.0.0.1:5000/api`, and loopback host alignment in `client/src/api/client.js` is unchanged.
+
+### Verification (real `lms`, read-only)
+
+- Stopped verified old backend PID `9868`; port 5000 became free.
+- `npm --prefix server run start`: MongoDB connected to `lms`, listener on `127.0.0.1:5000`, `/api/health` `200` (`status: ok`, version `0.14.0`), exactly one listener and one backend Node process.
+- Second `npm --prefix server run start` while the first ran: exit `0` in ~3.5 s with `already running ... Not starting a second instance`; still one listener/PID and original health `ok`.
+- Unrelated-listener test (temporary dummy HTTP server on port 5000): startup exited `1` cleanly with the other-process message and PowerShell hints, did not kill the dummy, and the dummy still answered afterwards; cleanup left port 5000 free.
+- Restart test: stopped listener PID `14204`, verified port 5000 free and no backend Node process; restart via `npm run start` produced new PID `13460`, one listener, DB connected, `/api/health` `200`, old PID gone.
+- Frontend connectivity: Vite on `5173` returned HTTP `200`; `GET /api/skills` with `Origin: http://127.0.0.1:5173` and `Origin: http://localhost:5173` returned HTTP `200`, matching `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`, one skill.
+- Final state: test backend stopped so port 5000 is free for the owner's own `npm run start`; Vite remains on `5173`, MongoDB on `27017`. No database writes, auth/API behavior changes or frontend changes. Full test suite not rerun for this startup-only change.
+
+
+## Java course skeleton and content status - 2026-12-17
+
+**Verdict: supplied part/module structure passed; complete roadmap implementation remains partial.**
+The latest master prompt authorizes the real Java skeleton. In response to the clarification, the owner
+explicitly selected **Wait for the full roadmap before creating topics**. This is the current boundary:
+no topics, sample topic files, invented answers, or practice targets converted into questions.
+
+### Actual deliverables
+
+- One file course, ID `file:java`, title `Java + DSA + Placement Preparation`.
+- Six parts in supplied order; module counts **12 + 23 + 2 + 2 + 8 + 14 = 61**.
+- **68 JSON configurations**, zero topic Markdown files, zero pending/draft/published articles.
+- Every container has an explicit permanent unique ID and explicit source order. No database migrations
+  or production data imports were performed. Article bodies remain file-based.
+- Authoritative pending/draft/published validation; pending bodies must be empty; published articles
+  require meaningful sanitized content. Legacy metadata still infers state from its boolean.
+- New owner syllabus/detail endpoints, authenticated pending/draft preview, public draft-body protection,
+  and published-only reading navigation. Legacy file study endpoints are not introduced.
+- Preparation tracker at `/admin/content`, derived from actual registry descendants, with part/module/
+  status/difficulty filters, scope preparation counts, topic links and file-path copying with failure
+  feedback. Course page has a dynamic preparation summary for the owner. Personal completion is not
+  fabricated; file-based personal study integration remains pending.
+- Article template and generator now produce empty pending files, not placeholder explanations.
+- `content:java-report` produces the live registry JSON report; `-- --write-doc` regenerates the complete
+  module ID/path mapping. Retained supplied prompt and ordered manifest under `docs/sources/`.
+
+### Files and documentation
+
+All 68 course configuration paths and IDs are listed in `docs/java-course-structure.md`.
+Added `server/src/content/contentTracker.js`, `server/scripts/report-java-content.js`,
+`server/tests/javaSkeleton.test.js`, `client/src/components/learning/ContentStatusBadge.jsx`.
+Updated registry, unified service, content routes, authoring generator/template, client content API,
+course page, content manager and root/server script entries. Added the four requested Java authoring/
+tracker guides plus `docs/java-skeleton-verification.md`; updated README, API/content docs and this log.
+See the verification document for the complete implementation inventory and remaining limitations.
+
+### Verification (actual final results)
+
+- Final full suite: **159 tests passed, 0 failed, 33 suites, 116 seconds**, Node process exit **0**.
+  Ran Node directly via Python subprocess with stdout/stderr captured in ignored `server-test-latest.log`:
+  `node --test --test-concurrency=1 tests/**/*.test.js` from `server/`.
+- First npm-wrapped full run reported 158 passed, 0 failed; PowerShell converted npm stderr notices into
+  NativeCommandError and produced wrapper exit 1. The clean direct run above includes the final added
+  draft-preview/navigation test and resolves that wrapper ambiguity. Previous disappearing-record
+  failures were not reproduced; the historical cause is not claimed to have been diagnosed.
+- Verified configured test database name is **lms_test** without exposing credentials or connection URI.
+- Isolated checks: combined 14 tests passed before the final navigation test; final six-test Java
+  skeleton suite passed independently and was included in the final 159-test run.
+- `npm.cmd run content:validate`: **68 entities, zero errors**.
+- `npm.cmd run content:java-report -- --write-doc`: passed; mapping generated from registry.
+- Final `npm.cmd run build:client`: **passed**, 1,811 modules, exit 0 after the dynamic preparation UI.
+  Build uses the approved sandbox escalation needed by esbuild on this workstation.
+- Node syntax checks passed for registry, tracker, routes, authoring command and report generator.
+- No browser verification performed. No connected browser tool discovered. Theme/mobile/keyboard/
+  clipboard/owner-preview and downloaded export checks remain unverified. Build success does not prove
+  browser behavior.
+
+### Frontend and next input
+
+- `/courses/file%3Ajava`: six expandable parts and 61 modules. No topics yet.
+- `/admin/content`: owner-only tracker with 6 parts, 61 modules, 0 planned topics and 0% preparation.
+- Full list of missing/ambiguous topics cannot be determined without the actual topic roadmap. Do not
+  treat the ten Fundamentals examples as approved syllabus entries; the owner explicitly asked to wait.
+- Remaining broader work: topic groups, file learning completion/favourites/notes/revision/history,
+  mixed-source CRUD/recovery, ranked body search, TOC/highlighting, local assets, automatic push refresh
+  and expanded backup recovery. The entire twelve-phase master prompt is not marked complete.
+- Next action: receive full roadmap; extract and verify exact topic headings, groups, problem numbers,
+  difficulty and order before creating pending topic files. Then accept the first answer using
+  `docs/adding-learning-answers.md`, preserving its existing ID and leaving study data untouched.
+
+No secrets or .env values were read or changed, no production database writes, no push, no deployment.
+Suggested future commit: `feat: add six-part Java module skeleton and owner preparation tracker`.
+
+
+## Supplied Java learning material import - 2026-12-17
+
+**Verdict: source import implemented; missing source and platform limitations remain explicit.** The
+latest user request authorizes importing all supplied learning text according to the established syllabus.
+This supersedes the earlier wait-for-topics instruction for topics actually present in the new source.
+
+### Source and exact result
+
+- Both attachments are **byte-identical**, 515,743 bytes, SHA-256
+  `7cb2f75a8fe76223113b46743a1e4deef5e045fb64a18b8eb5bc277374da8374`. Imported once, not twice.
+- Retained the complete source byte-for-byte as `docs/sources/java-learning-material.txt` and recorded
+  source lines, IDs, paths, outline occurrences and file/body/source hashes in
+  `docs/sources/java-material-import.json`.
+- Kept all **6 parts and 61 modules** and their existing permanent IDs. Created **844 Markdown files**:
+  **570 published learning articles**, **162 pending unanswered topics/exercises**, and **112 references**
+  (111 published, one owner-only draft containing the incomplete opening excerpt).
+- Preparation counts **732 learning topics/exercises**, excluding references. Published availability is
+  **570 / 732 = 77.87%**, not personal learning completion. No personal study progress was changed.
+- All nonblank source learning lines **1-20,490** map to articles/reference excerpts. Later chat about
+  sharing links and generating a PDF remains archived, not treated as course topics. No PDF was attached.
+- Input begins midway through Exception Handling. Core Java modules **1-7** have no supplied source and
+  remain empty: Java Fundamentals, Control Flow, Basic Java Programming Questions, Pattern Programming,
+  Methods, Object-Oriented Programming, Strings. No missing explanations were invented.
+- The 162 pending entries comprise the supplied 100 representative company prompts, 40 exception practice
+  prompts, 20 SQL placement prompts, and two outline entries without a standalone mapped answer:
+  Directed and undirected graphs; Insert, search and delete operations. Related source chapters are retained.
+- Kept original outline titles/order, LeetCode numbers, Easy/Medium/Hard and DP group labels. Exception
+  practice levels retain beginner/intermediate/advanced metadata. Reviewed explicit aliases/shared source
+  sections resolve heading variations without approximate matching or redundant supplemental pages.
+- Retained supplied practice targets/checklists as references; no 950 artificial questions. Copied
+  widget labels are static reference text, not working quizzes, charts or recovered hidden answers.
+
+### Implementation and files
+
+- `server/scripts/import-java-material.py`: checksum-pinned preview/apply, explicit IDs, source-only
+  formatting, metadata/source manifest, duplicate prevention, preflight overwrite refusal and idempotent
+  rerun. A reviewed initial reconciliation only replaced/deleted unchanged generated files after path
+  containment and hash checks; no authored user files or unrelated content were removed. Optimized
+  cleanup to precompute destination paths once instead of repeatedly resolving the entire inventory.
+- Added Markdown articles under existing module folders; updated only module/course outline-status
+  metadata. Existing container IDs, titles and ordering preserved. File bodies remain on disk.
+- `server/src/content/contentTracker.js`: exclude source references from preparation; count separately.
+- `server/src/services/unifiedContentService.js`: separate reference navigation from learning navigation.
+- `client/src/pages/CoursesPage.jsx`: grouped syllabus, title/group/LC filtering, separate collapsible
+  reference sections, missing-source notice and preparation counts excluding references.
+- `client/src/pages/admin/ContentManagerPage.jsx`: exclude references from topic filters/counts, show
+  separate reference count and direct users to source material in the course sidebar.
+- `server/scripts/report-java-content.js`: generated complete current mapping, status/role columns and
+  actual source limitations. `docs/java-course-structure.md` lists all IDs and source paths.
+- Added `server/tests/javaMaterialImport.test.js`; updated skeleton assertions for actual imported content.
+- Added `docs/java-material-import.md`; updated README, architecture, tracker, syllabus and authoring
+  guides. Earlier zero-topic reports are retained as historical logs, superseded by this entry.
+
+### Verification
+
+- `python server/scripts/import-java-material.py --apply`: clean idempotent rerun, same final file inventory.
+- Independently checked **all 844 final file hashes** and exact inventory against the computed manifest.
+- `npm.cmd run content:validate`: **912 entities, zero errors** (68 containers + 844 articles/references).
+- `npm.cmd run content:java-report -- --write-doc`: regenerated complete ID/path/status mapping.
+- Final targeted import+skeleton run: **10 tests passed, 0 failed**. Checks exact retained source checksum,
+  source-line coverage, all file/body hashes, explicit IDs, pending-body emptiness, outline occurrences,
+  problem numbers, source groups/difficulties, sanitized Java/tables, draft privacy and reading navigation.
+- Full server suite before final alias reconciliation: **163 passed, 0 failed, 33 suites**, direct Node
+  exit 0 (~111 seconds). A final full regression run on reconciled content is in progress; record its
+  actual result below when finished.
+- Frontend production build: **passed**, 1,811 modules, exit 0. No frontend code changed after this build;
+  subsequent changes reconcile content, source-group metadata, import tooling and documentation only.
+- Educational Java/SQL/Spring snippets were **not individually compiled or executed**. They are imported
+  supplied material, not newly tested Java programs. No external technical research was performed.
+- Browser UI verification **not performed**. Source diagrams, widgets and hidden questions cannot be
+  reconstructed from copied labels. Mobile/theme/keyboard/copy/download walkthrough remains pending.
+- Automated database tests use `lms_test`; production database records/schema untouched. No credentials
+  or .env values read/changed, no destructive database migration, no push or deployment.
+
+### Use and remaining work
+
+Open `/courses/file%3Ajava`; sign in to see pending/draft entries and `/admin/content`. Search the syllabus
+by title, group or LC number. Supply an answer with its exact existing permanent ID/path to publish the
+pending file without duplicating it. Supply Core Java modules 1-7 separately; do not infer them from
+missing portions of this attachment. Follow `docs/adding-learning-answers.md`.
+
+File-based personal progress/favourites/notes/revision/history, mixed-source child CRUD/recovery, global
+body search, richer diagrams/math/TOC and push refresh remain incomplete from the earlier platform plan.
+This content import does not mark those features finished. Suggested commit: `feat: import supplied Java
+learning material with source audit and grouped syllabus`.
+
+
+### Import verification follow-up
+
+- Final matching reconciliation resolves reviewed shared sections (including recursive examples, BST
+  search/insertion and bit operations) while preserving the original pending topic IDs and titles.
+  The two unsolved standalone outline entries remain pending; no approximated answers were published.
+- Confirmed all **844 final article hashes** and source mapping, then successfully reran the optimized
+  importer idempotently. Article import cleanup now computes destination paths once, avoiding the slow
+  repeated path-resolution pass. Reruns also detect moved imported IDs in JSON or simple YAML metadata.
+- The first reconciled full regression rerun ended **107 passed, 56 failed** with disappearing Owner
+  records and duplicate keys in `lms_test`. Read-only process metadata inspection confirmed **two
+  simultaneous Node test runner roots** with different child test files. No unrelated process was stopped.
+  After both runs finished, process inspection showed zero test runners, and a clean final run was started.
+  Failed-run output is preserved in ignored `server-test-latest.log`; clean-run output is in ignored
+  `server-test-final.log`. Do not run multiple suites against the shared lms_test database concurrently.
+- Direct real-content export smoke checks passed for an imported article: DOCX **12,180 bytes** (PK),
+  PPTX **143,704 bytes** (PK), PDF **75,542 bytes** (%PDF-). Complete-course export content contains
+  **61 modules and 681 published learning/reference entries**, with zero pending/draft entries.
+  These checks generate actual format buffers but do not verify appearance in desktop viewers.
+
+
+### Final clean result
+
+**163 tests passed, 0 failed, 33 suites, 90.26 seconds; direct Node exit 0** on the final reconciled
+content, after the competing runners had finished. The import/skeleton integrity checks are included.
+Final content validation remains 912 entities with zero errors; frontend build passed. Browser and
+individual educational Java execution checks remain unverified. No further runtime or content changes
+were made after this clean result; only documentation was updated.
+
+
+## Hybrid study integration, Module 1 content and UI overhaul — 2026-12-17
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Java Fundamentals Module 1
+
+- Recovered the owner's pasted Core Java Module 1 roadmap (10 topics) and full Topic 1 lesson from the
+  local session history. Only the supplied lesson was published; no content was invented for the other
+  nine topics or Core Java modules 2–7.
+- Added 10 explicit files under `server/content/courses/java/01-core-java/01-java-fundamentals/`
+  (`001-introduction-to-java.md` … `010-command-line-arguments.md`) with permanent IDs
+  `file:java-core-java-java-fundamentals-<slug>`. Topic 1 (`Introduction to Java`) is `published` with the
+  full supplied lesson; topics 2–10 are `pending` with empty bodies. `module.json` now records
+  `outlineStatus: "partial-source-imported"`.
+- Current registry: **922 entities, 0 errors** (68 containers + 854 articles/references), **742 learning
+  topics**, **571 published**, **171 pending**, **112 source references**; preparation **571/742 = 76.95%**.
+
+### File-article study state and hybrid APIs
+
+- `ContentStudyState` collection keyed by unique `(ownerId, contentId)` with field-scoped upserts for
+  `done`, `favorite`, `note` and `revisionResult` + `lastReviewedAt`; legacy `StudyState` and its indexes
+  are untouched.
+- Added `/api/study/content/:contentId` and `/progress`, `/favorite`, `/note`, `/revision` routes. Only
+  published `file:` articles are accepted; malformed IDs return `400 INVALID_ID`, pending/draft/unknown
+  return `404`, and every route requires the owner session.
+- Extended `/api/search`, `/api/study/progress`, `/api/study/favorites` and `/api/study/revision`
+  additively: results carry `source` and `href`; progress adds `contentOverall`, `doneContentIds`,
+  `favoriteContentIds`, `courses`, `parts` and `contentModules` while preserving all existing database
+  fields. Reference extracts are excluded from progress/revision totals but remain searchable and
+  favoritable.
+- Fixed search and revision content paths to load article bodies (`contentRegistry.list({ bodies: true })`)
+  so file articles actually match plain-text search and revision cards carry sanitized answer HTML.
+- `backupService.js` keeps `schemaVersion: 1`; `contentStudyStates` and its count are optional and only
+  included when file study state exists. Validation rejects malformed content IDs; restore preserves them.
+- Bumped API version to **`0.15.0`** (`server/src/config/env.js`).
+
+### Client/UI overhaul
+
+- Theme/typography: emerald/teal accent tokens with warm subtle page gradients, Inter/JetBrains Mono
+  stacks, `rounded-card` 1rem surfaces, card/lift shadows and `max-w-prose`/`max-w-reader` measures;
+  rewrote `client/src/styles/index.css` and updated Tailwind config.
+- Course reader: `CoursesPage.jsx` rewritten as a hybrid catalog/overview/reader; added
+  `CourseSyllabus.jsx` and `ArticleReader.jsx` with sticky syllabus, generated `h2`/`h3` table of contents,
+  article-scroll progress bar, breadcrumb, status/reference badges, exports, prev/next and signed-in
+  Done/Favorite/notes/revision controls. `AnswerRenderer` client DOMPurify now allows heading `id`
+  attributes so TOC anchors survive.
+- Study layer: `client/src/api/lms.js` auto-routes `file:` IDs to `/study/content/:id`; `StudyContext`
+  exposes `saveRevision`; `StudyControls` supports review buttons; `NoteEditor` works for file IDs.
+- Hybrid pages: `HomePage` shows both database and course content/progress; `Sidebar` is grouped into
+  Learn/Study with a course-progress mini-card; `SearchPage`, `FavoritesPage` and `RevisionPage` render
+  source badges/`href` links and file-course filters; `AppShell` widened to `max-w-7xl`.
+- Admin: rewrote `ContentManagerPage.jsx` with overall totals, preparation bar, validation errors,
+  filters/search, paginated topics, copyable authoring commands and scope rows; grouped `AdminShell`
+  navigation into Overview/Code content/Database library/Data.
+
+### Verification (actual results)
+
+- Targeted new suite `server/tests/contentStudy.phase17.test.js`: **6/6 passed** (content state
+  defaults/isolation/validation/privacy, merged progress, merged favorites/revision/search, backup
+  export/validate/restore).
+- Updated `javaSkeleton.test.js` and `javaMaterialImport.test.js` expectations for the intentional Module 1
+  supplement: **10/10 passed**.
+- Full server suite: **169 tests, 169 passed, 0 failed, 37 suites, ~111.6 s** against `lms_test`
+  (PowerShell/npm wrapper reported exit 1 due to npm notice output; the Node test summary contains zero
+  failures).
+- `npm.cmd run content:validate`: **922 entities, 0 errors**.
+- `npm.cmd run content:java-report -- --write-doc`: regenerated `docs/java-course-structure.md` with
+  742 topics / 571 published / 171 pending / 854 articles and the Module 1 update note.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed (`dist` built); npm wrapper
+  exit code 1 came from npm notice output, Vite ended with `✓ built`.
+- Live read-only API check (API at `0.15.0`, MongoDB connected to `lms`): `/api/content` returned 753
+  public entities (750 file entities + 3 database entities), `/api/search?q=bytecode` returned 7 mixed
+  results, and the Introduction to Java article returned 8,369 chars of sanitized HTML with reading
+  fields and no pending sibling navigation. `server-test-*.log` files and real `.env` files remain ignored.
+- No browser was connected (`browser.tabs.list()` reported disconnected), so visual/manual UI checks
+  B19–B49 and the new course-reader/study/Content Manager walkthroughs remain unverified.
+- No paid services or new dependencies. No real `lms` data was reset or seeded; tests used `lms_test`
+  and the content-study test used a temporary fixture root.
+
+### Remaining work
+
+Core Java modules 2–7 and the nine remaining Module 1 topics have no supplied source and stay
+pending/empty. Broader hybrid phases still pending: mixed-source child CRUD/recovery and orphan checks,
+complete-part/mixed-source exports, local assets, syntax highlighting, math/diagrams, watcher/push
+refresh, and manual browser/desktop-viewer verification.
+
+Per the owner's instruction to upload after finishing, the repository changes are committed and pushed
+to `origin` (`main`).

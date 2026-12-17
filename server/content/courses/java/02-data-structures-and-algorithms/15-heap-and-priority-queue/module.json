@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "java-data-structures-and-algorithms-heap-and-priority-queue",
+  "slug": "heap-and-priority-queue",
+  "title": "Heap and Priority Queue",
+  "type": "notes",
+  "order": 15,
+  "published": true,
+  "outlineStatus": "source-imported"
+}
