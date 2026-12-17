@@ -4,7 +4,7 @@ Durable phase log. A new session should read this file first, then compare it wi
 No passwords, tokens or personal learning content belong in this file.
 
 Last updated: 2026-12-17 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
-Java material import and Module 1 lesson. Latest full suite 169/169 passed; client build passed;
+Java material import and Modules 1–6 content. Latest full suite 169/169 passed; client build passed;
 browser UI checks B19–B49 and newer walkthroughs still unverified.
 
 ---
@@ -2218,3 +2218,55 @@ content; do not fabricate it.
 Core Java modules 6–7 (Object-Oriented Programming, Strings) and the nine remaining Java Fundamentals
 topics still have no supplied source and remain pending/empty. Await the next supplied module content; do
 not fabricate it.
+
+
+## Core Java Module 6 content — 2026-12-17
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- Core Java Module 6 **Object-Oriented Programming** (`06-object-oriented-programming/`): 26 published lessons under permanent IDs
+  `file:java-core-java-object-oriented-programming-<slug>`, covering OOP fundamentals, classes and objects,
+  constructors and constructor overloading, `this`/`super`/`static`/`final`, encapsulation, inheritance and
+  its types, polymorphism, method overloading and overriding, abstraction, abstract classes, interfaces,
+  access modifiers, association/aggregation/composition, the `Object` class, SOLID principles, seven practice
+  programs, output-based questions, 35 interview questions, 45 additional coding practice questions, the
+  final revision checklist and placement preparation priority.
+- Archived the separately supplied source as `docs/sources/core-java-module-6-object-oriented-programming.md`.
+  The original bulk-import manifest and hashes remain untouched; the new files are intentionally outside
+  that manifest.
+- Updated `outlineStatus` to `"source-imported"` in Module 6 `module.json`. No existing IDs, ordering,
+  statuses or API contracts changed. All new lessons use schema v1, `role: lesson`,
+  `contentStatus: published`, `published: true`, `tags: ["Java", "Object-Oriented Programming"]`, topic
+  group `Object-Oriented Programming`, and difficulty `beginner` (orders 1–12) / `intermediate` (orders 13–26).
+- Current registry: **1038 entities, 0 errors** (68 containers + 970 articles/references), **858
+  learning topics**, **687 published**, **171 pending**, **112 source references**; preparation
+  **687/858 = 80.07%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for Modules 1–6 (26 published lessons in Module 6, plus table/code/mermaid rendering assertions).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md`.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring.md`,
+  `docs/content-authoring-rules.md`, `docs/content-testing.md` and `docs/content-architecture.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites** against `lms_test` (~147 s).
+- `npm.cmd --prefix server run content:validate`: **1038 entities, 0 errors**.
+- `npm.cmd --prefix server run content:java-report -- --write-doc`: regenerated
+  `docs/java-course-structure.md` with 858 topics / 687 published / 171 pending / 970 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched.
+
+### Remaining work
+
+Core Java module 7 (Strings) and the nine remaining Java Fundamentals topics still have no supplied source
+and remain pending/empty. Await the next supplied module content; do not fabricate it.
