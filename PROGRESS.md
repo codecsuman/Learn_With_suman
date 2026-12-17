@@ -2054,3 +2054,63 @@ refresh, and manual browser/desktop-viewer verification.
 
 Per the owner's instruction to upload after finishing, the repository changes are committed and pushed
 to `origin` (`main`).
+
+
+## Core Java Modules 2–3 content — 2026-12-17
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- Core Java Module 2 **Control Flow** (`02-control-flow/`): 27 published lessons under permanent IDs
+  `file:java-core-java-control-flow-<slug>`, covering control-flow fundamentals, if/if-else/else-if/nested
+  if, traditional and modern switch (including fall-through, String switch, switch expressions and
+  `yield`), all loop forms, break/continue/return, nested loops, pattern examples, loops in DSA, labeled
+  break/continue, loop complexity, comparison tables, common mistakes, 25 interview questions, 10
+  output-based questions, 70 placement practice prompts, 18 LeetCode recommendations and a completion
+  checklist.
+- Core Java Module 3 **Basic Java Programming Questions** (`03-basic-java-programming-questions/`):
+  27 published lessons under permanent IDs `file:java-core-java-basic-java-programming-questions-<slug>`.
+  Includes the 20 detailed programming questions, the standalone "Important Concept Before Questions
+  6–12" digit-extraction lesson, 8 reusable programming patterns, the complete complexity revision table,
+  15 interview questions, 50 additional placement practice prompts, 20 LeetCode recommendations and the
+  completion checklist. The duplicated Module 3 source copy in the supplied message was ignored.
+- Archived the separately supplied sources as `docs/sources/core-java-module-2-control-flow.md` and
+  `docs/sources/core-java-module-3-basic-java-programming-questions.md`. The original bulk-import
+  manifest and hashes remain untouched; the new files are intentionally outside that manifest.
+- Updated `outlineStatus` to `"source-imported"` in Module 2 and Module 3 `module.json`. No existing IDs,
+  ordering, statuses or API contracts changed. All new lessons use schema v1, `role: lesson`,
+  `contentStatus: published`, `published: true`, `tags: ["Java", "Control Flow"]` or
+  `["Java", "Programming Questions"]`, and difficulty `beginner`/`intermediate`.
+- Current registry: **976 entities, 0 errors** (68 containers + 908 articles/references), **796 learning
+  topics**, **625 published**, **171 pending**, **112 source references**; preparation
+  **625/796 = 78.52%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for Modules 1–3 (27 published lessons in each of Modules 2 and 3, plus table/code/mermaid rendering
+  assertions).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md`.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring.md`,
+  `docs/content-authoring-rules.md`, `docs/content-testing.md` and `docs/content-architecture.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites, ~150 s** against `lms_test`.
+- `npm.cmd --prefix server run content:validate`: **976 entities, 0 errors**.
+- `npm.cmd --prefix server run content:java-report -- --write-doc`: regenerated
+  `docs/java-course-structure.md` with 796 topics / 625 published / 171 pending / 908 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched.
+
+### Remaining work
+
+Core Java modules 4–7 (Pattern Programming, Methods, Object-Oriented Programming, Strings) and the nine
+remaining Java Fundamentals topics still have no supplied source and remain pending/empty. Await the next
+supplied module content; do not fabricate it.

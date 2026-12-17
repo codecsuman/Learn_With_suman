@@ -4,7 +4,7 @@
 
 - Full server suite (`npm --prefix server test`, 2026-12-17): **169 tests, 169 passed, 0 failed, 37 suites**, ~112 s against `lms_test`. Includes `content.phase16.test.js` (9), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4) and `contentStudy.phase17.test.js` (6).
 - `contentStudy.phase17.test.js` uses a temporary file fixture plus `lms_test` and covers: content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates`.
-- `npm.cmd run content:validate`: **922 entities, 0 errors** (68 containers + 854 articles/references; Java Fundamentals has 10 topics: 1 published, 9 pending).
+- `npm.cmd run content:validate`: **976 entities, 0 errors** (68 containers + 908 articles/references; Java Fundamentals has 10 topics: 1 published, 9 pending; Control Flow and Basic Java Programming Questions each have 27 published lessons).
 - `npm.cmd run build:client`: production build passed (1,813 modules) after the course reader, hybrid study UI, theme overhaul and Content Manager redesign.
 - Earlier export smoke on an imported article: DOCX/PPTX/PDF file signatures passed (not a desktop-viewer check).
 

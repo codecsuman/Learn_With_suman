@@ -1,6 +1,6 @@
 # Content authoring rules
 
-**Current source:** the later uploaded learning material supersedes the earlier instruction to wait for all topics. Its source-backed entries are imported under the existing six-part course, and the separately supplied Java Fundamentals roadmap + Introduction to Java lesson are published/pending under Module 1. Missing modules (Core Java modules 2–7) and unanswered exercises remain missing/pending; do not fabricate answers. See [import audit](java-material-import.md).
+**Current source:** the later uploaded learning material supersedes the earlier instruction to wait for all topics. Its source-backed entries are imported under the existing six-part course. The separately supplied Java Fundamentals roadmap + Introduction to Java lesson are published/pending under Module 1, and the separately supplied Control Flow and Basic Java Programming Questions modules are published under Core Java Modules 2 and 3 (27 lessons each). Missing modules (Core Java modules 4–7) and unanswered exercises remain missing/pending; do not fabricate answers. See [import audit](java-material-import.md).
 
 - Follow the supplied source headings and sibling order. Never treat page numbers, difficulty headings or recommended practice counts as questions.
 - Source-backed topics from the later attachment are now imported; do not invent the missing chapters. The six-part module outline is supplied in `docs/sources/java-skeleton-request.txt`; its approved names are also captured in `docs/sources/java-module-outline.json`.

@@ -28,9 +28,23 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   assert.equal(moduleOne.filter(e=>e.contentStatus==='published').length,1);
   assert.equal(moduleOne.filter(e=>e.contentStatus==='pending').length,9);
   assert.equal(moduleOne.find(e=>e.id==='file:java-core-java-java-fundamentals-introduction-to-java').title,'Introduction to Java');
+  // Modules 2 and 3 were supplied separately after Module 1: 27 published lessons each.
+  const moduleTwo = all.filter(e=>e.parentRef==='file:java-core-java-control-flow').sort(sortContent);
+  const moduleThree = all.filter(e=>e.parentRef==='file:java-core-java-basic-java-programming-questions').sort(sortContent);
+  assert.equal(moduleTwo.length,27);
+  assert.equal(moduleTwo.filter(e=>e.contentStatus==='published').length,27);
+  assert.deepEqual(moduleTwo.map(e=>e.order),moduleTwo.map((_,index)=>index+1));
+  assert.equal(moduleTwo[0].id,'file:java-core-java-control-flow-introduction-to-control-flow');
+  assert.equal(moduleTwo[0].title,'1. Introduction to Control Flow');
+  assert.equal(moduleThree.length,27);
+  assert.equal(moduleThree.filter(e=>e.contentStatus==='published').length,27);
+  assert.deepEqual(moduleThree.map(e=>e.order),moduleThree.map((_,index)=>index+1));
+  assert.equal(moduleThree[0].id,'file:java-core-java-basic-java-programming-questions-even-or-odd-number');
+  assert.equal(moduleThree[0].title,'1. Even or Odd Number');
   assert.equal(metrics.totalModules,61);
-  assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+10);
-  assert.equal(metrics.publishedTopics,imported.counts.published+1);
+  const suppliedLessons = 10 + 27 + 27;
+  assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+suppliedLessons);
+  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   for(const entity of all) assert.ok(!path.isAbsolute(entity.sourcePath) && !entity.sourcePath.includes('..'));
 });

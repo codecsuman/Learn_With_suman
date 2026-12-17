@@ -52,8 +52,17 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.equal(moduleOne.length,10);assert.equal(moduleOne.filter(e=>e.contentStatus==='published').length,1);assert.equal(moduleOne.filter(e=>e.contentStatus==='pending').length,9);
  const intro=moduleOne.find(e=>e.id==='file:java-core-java-java-fundamentals-introduction-to-java');
  assert.ok(intro);assert.match(intro.answerHtml,/<table>/);assert.match(intro.answerHtml,/<pre><code class="language-java">/);assert.match(intro.plainText,/WORA/);
- const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10);assert.equal(metrics.publishedTopics,570+1);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
- assert.equal(entities.filter(e=>e.kind==='article').length,844+10);
+ // Modules 2 and 3 add 27 published lessons each on top of the bulk import.
+ const moduleTwo=entities.filter(e=>e.parentRef==='file:java-core-java-control-flow');
+ assert.equal(moduleTwo.length,27);assert.equal(moduleTwo.filter(e=>e.contentStatus==='published').length,27);
+ const controlFlow=moduleTwo.find(e=>e.id==='file:java-core-java-control-flow-if-statement');
+ assert.ok(controlFlow);assert.match(controlFlow.answerHtml,/<table>/);assert.match(controlFlow.answerHtml,/<pre><code class="language-java">/);assert.match(controlFlow.answerHtml,/language-mermaid/);
+ const moduleThree=entities.filter(e=>e.parentRef==='file:java-core-java-basic-java-programming-questions');
+ assert.equal(moduleThree.length,27);assert.equal(moduleThree.filter(e=>e.contentStatus==='published').length,27);
+ const programming=moduleThree.find(e=>e.id==='file:java-core-java-basic-java-programming-questions-prime-number');
+ assert.ok(programming);assert.match(programming.answerHtml,/<pre><code class="language-java">/);assert.match(programming.plainText,/Square root/);
+ const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27);assert.equal(metrics.publishedTopics,570+1+27+27);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
+ assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27);
  const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
  assert.equal(manifest.missingModules.length,7);
  const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.contentStatus==='pending');
