@@ -112,6 +112,27 @@ docker compose down -v         # DANGER: deletes the MongoDB volume
 
 ---
 
+## 2.7 Prebuilt images from GitHub (GHCR)
+
+Pushing to `main` runs `.github/workflows/publish.yml`, which builds both images and publishes:
+
+| Image | Pull |
+| --- | --- |
+| API | `ghcr.io/codecsuman/learn-with-suman-server:latest` |
+| Client (nginx) | `ghcr.io/codecsuman/learn-with-suman-client:latest` |
+
+Tags also include the commit SHA. The images are private by default; log in first:
+
+```bash
+echo $GITHUB_TOKEN | docker login ghcr.io -u <github-user> --password-stdin
+docker pull ghcr.io/codecsuman/learn-with-suman-server:latest
+docker pull ghcr.io/codecsuman/learn-with-suman-client:latest
+```
+
+Run them on any Docker host with the environment variables from section 4 (the client
+expects the API at `/api` behind its nginx proxy). GitHub publishes the images; it does not
+run the containers.
+
 ## 3. Native install + PM2
 
 Prerequisites: Node.js 22 (`.nvmrc`), MongoDB running locally, and a static host for the client.
