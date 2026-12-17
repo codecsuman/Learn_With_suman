@@ -2,13 +2,13 @@
 
 Generated from the actual registry using `npm.cmd run content:java-report -- --write-doc`. No learning answers are generated.
 
-**Sources:** `docs/sources/java-skeleton-request.txt` supplies the six parts and 61 module names. Supplied learning material is archived in `docs/sources/java-learning-material.txt`; its checksum, source-line mapping, statuses and generated paths are in `docs/sources/java-material-import.json`. The bulk import begins midway through Exception Handling. Java Fundamentals was supplied separately later with a 10-topic roadmap and a full Introduction to Java lesson (1 published, 9 pending). Core Java Module 2 Control Flow and Module 3 Basic Java Programming Questions were supplied next with 27 published lessons each, followed by Module 4 Pattern Programming with 22 published lessons; Core Java modules 5-7 still have no supplied material.
+**Sources:** `docs/sources/java-skeleton-request.txt` supplies the six parts and 61 module names. Supplied learning material is archived in `docs/sources/java-learning-material.txt`; its checksum, source-line mapping, statuses and generated paths are in `docs/sources/java-material-import.json`. The bulk import begins midway through Exception Handling. Java Fundamentals was supplied separately later with a 10-topic roadmap and a full Introduction to Java lesson (1 published, 9 pending). Core Java Module 2 Control Flow and Module 3 Basic Java Programming Questions were supplied next with 27 published lessons each, followed by Module 4 Pattern Programming with 22 published lessons and Module 5 Methods with 14 published lessons; Core Java modules 6-7 still have no supplied material.
 
 Course: Java + DSA + Placement Preparation (`file:java`).
 
 Frontend: `/courses/file%3Ajava`. Owner tracker: `/admin/content`.
 
-Parts: 6. Modules: 61. Topics: 818. Markdown articles: 930. Pending articles: 171. Published articles: 647.
+Parts: 6. Modules: 61. Topics: 832. Markdown articles: 944. Pending articles: 171. Published articles: 661.
 
 Source references: 112. Preparation excludes reference excerpts and recommended practice targets. Pending entries have no separate supplied answer.
 The source includes static text copied from interactive widgets; hidden answers, diagrams and widget behavior cannot be recovered from that text.
@@ -108,6 +108,20 @@ The source includes static text copied from interactive widgets; hidden answers,
 | article | published / lesson | 21. Practice Questions for Placements | `file:java-core-java-pattern-programming-practice-questions-for-placements` | `server/content/courses/java/01-core-java/04-pattern-programming/021-practice-questions-for-placements.md` |
 | article | published / lesson | 22. Module Completion Checklist | `file:java-core-java-pattern-programming-module-completion-checklist` | `server/content/courses/java/01-core-java/04-pattern-programming/022-module-completion-checklist.md` |
 | module | published / container | Methods | `file:java-core-java-methods` | `server/content/courses/java/01-core-java/05-methods/module.json` |
+| article | published / lesson | 5.1 Method Declaration and Calling | `file:java-core-java-methods-1-method-declaration-and-calling` | `server/content/courses/java/01-core-java/05-methods/001-1-method-declaration-and-calling.md` |
+| article | published / lesson | 5.2 Parameters and Return Types | `file:java-core-java-methods-2-parameters-and-return-types` | `server/content/courses/java/01-core-java/05-methods/002-2-parameters-and-return-types.md` |
+| article | published / lesson | 5.3 Static and Non-Static Methods | `file:java-core-java-methods-3-static-and-non-static-methods` | `server/content/courses/java/01-core-java/05-methods/003-3-static-and-non-static-methods.md` |
+| article | published / lesson | 5.4 Method Overloading | `file:java-core-java-methods-4-method-overloading` | `server/content/courses/java/01-core-java/05-methods/004-4-method-overloading.md` |
+| article | published / lesson | 5.5 Pass by Value in Java | `file:java-core-java-methods-5-pass-by-value-in-java` | `server/content/courses/java/01-core-java/05-methods/005-5-pass-by-value-in-java.md` |
+| article | published / lesson | 5.6 Variable Arguments (Varargs) | `file:java-core-java-methods-6-variable-arguments-varargs` | `server/content/courses/java/01-core-java/05-methods/006-6-variable-arguments-varargs.md` |
+| article | published / lesson | 5.7 Recursion Fundamentals | `file:java-core-java-methods-7-recursion-fundamentals` | `server/content/courses/java/01-core-java/05-methods/007-7-recursion-fundamentals.md` |
+| article | published / lesson | 5.8 Practice Programming Questions | `file:java-core-java-methods-8-practice-programming-questions` | `server/content/courses/java/01-core-java/05-methods/008-8-practice-programming-questions.md` |
+| article | published / lesson | 5.9 Important LeetCode Problems | `file:java-core-java-methods-9-important-leetcode-problems` | `server/content/courses/java/01-core-java/05-methods/009-9-important-leetcode-problems.md` |
+| article | published / lesson | 5.10 Frequently Asked Interview Questions | `file:java-core-java-methods-10-frequently-asked-interview-questions` | `server/content/courses/java/01-core-java/05-methods/010-10-frequently-asked-interview-questions.md` |
+| article | published / lesson | 5.11 Placement Output-Based Questions | `file:java-core-java-methods-11-placement-output-based-questions` | `server/content/courses/java/01-core-java/05-methods/011-11-placement-output-based-questions.md` |
+| article | published / lesson | 5.12 Multiple Choice Questions (MCQs) | `file:java-core-java-methods-12-multiple-choice-questions-mcqs` | `server/content/courses/java/01-core-java/05-methods/012-12-multiple-choice-questions-mcqs.md` |
+| article | published / lesson | 5.13 Common Mistakes to Avoid | `file:java-core-java-methods-13-common-mistakes-to-avoid` | `server/content/courses/java/01-core-java/05-methods/013-13-common-mistakes-to-avoid.md` |
+| article | published / lesson | 5.14 Module Completion Checklist | `file:java-core-java-methods-14-module-completion-checklist` | `server/content/courses/java/01-core-java/05-methods/014-14-module-completion-checklist.md` |
 | module | published / container | Object-Oriented Programming | `file:java-core-java-object-oriented-programming` | `server/content/courses/java/01-core-java/06-object-oriented-programming/module.json` |
 | module | published / container | Strings | `file:java-core-java-strings` | `server/content/courses/java/01-core-java/07-strings/module.json` |
 | module | published / container | Exception Handling | `file:java-core-java-exception-handling` | `server/content/courses/java/01-core-java/08-exception-handling/module.json` |

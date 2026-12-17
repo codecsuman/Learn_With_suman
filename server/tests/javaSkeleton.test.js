@@ -28,10 +28,11 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   assert.equal(moduleOne.filter(e=>e.contentStatus==='published').length,1);
   assert.equal(moduleOne.filter(e=>e.contentStatus==='pending').length,9);
   assert.equal(moduleOne.find(e=>e.id==='file:java-core-java-java-fundamentals-introduction-to-java').title,'Introduction to Java');
-  // Modules 2–4 were supplied separately after Module 1: 27, 27 and 22 published lessons.
+  // Modules 2–5 were supplied separately after Module 1: 27, 27, 22 and 14 published lessons.
   const moduleTwo = all.filter(e=>e.parentRef==='file:java-core-java-control-flow').sort(sortContent);
   const moduleThree = all.filter(e=>e.parentRef==='file:java-core-java-basic-java-programming-questions').sort(sortContent);
   const moduleFour = all.filter(e=>e.parentRef==='file:java-core-java-pattern-programming').sort(sortContent);
+  const moduleFive = all.filter(e=>e.parentRef==='file:java-core-java-methods').sort(sortContent);
   assert.equal(moduleTwo.length,27);
   assert.equal(moduleTwo.filter(e=>e.contentStatus==='published').length,27);
   assert.deepEqual(moduleTwo.map(e=>e.order),moduleTwo.map((_,index)=>index+1));
@@ -49,10 +50,17 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   assert.equal(moduleFour[0].title,'1. Understanding Pattern Programming');
   assert.equal(moduleFour[21].id,'file:java-core-java-pattern-programming-module-completion-checklist');
   assert.equal(moduleFour[21].title,'22. Module Completion Checklist');
+  assert.equal(moduleFive.length,14);
+  assert.equal(moduleFive.filter(e=>e.contentStatus==='published').length,14);
+  assert.deepEqual(moduleFive.map(e=>e.order),moduleFive.map((_,index)=>index+1));
+  assert.equal(moduleFive[0].id,'file:java-core-java-methods-1-method-declaration-and-calling');
+  assert.equal(moduleFive[0].title,'5.1 Method Declaration and Calling');
+  assert.equal(moduleFive[13].id,'file:java-core-java-methods-14-module-completion-checklist');
+  assert.equal(moduleFive[13].title,'5.14 Module Completion Checklist');
   assert.equal(metrics.totalModules,61);
-  const suppliedLessons = 10 + 27 + 27 + 22;
+  const suppliedLessons = 10 + 27 + 27 + 22 + 14;
   assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+suppliedLessons);
-  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22);
+  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   for(const entity of all) assert.ok(!path.isAbsolute(entity.sourcePath) && !entity.sourcePath.includes('..'));
 });

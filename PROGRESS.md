@@ -2167,3 +2167,54 @@ supplied module content; do not fabricate it.
 Core Java modules 5–7 (Methods, Object-Oriented Programming, Strings) and the nine remaining Java
 Fundamentals topics still have no supplied source and remain pending/empty. Await the next supplied module
 content; do not fabricate it.
+
+
+## Core Java Module 5 content — 2026-12-17
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- Core Java Module 5 **Methods** (`05-methods/`): 14 published lessons under permanent IDs
+  `file:java-core-java-methods-<slug>`, covering method declaration and calling, parameters and return
+  types, static and non-static methods, method overloading, pass by value, varargs, recursion
+  fundamentals, 65 practice programming questions, 13 LeetCode problems, 20 interview questions, 5
+  output-based questions, 10 MCQs, common mistakes and the completion checklist.
+- Archived the separately supplied source as `docs/sources/core-java-module-5-methods.md`. The original
+  bulk-import manifest and hashes remain untouched; the new files are intentionally outside that
+  manifest.
+- Updated `outlineStatus` to `"source-imported"` in Module 5 `module.json`. No existing IDs, ordering,
+  statuses or API contracts changed. All new lessons use schema v1, `role: lesson`,
+  `contentStatus: published`, `published: true`, `tags: ["Java", "Methods"]`, topic group `Methods`,
+  and difficulty `beginner` (orders 1–4) / `intermediate` (orders 5–14).
+- Current registry: **1012 entities, 0 errors** (68 containers + 944 articles/references), **832
+  learning topics**, **661 published**, **171 pending**, **112 source references**; preparation
+  **661/832 = 79.45%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for Modules 1–5 (14 published lessons in Module 5, plus table/code/mermaid rendering assertions).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md`.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring.md`,
+  `docs/content-authoring-rules.md`, `docs/content-testing.md` and `docs/content-architecture.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites** against `lms_test`.
+- `npm.cmd --prefix server run content:validate`: **1012 entities, 0 errors**.
+- `npm.cmd --prefix server run content:java-report -- --write-doc`: regenerated
+  `docs/java-course-structure.md` with 832 topics / 661 published / 171 pending / 944 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched.
+
+### Remaining work
+
+Core Java modules 6–7 (Object-Oriented Programming, Strings) and the nine remaining Java Fundamentals
+topics still have no supplied source and remain pending/empty. Await the next supplied module content; do
+not fabricate it.

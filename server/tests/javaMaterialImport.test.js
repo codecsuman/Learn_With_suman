@@ -66,8 +66,13 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.equal(moduleFour.length,22);assert.equal(moduleFour.filter(e=>e.contentStatus==='published').length,22);
  const pyramid=moduleFour.find(e=>e.id==='file:java-core-java-pattern-programming-pyramid-pattern');
  assert.ok(pyramid);assert.match(pyramid.answerHtml,/<table>/);assert.match(pyramid.answerHtml,/<pre><code class="language-java">/);assert.match(pyramid.plainText,/2 \* i - 1/);
- const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27+22);assert.equal(metrics.publishedTopics,570+1+27+27+22);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
- assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27+22);
+ // Module 5 adds 14 published lessons.
+ const moduleFive=entities.filter(e=>e.parentRef==='file:java-core-java-methods');
+ assert.equal(moduleFive.length,14);assert.equal(moduleFive.filter(e=>e.contentStatus==='published').length,14);
+ const declaration=moduleFive.find(e=>e.id==='file:java-core-java-methods-1-method-declaration-and-calling');
+ assert.ok(declaration);assert.match(declaration.answerHtml,/<table>/);assert.match(declaration.answerHtml,/<pre><code class="language-java">/);assert.match(declaration.answerHtml,/language-mermaid/);
+ const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27+22+14);assert.equal(metrics.publishedTopics,570+1+27+27+22+14);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
+ assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27+22+14);
  const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
  assert.equal(manifest.missingModules.length,7);
  const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.contentStatus==='pending');
