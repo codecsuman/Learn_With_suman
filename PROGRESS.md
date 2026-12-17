@@ -3,9 +3,9 @@
 Durable phase log. A new session should read this file first, then compare it with the actual code.
 No passwords, tokens or personal learning content belong in this file.
 
-Last updated: 2026-12-17 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
-Java material import and Modules 1–12 content. Latest full suite 169/169 passed; client build passed;
-browser UI checks B19–B49 and newer walkthroughs still unverified.
+Last updated: 2026-12-18 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
+Java material import, Modules 1–12 content and DSA Part 2 Modules 1–4 content. Latest full suite
+169/169 passed; client build passed; browser UI checks B19–B49 and newer walkthroughs still unverified.
 
 ---
 
@@ -2333,3 +2333,63 @@ and remain pending/empty. Await the next supplied module content; do not fabrica
 The nine remaining Java Fundamentals topics still have no supplied source and remain pending/empty; no
 Core Java module is empty. Await supplied Java Fundamentals content for those nine topics and publish them
 preserving existing permanent IDs and ordering; do not fabricate content.
+
+
+## DSA Part 2 Modules 1–4 content — 2026-12-18
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- DSA Part 2 Module 1 **Algorithm Fundamentals** (`01-algorithm-fundamentals/`): 9 published supplement
+  lessons under permanent IDs `file:java-data-structures-and-algorithms-algorithm-fundamentals-<slug>`
+  (orders 904–912), covering 1.1–1.9 including calculation rules, amortized complexity, common Java data
+  structure complexities and Module 1 interview questions.
+- DSA Part 2 Module 2 **Arrays** (`02-arrays/`): 27 published supplements (orders 28–54), covering 2.1
+  Introduction to Arrays and all 26 supplied problems (12 Easy, 10 Medium, 4 Hard) with difficulty and
+  topic group metadata matching the module.
+- DSA Part 2 Module 3 **Strings** (`03-strings/`): 18 published supplements (orders 19–36), covering 3.1
+  Introduction to Strings plus problems and algorithms 1–17 including KMP, Rabin-Karp, Z algorithm and
+  the string-searching comparison table.
+- DSA Part 2 Module 4 **Sorting Algorithms** (`04-sorting-algorithms/`): 17 published supplements
+  (orders 14–30), covering 4.1–4.13, the complete sorting complexity comparison, Module 4 interview
+  questions, the Placement Preparation problem-priority appendix, and the Final Module Completion
+  Checklist with Overall Coverage.
+- Every original bulk-import file, ID and hash in Modules 1–4 was preserved; all 71 supplements use
+  schema v1, `role: lesson`, `contentStatus: published`, `published: true`, `tags: ["Java", "DSA"]`, and
+  module-appropriate topic groups and difficulty metadata.
+- Archived the supplied sources as `docs/sources/dsa-part-2-module-1-algorithm-fundamentals.md` through
+  `docs/sources/dsa-part-2-module-4-sorting-algorithms.md` plus
+  `docs/sources/dsa-part-2-placement-and-checklists.md`. These files are intentionally outside the
+  original 844-file bulk-import manifest.
+- Current registry: **1214 entities, 0 errors** (68 containers + 1146 articles/references), **1034
+  learning topics**, **863 published**, **171 pending**, **112 source references**; preparation
+  **863/1034 = 83.46%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for the DSA Part 2 Modules 1–4 supplements (9/27/18/17 appended lessons, orders, permanent IDs, table
+  and code rendering assertions, and 1034/863/171/1146 totals).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md` with all 1146 article rows.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring-rules.md`,
+  `docs/content-testing.md` and `docs/content-architecture.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites** against `lms_test` (~157 s).
+- `npm.cmd --prefix server run content:validate`: **1214 entities, 0 errors**.
+- `npm.cmd --prefix server run content:java-report -- --write-doc`: regenerated
+  `docs/java-course-structure.md` with 1034 topics / 863 published / 171 pending / 1146 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched.
+
+### Remaining work
+
+The nine remaining Java Fundamentals topics still have no supplied source and remain pending/empty. DSA
+Part 2 Modules 5–7 were supplied next and are handled in the following section.

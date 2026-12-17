@@ -107,11 +107,39 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   assert.equal(moduleTwelve[21].title,'12.1 Wrapper Classes');
   assert.equal(moduleTwelve[41].id,'file:java-core-java-advanced-java-fundamentals-part-1-core-java-syllabus-completion');
   assert.equal(moduleTwelve[41].title,'Part 1 — Core Java Syllabus Completion');
+  // DSA Part 2 Modules 1-4 were supplied next: 9, 27, 18 and 17 published supplements
+  // appended after the preserved bulk-import files in Modules 1-4.
+  const dsaModuleOne = all.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-algorithm-fundamentals').sort(sortContent);
+  const dsaModuleTwo = all.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-arrays').sort(sortContent);
+  const dsaModuleThree = all.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-strings').sort(sortContent);
+  const dsaModuleFour = all.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-sorting-algorithms').sort(sortContent);
+  for(const [module,base,newCount,total] of [
+    [dsaModuleOne,903,9,25],
+    [dsaModuleTwo,27,27,54],
+    [dsaModuleThree,18,18,36],
+    [dsaModuleFour,13,17,30],
+  ]) {
+    const additions=module.filter(e=>e.order>base);
+    assert.equal(module.length,total);
+    assert.equal(additions.length,newCount);
+    assert.ok(additions.every(e=>e.contentStatus==='published' && e.role==='lesson'));
+    assert.deepEqual(additions.map(e=>e.order),additions.map((_,index)=>base+index+1));
+  }
+  assert.equal(dsaModuleOne[16].id,'file:java-data-structures-and-algorithms-algorithm-fundamentals-1-1-time-complexity');
+  assert.equal(dsaModuleOne[16].title,'1.1 Time Complexity');
+  assert.equal(dsaModuleTwo[27].id,'file:java-data-structures-and-algorithms-arrays-2-1-introduction-to-arrays');
+  assert.equal(dsaModuleTwo[27].title,'2.1 Introduction to Arrays');
+  assert.equal(dsaModuleTwo[53].id,'file:java-data-structures-and-algorithms-arrays-26-reverse-pairs-lc-493');
+  assert.equal(dsaModuleThree[18].id,'file:java-data-structures-and-algorithms-strings-3-1-introduction-to-strings');
+  assert.equal(dsaModuleThree[35].id,'file:java-data-structures-and-algorithms-strings-17-z-algorithm');
+  assert.equal(dsaModuleFour[13].id,'file:java-data-structures-and-algorithms-sorting-algorithms-4-1-introduction-to-sorting');
+  assert.equal(dsaModuleFour[29].id,'file:java-data-structures-and-algorithms-sorting-algorithms-final-module-completion-checklist');
   assert.equal(metrics.totalModules,61);
   const addedModules7to12 = 11 + 14 + 27 + 15 + 17 + 21;
-  const suppliedLessons = 10 + 27 + 27 + 22 + 14 + 26 + addedModules7to12;
+  const addedDsaPart2Modules1to4 = 9 + 27 + 18 + 17;
+  const suppliedLessons = 10 + 27 + 27 + 22 + 14 + 26 + addedModules7to12 + addedDsaPart2Modules1to4;
   assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+suppliedLessons);
-  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14+26+addedModules7to12);
+  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules1to4);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   for(const entity of all) assert.ok(!path.isAbsolute(entity.sourcePath) && !entity.sourcePath.includes('..'));
 });
