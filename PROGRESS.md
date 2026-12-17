@@ -2641,3 +2641,32 @@ preparation **100%**.
 Full folder restructure and `CoursesPage` split, home dashboard, command palette and shortcuts,
 roadmap and progress pages, practice tracker, code highlighting and callouts, reading settings,
 and ESLint/Prettier.
+
+---
+
+## Page-wise pastel colour identities + API status view — 2026-12-18
+
+### What changed
+
+- Added `client/src/config/pages.js`: one identity per route (name, colour, icon, admin/studio flags,
+  learner and admin nav groups) and `pageForPath()`.
+- Added `client/src/styles/pages.css`: 16 pastel colour sets in light and dark, `[data-page]` mappings for
+  all learner, studio and admin screens, plus `page-*` helper classes and the admin strip.
+- `AppShell` sets `data-page` from the route and gained the mobile bottom tab bar. `AdminShell` sets
+  `data-page` and shows an "Admin"/"Studio" strip. `PageHeader` is now a pastel band with an icon tile.
+  Sidebar and admin navigation items use per-page icon tiles and page-coloured active states.
+- Added `GET /api/admin/system` (owner-only, read-only) and `/admin/api` (`ApiStatusPage`) with API,
+  database, content-registry and auth cards plus an endpoint-group table.
+- Added `server/tests/adminSystem.test.js` (owner-only + real values + no secrets).
+
+### Contrast check
+
+All 17 `pg-ink` on `pg-soft` pairs pass WCAG AA in both themes; the lowest is 6.93:1 (API status, light).
+
+### Verification
+
+- `adminSystem` tests: 2/2 passed.
+- Full server suite: **181/181 passed**, 0 failed, 37 suites (~128 s) against `lms_test`.
+- `content:validate`: 1384 entities, 0 errors.
+- Client build: passed, 1,821 modules.
+- Not checked: real-browser visuals for each pastel page (light/dark, 360 px); no desktop browser was connected.

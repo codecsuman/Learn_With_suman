@@ -25,6 +25,11 @@ export default {
         ctx: 'rgb(var(--ctx) / <alpha-value>)',
         'ctx-soft': 'rgb(var(--ctx-soft) / <alpha-value>)',
         'ctx-line': 'rgb(var(--ctx-line) / <alpha-value>)',
+        // Page identity (set once per route by the layout).
+        pg: 'rgb(var(--pg) / <alpha-value>)',
+        'pg-soft': 'rgb(var(--pg-soft) / <alpha-value>)',
+        'pg-line': 'rgb(var(--pg-line) / <alpha-value>)',
+        'pg-ink': 'rgb(var(--pg-ink) / <alpha-value>)',
         // Status, difficulty and callout tones stay separate from module colours.
         'status-published': 'rgb(var(--status-published) / <alpha-value>)',
         'status-pending': 'rgb(var(--status-pending) / <alpha-value>)',

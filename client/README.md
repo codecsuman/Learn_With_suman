@@ -62,9 +62,10 @@ client/
    │  ├─ content.js            # hybrid / file content endpoints
    │  ├─ auth.js               # owner login / session
    │  └─ admin.js              # owner-only admin operations
-   ├─ config/                 # topics, module palette/icons, statuses, difficulty
+   ├─ config/                 # topics, module palette/icons, pages, statuses, difficulty
    │  ├─ topics.js            # 7 topic families (key, label, icon, order)
    │  ├─ modulePalette.js     # 12 module colours + keyword icon map
+   │  ├─ pages.js             # route -> page identity (colour, icon, nav groups)
    │  ├─ statuses.js          # published / pending / draft / reference
    │  └─ difficulty.js        # easy / medium / hard pills
    ├─ components/
@@ -126,7 +127,8 @@ client/
    │     ├─ QuestionsAdminPage.jsx
    │     ├─ QuestionEditorPage.jsx   # lazy-loaded (TipTap ≈500 kB)
    │     ├─ AdminImportPage.jsx
-   │     └─ AdminBackupPage.jsx
+   │     ├─ AdminBackupPage.jsx
+   │     └─ ApiStatusPage.jsx    # /admin/api, owner-only system status
    ├─ routes/
    │  └─ AppRoutes.jsx          # every route in one place
    ├─ styles/
@@ -136,7 +138,8 @@ client/
    │  ├─ components.css        # shared surfaces, reader chrome, TipTap editor
    │  ├─ prose.css             # rendered lesson typography
    │  ├─ code.css              # code shell, copy button, syntax tokens
-   │  └─ topics.css            # [data-topic] / [data-module] context mapping
+   │  ├─ topics.css            # [data-topic] / [data-module] context mapping
+   │  └─ pages.css             # page-wise pastel palette + [data-page] mapping
    └─ utilities/
       ├─ apiMessages.js        # user-facing error copy
       ├─ enhanceAnswer.js      # post-process rendered answers (code shells, tables)
@@ -299,7 +302,8 @@ src/styles/index.css        (imports only)
    ├─ components.css        → shared surfaces, reader chrome, TipTap editor
    ├─ prose.css             → .prose-answer lesson typography
    ├─ code.css              → code shell, copy button, syntax tokens
-   └─ topics.css            → [data-topic] / [data-module] context mapping
+   ├─ topics.css            → [data-topic] / [data-module] context mapping
+   └─ pages.css             → page-wise pastel palette + [data-page] mapping
 ```
 
 Vite inlines the imports before PostCSS runs, so the single `@tailwind`
@@ -425,6 +429,18 @@ article → module → part → teal default.
 A `[data-topic]` or `[data-module]` wrapper re-points three context tokens: `--ctx`, `--ctx-soft` and
 `--ctx-line`. Components only use those (through `ctx`, `ctx-soft`, `ctx-line`, `.ctx-text`, `.ctx-bg`,
 `.ctx-border` or `.ctx-strip`) and never a literal colour.
+
+#### Page palette
+
+Each route has one pastel identity, applied by the layout as a `data-page` attribute (route map in
+`src/config/pages.js`, values in `src/styles/pages.css`). Learner pages: Home teal, Courses violet,
+Search blue, Prompts fuchsia, Favorites amber, Revision orange, Progress emerald, Practice rose, Sign in
+indigo. Studio: Content Manager cyan, Question editor pink, Import gold. Admin: Dashboard indigo, Skills
+lime, Modules/Questions sky, Backup stone, API status mint, Not found stone.
+
+Four tokens per page: `--pg` (solid), `--pg-soft` (pastel background), `--pg-line` (border) and `--pg-ink`
+(text on pastel). Brand teal still owns primary buttons, links and focus rings; module colours still win
+inside lessons; semantic status/difficulty colours are never replaced.
 
 #### Status, difficulty, callout and syntax tokens
 
@@ -568,6 +584,7 @@ From `docs/agents.md`:
 | Change light/dark palette | `src/styles/tokens.css` only |
 | Add a module colour mapping | `src/styles/topics.css` + `src/config/modulePalette.js` |
 | Add a topic family | `src/config/topics.js` + `src/styles/topics.css` |
+| Add/change a page colour | `src/config/pages.js` + `src/styles/pages.css` |
 | Change radius/shadow/width scale | `tailwind.config.js` |
 | Restyle rendered lessons | `.prose-answer` block in `src/styles/index.css` |
 | Add a page | `src/pages/…` + a route in `src/routes/AppRoutes.jsx` |

@@ -1,5 +1,6 @@
 import CoursesPage from '../pages/CoursesPage.jsx';
 import ContentManagerPage from '../pages/admin/ContentManagerPage.jsx';
+import ApiStatusPage from '../pages/admin/ApiStatusPage.jsx';
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import AppShell from '../layouts/AppShell.jsx';
@@ -71,6 +72,7 @@ export default function AppRoutes() {
       >
         <Route index element={<AdminDashboardPage />} />
         <Route path="content" element={<ContentManagerPage />} />
+        <Route path="api" element={<ApiStatusPage />} />
         <Route path="skills" element={<SkillsAdminPage />} />
         <Route path="modules" element={<ModulesAdminPage />} />
         <Route path="questions" element={<QuestionsAdminPage />} />

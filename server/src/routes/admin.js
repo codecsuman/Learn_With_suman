@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
-import { getAdminStats } from '../controllers/adminController.js';
+import { getAdminStats, getSystemStatus } from '../controllers/adminController.js';
 
 export const adminRouter = Router();
 
@@ -9,3 +9,4 @@ export const adminRouter = Router();
 adminRouter.use(requireOwner);
 
 adminRouter.get('/stats', asyncHandler(getAdminStats));
+adminRouter.get('/system', asyncHandler(getSystemStatus));

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Menu, Search, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { BookOpen, Menu, MoreHorizontal, Search, X } from 'lucide-react';
+import { PAGES, pageForPath } from '../config/pages.js';
 import Sidebar from '../components/Sidebar.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export default function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
+  const page = pageForPath(location.pathname);
   const mainRef = useRef(null);
   const firstRender = useRef(true);
 
@@ -47,7 +49,7 @@ export default function AppShell() {
   }, [drawerOpen]);
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div className="min-h-screen bg-bg text-ink" data-page={page.key}>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -119,16 +121,50 @@ export default function AppShell() {
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8 lg:px-8"
+          className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 focus:outline-none sm:px-6 sm:pb-8 sm:pt-8 lg:px-8"
         >
           <Outlet />
         </main>
 
-        <footer className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-8 text-xs leading-relaxed text-muted sm:px-6 lg:px-8">
+        <footer className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-24 text-xs leading-relaxed text-muted sm:px-6 sm:pb-8 lg:px-8">
           <span>Learn With Suman · local-first learning workspace</span>
           <span>Courses in Markdown · answers and study state in MongoDB</span>
         </footer>
       </div>
+
+      {/* Mobile bottom tab bar: one-thumb access to the main sections. */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface/95 backdrop-blur sm:hidden"
+      >
+        {['home', 'courses', 'search', 'revision'].map((key) => {
+          const item = PAGES[key];
+          const Icon = item.icon;
+          const active = page.key === key;
+          return (
+            <NavLink
+              key={key}
+              to={key === 'home' ? '/' : `/${key}`}
+              end={key === 'home'}
+              data-page={key}
+              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
+                active ? 'page-text' : 'text-muted'
+              }`}
+            >
+              <Icon size={18} aria-hidden="true" />
+              {item.label}
+            </NavLink>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-muted"
+        >
+          <MoreHorizontal size={18} aria-hidden="true" />
+          More
+        </button>
+      </nav>
     </div>
   );
 }

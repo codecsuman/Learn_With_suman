@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10">
+    <div data-page="sign-in" className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2.5">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white">

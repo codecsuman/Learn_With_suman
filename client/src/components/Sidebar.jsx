@@ -16,23 +16,28 @@ import ApiStatus from './ApiStatus.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import ProgressBar from './ProgressBar.jsx';
 import { SidebarSkeleton } from './LoadingState.jsx';
+import { pageForPath } from '../config/pages.js';
 
 function NavItem({ to, icon: Icon, label, end = false, onNavigate }) {
+  const page = pageForPath(to);
   return (
     <NavLink
       to={to}
       end={end}
       onClick={onNavigate}
+      data-page={page.key}
       className={({ isActive }) =>
         [
-          'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition',
+          'group flex items-center gap-2.5 rounded-lg border-l-2 px-2.5 py-2 text-sm transition',
           isActive
-            ? 'bg-accent-soft font-semibold text-accent'
-            : 'text-ink/80 hover:bg-surface-2 hover:text-ink',
+            ? 'page-bg page-ink border-pg font-semibold'
+            : 'border-transparent text-ink/70 hover:bg-surface-2 hover:text-ink',
         ].join(' ')
       }
     >
-      <Icon size={16} aria-hidden="true" className="shrink-0" />
+      <span className="page-tile grid h-6 w-6 shrink-0 place-items-center rounded-md">
+        <Icon size={14} aria-hidden="true" />
+      </span>
       <span>{label}</span>
     </NavLink>
   );

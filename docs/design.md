@@ -13,7 +13,9 @@
 
 ## 2. Colour tokens
 
-Defined in `client/tailwind.config.js` and mirrored as CSS variables in `client/src/styles/index.css`.
+Defined in `client/tailwind.config.js` and mirrored as CSS variables in
+`client/src/styles/tokens.css` (base, module and topic colours) and `client/src/styles/pages.css` (page
+identities). `index.css` only imports the stylesheet files.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -31,6 +33,26 @@ Defined in `client/tailwind.config.js` and mirrored as CSS variables in `client/
 The page background also has subtle fixed radial gradients (emerald at top-left, warm amber at top-right).
 Contrast: body text ≥ 7:1 on both themes; muted text ≥ 4.6:1. Focus ring is a 2px accent outline with a
 2px offset, never removed.
+
+### 2.1 Page identities (pastel)
+
+Each route owns one pastel identity, set once by the layout as `data-page` from
+`client/src/config/pages.js` and defined in `client/src/styles/pages.css`:
+
+| Area | Pages and colours |
+| --- | --- |
+| Learner | Home teal · Courses violet · Search blue · Prompts fuchsia · Favorites amber · Revision orange · Progress emerald · Practice rose · Sign in indigo |
+| Studio | Content Manager cyan · Question editor pink · Import gold |
+| Admin | Dashboard indigo · Skills lime · Modules and Questions sky · Backup stone · API status mint · Not found stone |
+
+Every identity defines `--pg` (solid), `--pg-soft` (pastel background), `--pg-line` (border at 35 % light /
+45 % dark) and `--pg-ink` (text on the pastel). Components use only those tokens (`pg`, `pg-soft`, `pg-line`,
+`pg-ink`). Brand teal remains the colour of primary buttons, links and focus rings; module colours still
+win inside lessons; semantic status and difficulty colours are never replaced.
+
+All 17 ink-on-soft pairs were contrast-checked: the lowest ratio is 6.93:1 (API status, light), well above
+WCAG AA 4.5:1. Admin and studio screens also show a thin "Admin" or "Studio" strip so owner mode is always
+explicit.
 
 ## 3. Typography
 

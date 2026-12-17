@@ -186,6 +186,7 @@ after a refresh or a direct link.
 | `GET` | `/api/auth/me` | — | `{ data: { owner } }`; `401 UNAUTHORIZED`, or `SESSION_EXPIRED` for an expired token |
 | `POST` | `/api/auth/logout` | — | `204`, clears `lms_session` |
 | `GET` | `/api/admin/stats` | — | Owner only. Real counts + the 5 most recently updated questions |
+| `GET` | `/api/admin/system` | — | Owner only. Read-only API version/uptime, database state/name, content registry counts/errors and owner-session status. Never returns secrets |
 
 ### Login
 

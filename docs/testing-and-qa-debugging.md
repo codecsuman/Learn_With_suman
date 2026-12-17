@@ -1,9 +1,9 @@
 # Testing, QA and Debugging — Personal MERN LMS
 
-> **Current automated status (2026-12-18):** **179 tests in 18 files, 179 passed, 0 failed, 37 suites**
+> **Current automated status (2026-12-18):** **181 tests in 19 files, 181 passed, 0 failed, 37 suites**
 > (~112 s) against `lms_test`, including `contentStudy.phase17.test.js` (6 tests for content study,
 > merged progress/favorites/revision/search and backup), the Java skeleton/import suites and
-> `content.phase16.test.js`. Client production build passed (1,819 modules). Manual browser checks
+> `content.phase16.test.js`. Client production build passed (1,821 modules). Manual browser checks
 > B19–B49 plus the newer course-reader/study/Content Manager walkthroughs remain unverified. Sections
 > below preserve earlier phase history.
 

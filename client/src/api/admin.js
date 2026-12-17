@@ -3,6 +3,7 @@ import { api } from './client.js';
 const unwrap = (response) => response.data.data;
 
 export const getAdminStats = (signal) => api.get('/admin/stats', { signal }).then(unwrap);
+export const getSystemStatus = (signal) => api.get('/admin/system', { signal }).then(unwrap);
 
 export const createSkill = (payload) => api.post('/skills', payload).then(unwrap);
 export const updateSkill = (id, payload) => api.patch(`/skills/${id}`, payload).then(unwrap);

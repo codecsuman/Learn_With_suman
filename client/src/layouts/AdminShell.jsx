@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { pageForPath } from '../config/pages.js';
 
 /** Only screens that exist are listed — no dead admin links. */
 const NAV_GROUPS = [
@@ -42,6 +43,10 @@ const NAV_GROUPS = [
       { to: '/admin/backup', label: 'Backup', icon: Database },
     ],
   },
+  {
+    label: 'System',
+    items: [{ to: '/admin/api', label: 'API status', icon: ShieldCheck }],
+  },
 ];
 
 function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
@@ -66,25 +71,31 @@ function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
               {group.label}
             </p>
             <nav aria-label={`${group.label} navigation`} className="space-y-0.5">
-              {group.items.map(({ to, label, icon: Icon, end }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    [
-                      'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition',
-                      isActive
-                        ? 'bg-accent-soft font-semibold text-accent'
-                        : 'text-ink/80 hover:bg-surface-2 hover:text-ink',
-                    ].join(' ')
-                  }
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  <span>{label}</span>
-                </NavLink>
-              ))}
+              {group.items.map(({ to, label, icon: Icon, end }) => {
+                const page = pageForPath(to);
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={onNavigate}
+                    data-page={page.key}
+                    className={({ isActive }) =>
+                      [
+                        'flex items-center gap-2.5 rounded-lg border-l-2 px-2.5 py-2 text-sm transition',
+                        isActive
+                          ? 'page-bg page-ink border-pg font-semibold'
+                          : 'border-transparent text-ink/70 hover:bg-surface-2 hover:text-ink',
+                      ].join(' ')
+                    }
+                  >
+                    <span className="page-tile grid h-6 w-6 shrink-0 place-items-center rounded-md">
+                      <Icon size={14} aria-hidden="true" />
+                    </span>
+                    <span>{label}</span>
+                  </NavLink>
+                );
+              })}
             </nav>
           </div>
         ))}
@@ -131,6 +142,7 @@ export default function AdminShell() {
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const page = pageForPath(location.pathname);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -157,7 +169,7 @@ export default function AdminShell() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div className="min-h-screen bg-bg text-ink" data-page={page.key}>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line bg-surface/95 backdrop-blur lg:block">
         <AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} />
       </aside>
@@ -216,6 +228,10 @@ export default function AdminShell() {
       )}
 
       <div className="lg:pl-64">
+        <div className="admin-strip flex items-center justify-between px-4 py-1 text-[10px] font-bold uppercase tracking-[0.14em] sm:px-6 lg:px-8">
+          <span>{page.studio ? 'Studio' : 'Admin'}</span>
+          <span className="font-medium normal-case tracking-normal opacity-70">{page.label}</span>
+        </div>
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <Outlet />
         </main>

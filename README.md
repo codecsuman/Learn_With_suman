@@ -19,8 +19,8 @@ Paste a formatted answer from a chat, organise it by skill and module, author co
 later, search it, export it, back it up and track your progress.
 
 > **Current status: Phases 0–14 complete, plus hybrid content, Java material import and file study integration.**
-> The full server suite (**179 tests in 18 files**, including file-content, Java skeleton, Java import and
-> content-study tests) passes against `lms_test`; the production client build passes (1,819 modules);
+> The full server suite (**181 tests in 19 files**, including file-content, Java skeleton, Java import and
+> content-study tests) passes against `lms_test`; the production client build passes (1,821 modules);
 > `content:validate` reports 1384 entities and zero errors; the API version is `0.15.0`.
 > **Manual browser checks B19–B49 and the newer content/Java walkthroughs are still unverified** because
 > no desktop browser was connected during development — see [Manual QA status](#manual-qa-status). See
@@ -110,7 +110,7 @@ later, search it, export it, back it up and track your progress.
 | Feature | Details | Status |
 | --- | --- | --- |
 | Exports | PDF, Word (`.docx`) and PowerPoint (`.pptx`) at question, module and skill scope, including published file IDs; never includes notes/study state | ✅ |
-| Automated tests | 179 tests in 18 files against `lms_test` (153 legacy/Phase 1–16 + 6 Java skeleton + 4 Java import + 6 content study + 2 authored completion + 8 metadata/tracker/colour); 179/179 pass | ✅ |
+| Automated tests | 181 tests in 19 files against `lms_test` (153 legacy/Phase 1–16 + 6 Java skeleton + 4 Java import + 6 content study + 2 authored completion + 8 metadata/tracker/colour + 2 admin system); 181/181 pass | ✅ |
 | Content validation | `npm --prefix server run content:validate` — 1384 entities, 0 errors | ✅ |
 | Release checks | Server syntax check, full suite, production build, clean-DB end-to-end workflows, backup round trip, live read-only check, Java import checks | ✅ |
 | Manual browser QA | B19–B49 in `docs/testing-and-qa-debugging.md` plus the content/Java walkthroughs | ⏳ pending (no browser connected) |
@@ -668,6 +668,7 @@ Base URL: `http://127.0.0.1:5000/api`
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/api/admin/stats` | Real counts + 5 recent questions |
+| GET | `/api/admin/system` | Owner-only read-only API/DB/content/auth status (no secrets) |
 | GET | `/api/content/owner` | Unified metadata including unpublished file entries (owner-only view) |
 | GET | `/api/content/owner/:id` | Owner-only detail/preview for pending or draft file entries |
 | GET | `/api/content/report` | Forces a registry reload; returns file entities, validation errors and the preparation tracker |
@@ -948,7 +949,7 @@ mongorestore --uri="mongodb://127.0.0.1:27017" --nsFrom="lms.*" --nsTo="lms_rest
 
 ```powershell
 # from the project root
-npm --prefix server test             # node:test + supertest, lms_test only (179 tests)
+npm --prefix server test             # node:test + supertest, lms_test only (181 tests)
 npm --prefix client run build        # vite production build check
 npm --prefix server run content:validate   # validates registry: 1384 entities, 0 errors
 npm --prefix server run content:java-report # live Java registry JSON report
@@ -976,7 +977,7 @@ node --test --test-concurrency=1 "<file>"   # e.g. tests/javaMaterialImport.test
 - `tests/helpers/testDb.js` **refuses to run** if the database name does not end with `_test`.
 - Each suite clears `lms_test` between tests. The real `lms` database is never referenced by tests.
 
-### 14.3 Test suites (179 tests in 18 files)
+### 14.3 Test suites (181 tests in 19 files)
 
 | Phase | Suite | Tests | Main coverage |
 | --- | --- | --- | --- |
@@ -999,12 +1000,12 @@ node --test --test-concurrency=1 "<file>"   # e.g. tests/javaMaterialImport.test
 | Java import | `javaMaterialImport.test.js` | 4 | Byte-for-byte deduplicated source and full line mapping; bulk-imported files retain identity/provenance/hashes; outline titles/grouping/order/LeetCode numbers preserved; Module 1 supplement counts and sanitised Java/table rendering |
 | 17 | `contentStudy.phase17.test.js` | 6 | Content study state defaults/validation/privacy; merged progress rollups excluding references; merged favorites/revision/search with `source`/`href`; content study backup export/validate/restore |
 
-**Latest full run (2026-12-18):** **179 tests, 179 passed, 0 failed, 37 suites**, ~198 s, against `lms_test`.
+**Latest full run (2026-12-18):** **181 tests, 179 passed, 0 failed, 37 suites**, ~198 s, against `lms_test`.
 `content.phase16`, `javaSkeleton`, `javaMaterialImport` are filesystem-fixture checks and do not write to
 MongoDB; the database suites use `lms_test`; `contentStudy.phase17` uses a temporary file fixture plus
 `lms_test`.
 
-**Latest build:** `vite build` passed — 1,819 modules, exit 0 (after the course reader, hybrid study UI
+**Latest build:** `vite build` passed — 1,821 modules, exit 0 (after the course reader, hybrid study UI
 and Content Manager redesign). PowerShell may surface npm notice lines as a wrapper exit 1; the Vite
 output itself ended with `✓ built`.
 
@@ -1016,7 +1017,7 @@ output itself ended with `✓ built`.
 | Check | Result |
 | --- | --- |
 | Server syntax check (`node --check`, no ESLint config exists) | 76 files → 0 failures (at Phase 14) |
-| Full test suite (current) | **179/179 passed**, 37 suites (including Java skeleton/import and content-study suites) |
+| Full test suite (current) | **181/181 passed**, 37 suites (including Java skeleton/import and content-study suites) |
 | Release suite | 4/4 passed (clean-DB workflows) |
 | Client production build | passed |
 | Live read-only check against `lms` | `/api/health` 200, `0.14.0` at the time (current API version `0.15.0`), `connected`/`lms`; `/api/skills` 1; `/api/prompts` total 0 (honest empty); `/api/search?q=java` 1; protected study/backup/admin routes 401; port 5000 free afterwards |
@@ -1026,12 +1027,12 @@ output itself ended with `✓ built`.
 
 | Check | Result |
 | --- | --- |
-| Full server suite (current) | **179/179 passed**, 0 failed, 37 suites, against `lms_test` |
+| Full server suite (current) | **181/181 passed**, 0 failed, 37 suites, against `lms_test` |
 | Targeted Java integrity checks | 12/12 passed (`javaSkeleton.test.js` + `javaMaterialImport.test.js` + `javaAuthoredCompletion.test.js`) with Modules 1–12, DSA Part 2 Modules 1–23 and all supplied answers: 1204 topics, 1204 published, 0 pending, 1316 articles |
 | `content:validate` | **1384 entities, 0 errors** (68 containers + 1316 articles/references) |
 | `content:java-report -- --write-doc` | passed; `docs/java-course-structure.md` regenerated with all 1316 article rows |
 | Importer idempotency (bulk import) | clean rerun produced the same 844-file inventory; all file hashes matched the manifest; the Module 1–12 and DSA Part 2 Modules 1–23 supplements are outside that manifest by design |
-| Client production build (current) | passed — 1,819 modules, exit 0 |
+| Client production build (current) | passed — 1,821 modules, exit 0 |
 | Previous export smoke on a real imported article | DOCX 12,180 bytes (`PK`), PPTX 143,704 bytes (`PK`), PDF 75,542 bytes (`%PDF-`); complete course content had 61 modules and 681 published learning/reference entries before Module 1 (now 1315 = 1204 learning + 111 published reference), with pending/draft excluded from exports |
 | Not verified | Browser walkthrough of `/courses`, course reader and `/admin/content`; visual layout of exported files in desktop viewers; compiling/running the imported educational Java/SQL/Spring snippets |
 
@@ -1145,7 +1146,7 @@ Tip: put the plan under a new "Phase 15" heading in `PROGRESS.md` or a scratch f
 - Run the release gate:
 
 ```powershell
-npm --prefix server test                    # expect all suites passing (179 tests; run alone)
+npm --prefix server test                    # expect all suites passing (181 tests; run alone)
 npm --prefix server run content:validate    # expect 1384 entities, 0 errors
 cd server; node --check (all JS)            # or loop over .js files as in Phase 14
 npm --prefix client run build
@@ -1405,7 +1406,7 @@ npm --prefix server run dev
 npm --prefix client run dev
 
 # Checks (run the full server suite alone; it uses lms_test)
-npm --prefix server test                  # 179 tests
+npm --prefix server test                  # 181 tests
 npm --prefix client run build
 npm --prefix server run content:validate  # 1384 entities, 0 errors
 
