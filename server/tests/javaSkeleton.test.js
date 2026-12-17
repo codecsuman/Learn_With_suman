@@ -22,11 +22,12 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   }
   const metrics=buildContentTracker(all);
   const imported = JSON.parse(await readFile(new URL('../../docs/sources/java-material-import.json',import.meta.url),'utf8'));
-  // Module 1 was supplied separately after the bulk import: 10 topics, 1 published.
+  // Module 1 was supplied separately after the bulk import: 10 topics plus a module-wide
+  // practice article, all published.
   const moduleOne = all.filter(e=>e.parentRef==='file:java-core-java-java-fundamentals');
-  assert.equal(moduleOne.length,10);
-  assert.equal(moduleOne.filter(e=>e.contentStatus==='published').length,1);
-  assert.equal(moduleOne.filter(e=>e.contentStatus==='pending').length,9);
+  assert.equal(moduleOne.length,11);
+  assert.equal(moduleOne.filter(e=>e.contentStatus==='published').length,11);
+  assert.equal(moduleOne.filter(e=>e.contentStatus==='pending').length,0);
   assert.equal(moduleOne.find(e=>e.id==='file:java-core-java-java-fundamentals-introduction-to-java').title,'Introduction to Java');
   // Modules 2–6 were supplied separately after Module 1: 27, 27, 22, 14 and 26 published lessons.
   const moduleTwo = all.filter(e=>e.parentRef==='file:java-core-java-control-flow').sort(sortContent);
@@ -243,9 +244,9 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   assert.equal(metrics.totalModules,61);
   const addedModules7to12 = 11 + 14 + 27 + 15 + 17 + 21;
   const addedDsaPart2Modules = 9 + 27 + 18 + 17 + 17 + 13 + 13 + 126;
-  const suppliedLessons = 10 + 27 + 27 + 22 + 14 + 26 + addedModules7to12 + addedDsaPart2Modules;
+  const suppliedLessons = 11 + 27 + 27 + 22 + 14 + 26 + addedModules7to12 + addedDsaPart2Modules;
   assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+suppliedLessons);
-  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
+  assert.equal(metrics.publishedTopics,imported.counts.published+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   for(const entity of all) assert.ok(!path.isAbsolute(entity.sourcePath) && !entity.sourcePath.includes('..'));
 });

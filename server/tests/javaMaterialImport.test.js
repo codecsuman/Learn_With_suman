@@ -47,9 +47,9 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  const dp=entities.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-dynamic-programming');
  assert.ok(dp.some(e=>e.topicGroup==='String DP'));assert.ok(dp.some(e=>e.topicGroup==='2D and Grid DP'));
  const array=entities.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-arrays');assert.ok(array.some(e=>e.difficulty==='hard'));assert.ok(array.some(e=>e.difficulty==='easy'));
- // Module 1 adds 10 explicit topics (1 published, 9 pending) on top of the bulk import.
+ // Module 1 has 10 explicit topics plus a module-wide practice article, all published.
  const moduleOne=entities.filter(e=>e.parentRef==='file:java-core-java-java-fundamentals');
- assert.equal(moduleOne.length,10);assert.equal(moduleOne.filter(e=>e.contentStatus==='published').length,1);assert.equal(moduleOne.filter(e=>e.contentStatus==='pending').length,9);
+ assert.equal(moduleOne.length,11);assert.equal(moduleOne.filter(e=>e.contentStatus==='published').length,11);assert.equal(moduleOne.filter(e=>e.contentStatus==='pending').length,0);
  const intro=moduleOne.find(e=>e.id==='file:java-core-java-java-fundamentals-introduction-to-java');
  assert.ok(intro);assert.match(intro.answerHtml,/<table>/);assert.match(intro.answerHtml,/<pre><code class="language-java">/);assert.match(intro.plainText,/WORA/);
  // Modules 2 and 3 add 27 published lessons each on top of the bulk import.
@@ -181,8 +181,8 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.ok(dsaLessonFormat);assert.match(dsaLessonFormat.plainText,/Completion target/);
  const addedModules7to12=11+14+27+15+17+21;
  const addedDsaPart2Modules=9+27+18+17+17+13+13+126;
- const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
- assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
+ const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,162);assert.equal(metrics.referenceArticles,112);
+ assert.equal(entities.filter(e=>e.kind==='article').length,844+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
  const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
  assert.equal(manifest.missingModules.length,7);
  const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.contentStatus==='pending');

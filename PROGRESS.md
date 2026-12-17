@@ -2535,7 +2535,41 @@ is connected.
 
 ### Remaining work
 
-The nine Java Fundamentals topics still have no supplied source and remain pending/empty; do not
-fabricate them. The supplied DSA Part 2 Modules 8–23 batch is complete, and all DSA Part 2 modules 1–23
-have their preserved bulk-import files plus appended supplements. Browser-based visual QA of `/courses`,
-the course reader and `/admin/content` remains pending until a desktop browser is connected.
+The Java Fundamentals module is now complete (11/11 published). The supplied DSA Part 2 Modules 8–23
+batch is complete, and all DSA Part 2 modules 1–23 have their preserved bulk-import files plus appended
+supplements. Browser-based visual QA of `/courses`, the course reader and `/admin/content` remains
+pending until a desktop browser is connected.
+
+---
+
+## Java Fundamentals module completed — 2026-12-18
+
+The supplied Module 1 (Java Fundamentals) material was imported into the existing `file:java-core-java-java-fundamentals` module.
+
+### What changed
+
+- Published the nine pending roadmap topics with complete lesson bodies: JDK/JRE/JVM, compilation and execution, variables and constants, data types, type casting, operators, Scanner input, variable scope and command-line arguments.
+- Extended the published Introduction to Java lesson with the new sections it lacked: Java history, editions, output methods and format specifiers, comments, naming conventions and identifiers.
+- Added an eleventh topic, `file:java-core-java-java-fundamentals-module-1-practice-interview-questions-and-mini-project`, containing the 45 practical programming questions, 20 interview Q&A, 15 output-based questions, 10 MCQs, the Student Result Calculator mini project and the revision checklist.
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations (11 Java Fundamentals topics, all published; 1204/1042/162/1316 totals).
+- Regenerated `docs/java-course-structure.md` and refreshed current counts in `README.md`, `docs/content-architecture.md`, `docs/content-authoring.md`, `docs/content-authoring-rules.md`, `docs/content-testing.md`, `docs/java-content-tracker.md` and `docs/java-material-import.md`.
+
+### Current registry
+
+- **1384 entities, 0 errors** (68 containers + 1316 articles/references)
+- **1204 learning topics: 1042 published, 162 pending**; 112 source references
+- Preparation: **1042 / 1204 = 86.54%**
+- Java Fundamentals: **11/11 topics published (100%)**
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed**.
+- Full server suite: **169/169 passed, 0 failed, 37 suites** (~144 s) against `lms_test`.
+- `npm.cmd run content:validate`: **1384 entities, 0 errors**.
+- `npm.cmd run content:java-report -- --write-doc`: regenerated `docs/java-course-structure.md` with all 1316 article rows.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules.
+- Browser walkthroughs of the course reader remain unverified (no desktop browser connected). No real `lms` data was touched.
+
+### Remaining work
+
+162 topics remain pending because no source answer was supplied: 100 company-wise prompts, 40 Exception Handling practice prompts, 20 SQL prompts and 2 unmapped outline entries. Do not fabricate them.

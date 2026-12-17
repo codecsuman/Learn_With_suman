@@ -240,4 +240,152 @@ System.out.printf("%s", "Java");
 
 **Score:** 7/7
 
+## 11. History of Java
+
+| Year | Development |
+|---|---|
+| 1991 | James Gosling and his team started the Green Project |
+| 1991 | Java was initially called Oak |
+| 1995 | Java was publicly introduced |
+| 1996 | JDK 1.0 was released |
+| 2010 | Oracle acquired Sun Microsystems |
+| 2014 | Java 8 introduced Lambda Expressions and Stream API |
+| 2017 | Java 9 introduced the Module System |
+| 2021 | Java 17 LTS was released |
+| 2023 | Java 21 LTS was released |
+| 2025 | Java 25 LTS was released |
+
+## 12. Java Editions
+
+| Edition | Full form | Purpose |
+|---|---|---|
+| Java SE | Java Standard Edition | Core Java programming |
+| Java EE | Java Enterprise Edition | Enterprise applications, now continued as Jakarta EE |
+| Java ME | Java Micro Edition | Embedded and resource-constrained devices |
+
+## 13. Types of Java Output Methods
+
+### print()
+
+```java
+System.out.print("Hello");
+System.out.print("Java");
+```
+
+Output
+
+```text
+HelloJava
+```
+
+### println()
+
+```java
+System.out.println("Hello");
+System.out.println("Java");
+```
+
+Output
+
+```text
+Hello
+Java
+```
+
+### printf()
+
+```java
+String name = "Suman";
+int age = 22;
+
+System.out.printf("Name = %s, Age = %d", name, age);
+```
+
+Output
+
+```text
+Name = Suman, Age = 22
+```
+
+### Format Specifiers
+
+| Specifier | Purpose |
+|---|---|
+| `%d` | Integer |
+| `%f` | Floating-point number |
+| `%.2f` | Two decimal places |
+| `%s` | String |
+| `%c` | Character |
+| `%b` | Boolean formatting |
+| `%n` | Platform-specific newline |
+
+## 14. Comments in Java
+
+### Single-line comment
+
+```java
+// This is a single-line comment
+```
+
+### Multi-line comment
+
+```java
+/*
+This is a
+multi-line comment.
+*/
+```
+
+### Documentation comment
+
+```java
+/**
+ * This method adds two numbers.
+ */
+```
+
+## 15. Java Naming Conventions
+
+| Component | Convention | Example |
+|---|---|---|
+| Class | PascalCase | StudentDetails |
+| Method | camelCase | calculateSalary() |
+| Variable | camelCase | studentName |
+| Constant | UPPER_SNAKE_CASE | MAX_VALUE |
+| Package | lowercase | com.example |
+| Interface | PascalCase | PaymentService |
+
+## 16. Java Identifiers
+
+Identifiers are names given to classes, methods, variables and other programming elements.
+
+### Valid identifiers
+
+```java
+int age;
+int studentAge;
+int _count;
+int $salary;
+int number1;
+```
+
+### Invalid identifiers
+
+```java
+int 1number;
+int student-name;
+int class;
+int my age;
+int _;
+```
+
+### Rules
+
+- Cannot start with a digit.
+- Cannot contain spaces.
+- Cannot use reserved keywords.
+- Java identifiers are case-sensitive.
+- Underscore and dollar signs are permitted within identifiers.
+- A single underscore is reserved in modern Java.
+
 > **Next topic:** JDK, JRE and JVM — detailed explanation, internal architecture, differences, practical examples and placement interview questions.
