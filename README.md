@@ -1394,6 +1394,7 @@ Start at [`docs/readme.md`](./docs/readme.md). The complete set:
 | [`docs/java-skeleton-verification.md`](./docs/java-skeleton-verification.md) | Java skeleton delivery and verification record |
 | [`docs/adding-learning-answers.md`](./docs/adding-learning-answers.md) | Publishing an answer for an existing pending topic without duplicating it |
 | [`docs/syllabus-implementation.md`](./docs/syllabus-implementation.md) | Syllabus hierarchy review and remaining mapping work |
+| [`docs/java-dsa-placement-roadmap.md`](./docs/java-dsa-placement-roadmap.md) | Complete Java + DSA + placement preparation roadmap: technical interviews, coding practice, Java backend development, placement CS fundamentals, company-wise preparation, practice targets and a step-by-step DSA workflow |
 | [`docs/sources/`](./docs/sources) | Retained Java source text, request prompt, manifests and checksums |
 
 The imported Java source is large (about 516 KB raw text); `docs/sources/java-learning-material.txt` is
