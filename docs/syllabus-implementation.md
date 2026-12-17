@@ -1,6 +1,6 @@
 # Syllabus implementation: Step 1
 
-**Latest update:** the supplied learning-text attachment has now been imported into the six-part course. See [source coverage and limitations](java-material-import.md). This earlier review is historical; the remaining missing source is Core Java modules 1-7 and hidden widget content, not the complete roadmap.
+**Latest update:** the supplied learning-text attachment has now been imported into the six-part course. See [source coverage and limitations](java-material-import.md). This earlier review is historical; Core Java Modules 1–12 now have supplied material, and the remaining missing source is the nine Java Fundamentals topics and hidden widget content, not the complete roadmap.
 
 Status update: the later skeleton request now supplies all six part names and 61 module names. These containers have been implemented. The user explicitly chose to wait for the full roadmap before any topics are created. See [Java course structure](java-course-structure.md) for the registry-generated mapping. The earlier review below is retained as historical context; the real course directory is no longer empty.
 

@@ -1,8 +1,8 @@
 # Adding learning answers
 
-**Current state:** the supplied learning text has now been imported. Select an existing pending topic from `/admin/content` and supply its exact permanent ID/path with your answer. Core Java modules 1-7 still have no source material. Do not regenerate imported files or duplicate an existing topic. See [import audit](java-material-import.md).
+**Current state:** the supplied learning text has now been imported. Select an existing pending topic from `/admin/content` and supply its exact permanent ID/path with your answer. Core Java Modules 1–12 have supplied material; the nine remaining Java Fundamentals topics are pending and empty. Do not regenerate imported files or duplicate an existing topic. See [import audit](java-material-import.md).
 
-The six parts and 61 modules now contain the source-backed imported material. Locate an existing pending topic using the tracker and provide its permanent ID/path. Source material for Core Java modules 1-7 is still absent; provide those chapters or their explicit topic list before creating them. Earlier requests to wait for the topic roadmap have been superseded by the supplied learning-text import.
+The six parts and 61 modules now contain the source-backed imported material. Locate an existing pending topic using the tracker and provide its permanent ID/path. Only the nine Java Fundamentals topics still lack supplied source material; provide those chapters or their explicit topic list before filling them. Earlier requests to wait for the topic roadmap have been superseded by the supplied learning-text import.
 
 For your next existing pending topic, send:
 

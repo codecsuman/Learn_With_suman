@@ -65,10 +65,53 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   assert.equal(moduleSix[0].title,'1. Introduction to Object-Oriented Programming');
   assert.equal(moduleSix[25].id,'file:java-core-java-object-oriented-programming-placement-preparation-priority');
   assert.equal(moduleSix[25].title,'26. Placement Preparation Priority');
+  // Modules 7–12 were supplied next: 11 new Module 7 lessons plus 14, 27, 15, 17 and 21
+  // published supplement lessons appended after the preserved bulk-import files in Modules 8–12.
+  const moduleSeven = all.filter(e=>e.parentRef==='file:java-core-java-strings').sort(sortContent);
+  assert.equal(moduleSeven.length,11);
+  assert.equal(moduleSeven.filter(e=>e.contentStatus==='published').length,11);
+  assert.deepEqual(moduleSeven.map(e=>e.order),moduleSeven.map((_,index)=>index+1));
+  assert.equal(moduleSeven[0].id,'file:java-core-java-strings-1-string-class');
+  assert.equal(moduleSeven[0].title,'7.1 String Class');
+  assert.equal(moduleSeven[10].id,'file:java-core-java-strings-most-important-placement-interview-questions-module-7-strings');
+  assert.equal(moduleSeven[10].title,'Most Important Placement Interview Questions — Module 7 — Strings');
+  const moduleEight = all.filter(e=>e.parentRef==='file:java-core-java-exception-handling').sort(sortContent);
+  const moduleNine = all.filter(e=>e.parentRef==='file:java-core-java-collections-framework').sort(sortContent);
+  const moduleTen = all.filter(e=>e.parentRef==='file:java-core-java-modern-java-features').sort(sortContent);
+  const moduleEleven = all.filter(e=>e.parentRef==='file:java-core-java-multithreading-and-concurrency').sort(sortContent);
+  const moduleTwelve = all.filter(e=>e.parentRef==='file:java-core-java-advanced-java-fundamentals').sort(sortContent);
+  for(const [module,base,newCount,total] of [
+    [moduleEight,119,14,133],
+    [moduleNine,25,27,52],
+    [moduleTen,16,15,31],
+    [moduleEleven,18,17,35],
+    [moduleTwelve,21,21,42],
+  ]) {
+    const additions=module.filter(e=>e.order>base);
+    assert.equal(module.length,total);
+    assert.equal(additions.length,newCount);
+    assert.ok(additions.every(e=>e.contentStatus==='published' && e.role==='lesson'));
+    assert.deepEqual(additions.map(e=>e.order),additions.map((_,index)=>base+index+1));
+  }
+  assert.equal(moduleEight[119].id,'file:java-core-java-exception-handling-1-introduction-to-exception-handling');
+  assert.equal(moduleEight[119].title,'8.1 Introduction to Exception Handling');
+  assert.equal(moduleNine[25].id,'file:java-core-java-collections-framework-1-introduction-to-collections-framework');
+  assert.equal(moduleNine[25].title,'9.1 Introduction to Collections Framework');
+  assert.equal(moduleNine[51].id,'file:java-core-java-collections-framework-practical-mini-projects');
+  assert.equal(moduleNine[51].title,'Practical Mini Projects');
+  assert.equal(moduleTen[16].id,'file:java-core-java-modern-java-features-1-lambda-expressions');
+  assert.equal(moduleTen[16].title,'10.1 Lambda Expressions');
+  assert.equal(moduleEleven[18].id,'file:java-core-java-multithreading-and-concurrency-1-introduction-to-multithreading');
+  assert.equal(moduleEleven[18].title,'11.1 Introduction to Multithreading');
+  assert.equal(moduleTwelve[21].id,'file:java-core-java-advanced-java-fundamentals-1-wrapper-classes');
+  assert.equal(moduleTwelve[21].title,'12.1 Wrapper Classes');
+  assert.equal(moduleTwelve[41].id,'file:java-core-java-advanced-java-fundamentals-part-1-core-java-syllabus-completion');
+  assert.equal(moduleTwelve[41].title,'Part 1 — Core Java Syllabus Completion');
   assert.equal(metrics.totalModules,61);
-  const suppliedLessons = 10 + 27 + 27 + 22 + 14 + 26;
+  const addedModules7to12 = 11 + 14 + 27 + 15 + 17 + 21;
+  const suppliedLessons = 10 + 27 + 27 + 22 + 14 + 26 + addedModules7to12;
   assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+suppliedLessons);
-  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14+26);
+  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14+26+addedModules7to12);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   for(const entity of all) assert.ok(!path.isAbsolute(entity.sourcePath) && !entity.sourcePath.includes('..'));
 });

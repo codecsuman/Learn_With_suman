@@ -26,14 +26,15 @@ Core Java Module 5 **Methods** was supplied next: 14 published lessons live unde
 
 Core Java Module 6 **Object-Oriented Programming** was supplied next: 26 published lessons live under `server/content/courses/java/01-core-java/06-object-oriented-programming/` with permanent IDs `file:java-core-java-object-oriented-programming-<slug>`. The module covers OOP fundamentals, classes and objects, constructors and constructor overloading, `this`/`super`/`static`/`final`, encapsulation, inheritance and its types, polymorphism, method overloading and overriding, abstraction, abstract classes, interfaces, access modifiers, association/aggregation/composition, the `Object` class, SOLID principles, seven practice programs, output-based questions, 35 interview questions, 45 additional coding practice questions, the revision checklist and placement priority.
 
-Current totals are **970 Markdown files, 1038 registry entities, 858 learning topics, 687 published, 171 pending, 112 source references**; preparation is **687 / 858 = 80.07%**. Core Java module 7 Strings still has no supplied material. The separately supplied module sources are archived as `docs/sources/core-java-module-2-control-flow.md`, `docs/sources/core-java-module-3-basic-java-programming-questions.md`, `docs/sources/core-java-module-4-pattern-programming.md`, `docs/sources/core-java-module-5-methods.md` and `docs/sources/core-java-module-6-object-oriented-programming.md`; their files are intentionally outside the original bulk-import manifest.
+Core Java Modules 7–12 were supplied together next. Module 7 **Strings** now has 11 published lessons under `server/content/courses/java/01-core-java/07-strings/` with permanent IDs `file:java-core-java-strings-<slug>`: 7.1–7.9 plus practice programming questions and the placement interview bank. Modules 8–12 retain every original bulk-import file, ID and hash; their new lessons are appended after the existing files with permanent IDs `file:java-core-java-exception-handling-<slug>` (14 lessons), `file:java-core-java-collections-framework-<slug>` (27), `file:java-core-java-modern-java-features-<slug>` (15), `file:java-core-java-multithreading-and-concurrency-<slug>` (17) and `file:java-core-java-advanced-java-fundamentals-<slug>` (21). They cover the full 8.1–8.12 Exception Handling sequence, 9.1–9.21 Collections Framework sequence plus cheat sheet, collection-choice guide, practice, LeetCode and placement questions, the 10.1–10.13 Modern Java features, 11.1–11.15 multithreading/concurrency topics, 12.1–12.17 Advanced Java topics, shared placement interview banks, practical mini projects, final revision priority and the Part 1 Core Java syllabus completion summary. The accidental duplicate Module 5 block in the supplied batch (and the trailing `# Module 5 — Methods in Java` fragment) was ignored; its recommendation sentence was retained with the mini-projects appendix.
+
+Current totals are **1075 Markdown files, 1143 registry entities, 963 learning topics, 792 published, 171 pending, 112 source references**; preparation is **792 / 963 = 82.24%**. The separately supplied module sources are archived as `docs/sources/core-java-module-2-control-flow.md`, `docs/sources/core-java-module-3-basic-java-programming-questions.md`, `docs/sources/core-java-module-4-pattern-programming.md`, `docs/sources/core-java-module-5-methods.md`, `docs/sources/core-java-module-6-object-oriented-programming.md`, `docs/sources/core-java-module-7-strings.md`, `docs/sources/core-java-module-8-exception-handling.md`, `docs/sources/core-java-module-9-collections-framework.md`, `docs/sources/core-java-module-10-modern-java-features.md`, `docs/sources/core-java-module-11-multithreading-and-concurrency.md`, `docs/sources/core-java-module-12-advanced-java-fundamentals.md`, `docs/sources/core-java-modules-7-9-placement-and-projects.md` and `docs/sources/core-java-modules-10-12-placement-and-syllabus.md`; their files are intentionally outside the original bulk-import manifest.
 
 Some detailed sections in the supplied source combine related concepts. Original outline occurrences retain separate titles and permanent IDs; their source spans may refer to the same supplied section. Repeated LC problems in different modules remain separate occurrences. Reviewed title aliases and explicit shared source sections match the original outline; no approximate title matching was used to publish uncertain answers. Unmatched outline items remain pending; unmatched detailed sections are retained as additional source-backed lessons.
 
 ## Missing and limited source material
 
-The bulk attachment starts with `int result = 10 / 0;` midway through Exception Handling. Java Fundamentals has since been supplied separately (10 topics: 1 published, 9 pending), and Control Flow, Basic Java Programming Questions, Pattern Programming, Methods and Object-Oriented Programming have since been supplied with 27, 27, 22, 14 and 26 published lessons. Core Java module 7 still has no supplied material:
-- Strings
+The bulk attachment starts with `int result = 10 / 0;` midway through Exception Handling. Java Fundamentals has since been supplied separately (10 topics: 1 published, 9 pending), and Core Java Modules 2–12 have since been supplied with 27, 27, 22, 14, 26, 11, 14, 27, 15, 17 and 21 new published lessons respectively (Modules 8–12 retain their original bulk-import files alongside the appended supplements). No Core Java module is empty. The remaining 171 pending topics are the 9 Java Fundamentals topics, 100 company prompts, 40 exception practice prompts, 20 SQL prompts and 2 unmapped outline entries.
 
 The complete 20,558-line text is retained byte-for-byte in `docs/sources/java-learning-material.txt`. The source manifest maps all nonblank learning lines 1-20,490 to imported articles or source references. The remaining conversation about link sharing/PDF creation is retained in the archive, not published as course lessons. No PDF file was attached, and no PDF was downloaded or reconstructed.
 
@@ -45,7 +46,7 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 
 - `/courses/file%3Ajava`: course, parts, modules and articles.
 - `/courses/file%3Ajava/articles/file%3Ajava-core-java-java-fundamentals-introduction-to-java`: published Introduction to Java lesson (the other 9 Fundamentals topics are pending).
-- `/courses/file%3Ajava/articles/file%3Ajava-core-java-control-flow-introduction-to-control-flow`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-basic-java-programming-questions-even-or-odd-number`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-pattern-programming-understanding-pattern-programming`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-methods-1-method-declaration-and-calling` and `/courses/file%3Ajava/articles/file%3Ajava-core-java-object-oriented-programming-introduction-to-object-oriented-programming`: first published lessons of Modules 2, 3, 4, 5 and 6.
+- `/courses/file%3Ajava/articles/file%3Ajava-core-java-control-flow-introduction-to-control-flow`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-basic-java-programming-questions-even-or-odd-number`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-pattern-programming-understanding-pattern-programming`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-methods-1-method-declaration-and-calling`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-object-oriented-programming-introduction-to-object-oriented-programming`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-strings-1-string-class`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-exception-handling-1-introduction-to-exception-handling`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-collections-framework-1-introduction-to-collections-framework`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-modern-java-features-1-lambda-expressions`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-multithreading-and-concurrency-1-introduction-to-multithreading` and `/courses/file%3Ajava/articles/file%3Ajava-core-java-advanced-java-fundamentals-1-wrapper-classes`: first published lessons of Modules 2–12.
 - Sign in to view pending topics and draft source material, and to use Done/Favorite/notes/revision in the reader.
 - `/admin/content`: preparation totals, filters, IDs, Copy File Path and copyable authoring commands.
 - The sidebar supports title, group and LeetCode-number filtering, including Easy/Medium/Hard and DP subgroup labels.
@@ -61,12 +62,12 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 | 1 | Pattern Programming | 22 | 0 | 0 |
 | 1 | Methods | 14 | 0 | 0 |
 | 1 | Object-Oriented Programming | 26 | 0 | 0 |
-| 1 | Strings | 0 | 0 | 0 |
-| 1 | Exception Handling | 48 | 40 | 31 |
-| 1 | Collections Framework | 21 | 0 | 4 |
-| 1 | Modern Java Features | 13 | 0 | 3 |
-| 1 | Multithreading and Concurrency | 15 | 0 | 3 |
-| 1 | Advanced Java Fundamentals | 17 | 0 | 4 |
+| 1 | Strings | 11 | 0 | 0 |
+| 1 | Exception Handling | 62 | 40 | 31 |
+| 1 | Collections Framework | 48 | 0 | 4 |
+| 1 | Modern Java Features | 28 | 0 | 3 |
+| 1 | Multithreading and Concurrency | 32 | 0 | 3 |
+| 1 | Advanced Java Fundamentals | 38 | 0 | 4 |
 | 2 | Algorithm Fundamentals | 8 | 0 | 8 |
 | 2 | Arrays | 26 | 0 | 1 |
 | 2 | Strings | 17 | 0 | 1 |
@@ -127,7 +128,9 @@ The complete ID/path table is generated in `docs/java-course-structure.md`. `npm
 
 ## Verification
 
-**After the Object-Oriented Programming supplement (current):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 858/687/171/970 totals and Modules 1–6 files), full server suite **169/169 passed** in 18 files/37 suites (~147 s), `content:validate` reports **1038 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md` with all 970 article rows, and the client production build passed (1,813 modules). Browser walkthroughs remain unverified.
+**After the Modules 7–12 supplement (current):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 963/792/171/1075 totals and Modules 1–12 files), full server suite **169/169 passed** in 18 files/37 suites (~145 s), `content:validate` reports **1143 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md` with all 1075 article rows, and the client production build passed (1,813 modules). Browser walkthroughs remain unverified.
+
+**Previous snapshot (after the Object-Oriented Programming supplement):** dedicated Java skeleton/import tests 10/10 passed (expectations updated for 858/687/171/970 totals and Modules 1–6 files), full server suite 169/169 passed in 18 files/37 suites (~147 s), `content:validate` reported 1038 entities with 0 errors, `docs/java-course-structure.md` had all 970 article rows, and the client production build passed (1,813 modules).
 
 **Previous snapshot (after the Methods supplement):** dedicated Java skeleton/import tests 10/10 passed (832/661/171/944 totals and Modules 1–5 files), full server suite 169/169 passed in 18 files/37 suites (~146 s), `content:validate` reported 1012 entities with 0 errors, `docs/java-course-structure.md` had all 944 article rows, and the client production build passed (1,813 modules).
 

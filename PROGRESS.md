@@ -4,7 +4,7 @@ Durable phase log. A new session should read this file first, then compare it wi
 No passwords, tokens or personal learning content belong in this file.
 
 Last updated: 2026-12-17 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
-Java material import and Modules 1–6 content. Latest full suite 169/169 passed; client build passed;
+Java material import and Modules 1–12 content. Latest full suite 169/169 passed; client build passed;
 browser UI checks B19–B49 and newer walkthroughs still unverified.
 
 ---
@@ -2270,3 +2270,66 @@ not fabricate it.
 
 Core Java module 7 (Strings) and the nine remaining Java Fundamentals topics still have no supplied source
 and remain pending/empty. Await the next supplied module content; do not fabricate it.
+
+
+## Core Java Modules 7–12 content — 2026-12-17
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- Core Java Module 7 **Strings** (`07-strings/`): 11 published lessons under permanent IDs
+  `file:java-core-java-strings-<slug>`, covering 7.1 String Class through 7.9 String Formatting, practice
+  programming questions, important LeetCode questions and the Module 7 placement interview bank.
+- Core Java Modules 8–12 retain every original bulk-import file, ID and hash, and gain appended
+  published supplement lessons: Exception Handling 14 lessons (8.1–8.12, practice programs, placement
+  questions), Collections Framework 27 lessons (9.1–9.21, time-complexity cheat sheet, collection-choice
+  guide, practice, LeetCode, placement questions, practical mini projects), Modern Java Features 15
+  lessons (10.1–10.13, practice, placement questions), Multithreading and Concurrency 17 lessons
+  (11.1–11.15, practice, placement questions) and Advanced Java Fundamentals 21 lessons (12.1–12.17,
+  practice, placement questions, final revision priority and Part 1 Core Java syllabus completion).
+- Archived the separately supplied sources as `docs/sources/core-java-module-7-strings.md` through
+  `docs/sources/core-java-module-12-advanced-java-fundamentals.md` plus
+  `docs/sources/core-java-modules-7-9-placement-and-projects.md` and
+  `docs/sources/core-java-modules-10-12-placement-and-syllabus.md`. The accidental duplicate Module 5
+  block (and its trailing `# Module 5 — Methods in Java` fragment) was excluded; the practice-version
+  recommendation sentence was retained with the mini-projects appendix. The original bulk-import manifest
+  and hashes remain untouched; all new files are intentionally outside that manifest.
+- Updated `outlineStatus` to `"source-imported"` in Module 7 `module.json` (Modules 8–12 already had it).
+  No existing IDs, ordering, statuses or API contracts changed. All 105 new lessons use schema v1,
+  `role: lesson`, `contentStatus: published`, `published: true`, module-specific tags/topic groups, and
+  beginner/intermediate difficulty ranges; existing bulk-import files in Modules 8–12 keep their original
+  JSON/YAML metadata and orders, with new orders appended.
+- Current registry: **1143 entities, 0 errors** (68 containers + 1075 articles/references), **963
+  learning topics**, **792 published**, **171 pending**, **112 source references**; preparation
+  **792/963 = 82.24%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for Modules 7–12 (11 Module 7 lessons; 14/27/15/17/21 appended supplement lessons; table/code/mermaid
+  rendering assertions; 963 topics / 792 published / 171 pending / 1075 articles).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md`.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring.md`,
+  `docs/content-authoring-rules.md`, `docs/content-testing.md`, `docs/content-architecture.md`,
+  `docs/adding-learning-answers.md` and `docs/syllabus-implementation.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites** against `lms_test` (~145 s).
+- `npm.cmd --prefix server run content:validate`: **1143 entities, 0 errors**.
+- `npm.cmd --prefix server run content:java-report -- --write-doc`: regenerated
+  `docs/java-course-structure.md` with 963 topics / 792 published / 171 pending / 1075 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched.
+
+### Remaining work
+
+The nine remaining Java Fundamentals topics still have no supplied source and remain pending/empty; no
+Core Java module is empty. Await supplied Java Fundamentals content for those nine topics and publish them
+preserving existing permanent IDs and ordering; do not fabricate content.
