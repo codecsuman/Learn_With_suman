@@ -2,10 +2,10 @@
 
 ## Automated checks (current)
 
-- Full server suite (`npm --prefix server test`, 2026-12-17): **169 tests, 169 passed, 0 failed, 37 suites**, ~145 s against `lms_test`. Includes `content.phase16.test.js` (9), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4) and `contentStudy.phase17.test.js` (6).
+- Full server suite (`npm --prefix server test`, 2026-12-18): **179 tests, 179 passed, 0 failed, 37 suites**, ~198 s against `lms_test`. Includes `content.phase16.test.js` (9), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4), `javaAuthoredCompletion.test.js` (2), `contentStudy.phase17.test.js` (6), `contentMetadata.test.js` (3), `moduleColors.test.js` (3) and `trackerTopics.test.js` (2).
 - `contentStudy.phase17.test.js` uses a temporary file fixture plus `lms_test` and covers: content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates`.
 - `npm.cmd run content:validate`: **1384 entities, 0 errors** (68 containers + 1316 articles/references; Java Fundamentals has 11 published topics: the 10-topic roadmap plus a module-wide practice article; Control Flow and Basic Java Programming Questions each have 27 published lessons; Pattern Programming has 22 published lessons; Methods has 14 published lessons; Object-Oriented Programming has 26 published lessons; Strings has 11 published lessons; Modules 8–12 retain their bulk-import files and add 14, 27, 15, 17 and 21 published supplement lessons respectively; DSA Part 2 Modules 1–7 retain their bulk-import files and add 9, 27, 18, 17, 17, 13 and 13 published supplement lessons respectively; DSA Part 2 Modules 8–23 retain their bulk-import files and add 126 published supplement lessons, with 7, 10, 10, 10, 9, 6, 6, 5, 6, 12, 12, 6, 6, 5, 3 and 13 in Sliding Window through Advanced Data Structures).
-- `npm.cmd run build:client`: production build passed (1,813 modules) after the course reader, hybrid study UI, theme overhaul and Content Manager redesign.
+- `npm.cmd run build:client`: production build passed (1,819 modules) after the course reader, hybrid study UI, theme overhaul, Content Manager redesign and the topic/module colour system.
 - Earlier export smoke on an imported article: DOCX/PPTX/PDF file signatures passed (not a desktop-viewer check).
 
 ## Manual browser checklist (pending)

@@ -11,8 +11,9 @@ export function validateContentId(id) {
 export async function getContent({ owner = false, bodies = false } = {}) {
   await contentRegistry.refresh();
   const [skills, modules, questions] = await Promise.all([Skill.find().lean(), Module.find().lean(), Question.find().select(bodies ? 'title answer moduleId tags order' : 'title moduleId tags order').lean()]);
-  const normalize = (e, kind, parentRef) => ({ id: String(e._id), title: e.title ?? e.name, description: e.description ?? '', order: e.order ?? 0, type: e.type, tags: e.tags ?? [], kind, parentRef, source: 'database', published: true, capabilities: { editContent: true, deleteContent: true }, ...(bodies && kind === 'article' ? { answerHtml: e.answer } : {}) });
-  return [...contentRegistry.list({ owner, bodies }), ...skills.map(e => normalize(e,'skill')), ...modules.map(e => normalize(e,'module',String(e.skillId))), ...questions.map(e => normalize(e,'article',String(e.moduleId)))].sort(sortContent);
+  const normalize = (e, kind, parentRef) => ({ id: String(e._id), title: e.title ?? e.name, description: e.description ?? '', order: e.order ?? 0, type: e.type, topic: e.topic ?? null, tags: e.tags ?? [], kind, parentRef, source: 'database', published: true, capabilities: { editContent: true, deleteContent: true }, ...(bodies && kind === 'article' ? { answerHtml: e.answer } : {}) });
+  const fileEntities = contentRegistry.list({ owner, bodies }).map(e => ({ ...e, topic: contentRegistry.topicOf(e) }));
+  return [...fileEntities, ...skills.map(e => normalize(e,'skill')), ...modules.map(e => normalize(e,'module',String(e.skillId))), ...questions.map(e => normalize(e,'article',String(e.moduleId)))].sort(sortContent);
 }
 export async function getContentById(id, { owner = false } = {}) {
   validateContentId(id);

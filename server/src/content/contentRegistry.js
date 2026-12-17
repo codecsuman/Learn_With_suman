@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { parse } from 'node-html-parser';
 import { sanitizeAnswerHtml, isBlankAnswer } from '../services/answerSanitizer.js';
+import { validateOptionalMetadata } from './contentSchema.js';
 
 export const contentRoot = fileURLToPath(new URL('../../content/', import.meta.url));
 // Tests set CONTENT_ROOT to an empty fixture so the real course files never leak into API assertions.
@@ -74,6 +75,8 @@ export class ContentRegistry {
           if ((contentStatus === 'published') !== meta.published) throw new Error('contentStatus and published must agree.');
           if (kind === 'article' && contentStatus === 'pending' && body.trim()) throw new Error('Pending articles must have an empty body.');
           if (meta.tags && (!Array.isArray(meta.tags) || meta.tags.some(t => typeof t !== 'string'))) throw new Error('Tags must be a string array.');
+          const metadataError = validateOptionalMetadata(meta, kind);
+          if (metadataError) throw new Error(metadataError);
           if (kind === 'module' && !['qa','notes','cheatsheet','roadmap','prompt'].includes(meta.type)) throw new Error('Unknown module type.');
           const id = `file:${meta.id}`;
           if (seen.has(id)) throw new Error(`Duplicate permanent ID: ${id}`);
@@ -115,6 +118,17 @@ export class ContentRegistry {
   published(entity) {
     if (!entity?.published) return false;
     return !entity.parentRef?.startsWith('file:') || this.published(this.entities.get(entity.parentRef));
+  }
+  /** Nearest explicit topic on the entity or its file ancestors; null means "use the teal default". */
+  topicOf(entity) {
+    let current = entity;
+    const seen = new Set();
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      if (current.topic) return current.topic;
+      current = current.parentRef?.startsWith('file:') ? this.entities.get(current.parentRef) : null;
+    }
+    return null;
   }
   list({ owner = false, bodies = false } = {}) {
     return [...this.entities.values()].filter(e => owner || this.published(e)).sort(sortContent).map(e => {

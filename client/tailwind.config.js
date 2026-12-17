@@ -17,6 +17,27 @@ export default {
         'accent-soft': 'rgb(var(--accent-soft) / <alpha-value>)',
         danger: 'rgb(var(--danger) / <alpha-value>)',
         success: 'rgb(var(--success) / <alpha-value>)',
+        // Topic / module context. A [data-topic] or [data-module] wrapper
+        // re-points these variables, so components never hardcode a colour.
+        topic: 'rgb(var(--topic) / <alpha-value>)',
+        'topic-soft': 'rgb(var(--topic-soft) / <alpha-value>)',
+        'topic-line': 'rgb(var(--topic-line) / <alpha-value>)',
+        ctx: 'rgb(var(--ctx) / <alpha-value>)',
+        'ctx-soft': 'rgb(var(--ctx-soft) / <alpha-value>)',
+        'ctx-line': 'rgb(var(--ctx-line) / <alpha-value>)',
+        // Status, difficulty and callout tones stay separate from module colours.
+        'status-published': 'rgb(var(--status-published) / <alpha-value>)',
+        'status-pending': 'rgb(var(--status-pending) / <alpha-value>)',
+        'status-draft': 'rgb(var(--status-draft) / <alpha-value>)',
+        'status-reference': 'rgb(var(--status-reference) / <alpha-value>)',
+        'diff-easy': 'rgb(var(--diff-easy) / <alpha-value>)',
+        'diff-medium': 'rgb(var(--diff-medium) / <alpha-value>)',
+        'diff-hard': 'rgb(var(--diff-hard) / <alpha-value>)',
+        'callout-note': 'rgb(var(--callout-note) / <alpha-value>)',
+        'callout-tip': 'rgb(var(--callout-tip) / <alpha-value>)',
+        'callout-warn': 'rgb(var(--callout-warn) / <alpha-value>)',
+        'callout-interview': 'rgb(var(--callout-interview) / <alpha-value>)',
+        'callout-complexity': 'rgb(var(--callout-complexity) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],

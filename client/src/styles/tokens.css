@@ -1,0 +1,182 @@
+/* ---------------------------------------------------------------------------
+   Design tokens
+   All colours are space-separated RGB triplets so Tailwind can apply
+   opacity with rgb(var(--token) / <alpha-value>).
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Brand and surfaces */
+  --bg: 246 247 251;
+  --surface: 255 255 255;
+  --surface-2: 241 244 249;
+  --border: 224 230 238;
+  --text: 15 23 42;
+  --muted: 96 112 134;
+  --accent: 13 116 105;
+  --accent-soft: 232 248 244;
+  --danger: 220 38 38;
+  --success: 22 163 74;
+  --code-bg: 15 23 42;
+  --code-text: 226 232 240;
+  --code-muted: 148 163 184;
+
+  /* Layout scale (reader / sidebar / TOC) */
+  --reader-width: 74ch;
+  --reader-max: 78ch;
+  --sidebar-width: 16rem;
+  --toc-width: 13.75rem;
+
+  /* Module palette - light */
+  --module-orange: 194 65 12;
+  --module-orange-soft: 255 241 230;
+  --module-violet: 109 40 217;
+  --module-violet-soft: 241 236 254;
+  --module-blue: 29 78 216;
+  --module-blue-soft: 232 240 254;
+  --module-fuchsia: 162 28 175;
+  --module-fuchsia-soft: 251 234 251;
+  --module-cyan: 14 116 144;
+  --module-cyan-soft: 228 246 250;
+  --module-rose: 190 18 60;
+  --module-rose-soft: 255 233 238;
+  --module-gold: 161 98 7;
+  --module-gold-soft: 254 246 216;
+  --module-emerald: 4 120 87;
+  --module-emerald-soft: 227 247 239;
+  --module-indigo: 67 56 202;
+  --module-indigo-soft: 236 237 254;
+  --module-lime: 77 124 15;
+  --module-lime-soft: 240 249 220;
+  --module-sky: 3 105 161;
+  --module-sky-soft: 227 243 252;
+  --module-stone: 87 83 78;
+  --module-stone-soft: 242 240 238;
+
+  /* Topic families (inherit the matching palette colour) */
+  --topic-java: var(--module-orange);
+  --topic-java-soft: var(--module-orange-soft);
+  --topic-java-line: var(--module-orange);
+  --topic-dsa: var(--module-violet);
+  --topic-dsa-soft: var(--module-violet-soft);
+  --topic-dsa-line: var(--module-violet);
+  --topic-sql: var(--module-blue);
+  --topic-sql-soft: var(--module-blue-soft);
+  --topic-sql-line: var(--module-blue);
+  --topic-backend: var(--module-fuchsia);
+  --topic-backend-soft: var(--module-fuchsia-soft);
+  --topic-backend-line: var(--module-fuchsia);
+  --topic-cs: var(--module-cyan);
+  --topic-cs-soft: var(--module-cyan-soft);
+  --topic-cs-line: var(--module-cyan);
+  --topic-placement: var(--module-rose);
+  --topic-placement-soft: var(--module-rose-soft);
+  --topic-placement-line: var(--module-rose);
+  --topic-aptitude: var(--module-gold);
+  --topic-aptitude-soft: var(--module-gold-soft);
+  --topic-aptitude-line: var(--module-gold);
+
+  /* Current context - re-pointed by [data-topic] / [data-module] */
+  --topic: var(--accent);
+  --topic-soft: var(--accent-soft);
+  --topic-line: var(--accent);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+  --ctx-line-alpha: 0.35;
+
+  /* Status */
+  --status-published: var(--success);
+  --status-pending: var(--muted);
+  --status-draft: 180 83 9;
+  --status-reference: 71 85 105;
+
+  /* Difficulty */
+  --diff-easy: var(--success);
+  --diff-medium: 180 83 9;
+  --diff-hard: var(--danger);
+
+  /* Callouts */
+  --callout-note: var(--module-blue);
+  --callout-note-soft: var(--module-blue-soft);
+  --callout-tip: var(--success);
+  --callout-tip-soft: 220 252 231;
+  --callout-warn: var(--module-gold);
+  --callout-warn-soft: var(--module-gold-soft);
+  --callout-interview: var(--module-rose);
+  --callout-interview-soft: var(--module-rose-soft);
+  --callout-complexity: var(--module-violet);
+  --callout-complexity-soft: var(--module-violet-soft);
+
+  /* Syntax highlighting (code blocks are always dark) */
+  --syn-keyword: 196 181 253;
+  --syn-string: 134 239 172;
+  --syn-number: 253 186 116;
+  --syn-comment: 124 141 160;
+  --syn-function: 125 211 252;
+  --syn-type: 249 168 212;
+  --syn-annotation: 253 224 71;
+  --syn-punct: 203 213 225;
+
+  /* Language pills */
+  --lang-java: var(--module-orange);
+  --lang-sql: var(--module-blue);
+  --lang-python: 234 179 8;
+  --lang-js: 245 158 11;
+  --lang-bash: 148 163 184;
+}
+
+.dark {
+  /* Brand and surfaces */
+  --bg: 8 14 20;
+  --surface: 15 24 32;
+  --surface-2: 24 37 48;
+  --border: 36 53 66;
+  --text: 228 238 244;
+  --muted: 145 166 180;
+  --accent: 45 212 191;
+  --accent-soft: 11 58 55;
+  --danger: 248 113 113;
+  --success: 74 222 128;
+  --code-bg: 6 12 18;
+  --code-text: 226 232 240;
+  --code-muted: 130 150 166;
+
+  /* Module palette - dark */
+  --module-orange: 251 146 60;
+  --module-orange-soft: 58 31 14;
+  --module-violet: 167 139 250;
+  --module-violet-soft: 37 25 74;
+  --module-blue: 96 165 250;
+  --module-blue-soft: 18 38 74;
+  --module-fuchsia: 232 121 249;
+  --module-fuchsia-soft: 59 18 64;
+  --module-cyan: 34 211 238;
+  --module-cyan-soft: 12 53 64;
+  --module-rose: 251 113 133;
+  --module-rose-soft: 68 18 31;
+  --module-gold: 250 204 21;
+  --module-gold-soft: 56 42 7;
+  --module-emerald: 52 211 153;
+  --module-emerald-soft: 11 51 38;
+  --module-indigo: 129 140 248;
+  --module-indigo-soft: 30 27 75;
+  --module-lime: 163 230 53;
+  --module-lime-soft: 42 58 10;
+  --module-sky: 56 189 248;
+  --module-sky-soft: 11 47 69;
+  --module-stone: 168 162 158;
+  --module-stone-soft: 42 38 35;
+
+  /* Status */
+  --status-draft: 251 191 36;
+  --status-reference: 148 163 184;
+
+  /* Difficulty */
+  --diff-medium: 251 191 36;
+
+  /* Callout soft backgrounds - dark */
+  --callout-tip-soft: 11 51 38;
+
+  /* Border opacity for context lines */
+  --ctx-line-alpha: 0.45;
+}

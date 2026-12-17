@@ -62,7 +62,13 @@ client/
    │  ├─ content.js            # hybrid / file content endpoints
    │  ├─ auth.js               # owner login / session
    │  └─ admin.js              # owner-only admin operations
+   ├─ config/                 # topics, module palette/icons, statuses, difficulty
+   │  ├─ topics.js            # 7 topic families (key, label, icon, order)
+   │  ├─ modulePalette.js     # 12 module colours + keyword icon map
+   │  ├─ statuses.js          # published / pending / draft / reference
+   │  └─ difficulty.js        # easy / medium / hard pills
    ├─ components/
+   │  ├─ ui/                  # shared primitives (TopicBadge, DifficultyBadge, IconButton, ToggleChip)
    │  ├─ admin/RowControls.jsx
    │  ├─ course/
    │  │  ├─ ArticleReader.jsx
@@ -124,7 +130,13 @@ client/
    ├─ routes/
    │  └─ AppRoutes.jsx          # every route in one place
    ├─ styles/
-   │  └─ index.css             # the only stylesheet: tokens, base, components
+   │  ├─ index.css             # imports only
+   │  ├─ tokens.css            # every colour token, light and dark
+   │  ├─ base.css              # Tailwind layers + global element styles
+   │  ├─ components.css        # shared surfaces, reader chrome, TipTap editor
+   │  ├─ prose.css             # rendered lesson typography
+   │  ├─ code.css              # code shell, copy button, syntax tokens
+   │  └─ topics.css            # [data-topic] / [data-module] context mapping
    └─ utilities/
       ├─ apiMessages.js        # user-facing error copy
       ├─ enhanceAnswer.js      # post-process rendered answers (code shells, tables)
@@ -248,10 +260,14 @@ and the `api/*` modules; components never call `fetch` directly.
 
 | Component | Role |
 | --- | --- |
-| `Button` | Variant (`primary`, `secondary`, `ghost`, `danger`) and size (`sm`, `md`) classes |
+| `Button` | Variant (`primary`, `module`, `secondary`, `ghost`, `danger`, `danger-outline`) and size (`sm`, `md`) classes |
+| `IconButton` | Square icon-only button with a required accessible label/tooltip |
+| `ToggleChip` | Filter pill that fills with the current context colour when active |
 | `Badge` | Rounded pill with `neutral`, `accent`, `success`, `danger` tones |
+| `TopicBadge` / `TopicDot` | Topic-family pill or colour dot (`data-topic`) |
+| `DifficultyBadge` | Easy / medium / hard pill using the difficulty tokens |
 | `TypeBadge` | Module-type pill (Q&A, Notes, Cheat sheet, Roadmap, Prompt library) |
-| `ContentStatusBadge` | Pending / draft / published pill for file-course entries |
+| `ContentStatusBadge` | Published / pending / draft / reference pill with an icon |
 | `PageHeader` | Eyebrow, title, description and action slot |
 | `ProgressBar` | Accessible (`role="progressbar"`) bar fed by real counts |
 | `Breadcrumbs` | Hierarchy navigation |
@@ -276,14 +292,18 @@ and the `api/*` modules; components never call `fetch` directly.
 ### 9.1 Pipeline
 
 ```text
-src/styles/index.css
-   ├─ @tailwind base        → Tailwind preflight + base layer
-   ├─ @tailwind components  → component layer (none registered)
-   ├─ @tailwind utilities   → utility layer
-   ├─ :root / .dark        → design tokens
-   ├─ @layer base          → global element styles
-   └─ plain CSS classes    → semantic component classes
+src/styles/index.css        (imports only)
+   ├─ tokens.css            → :root / .dark design tokens (RGB triplets)
+   ├─ base.css              → @tailwind base / components / utilities
+   │                          + @layer base global element styles
+   ├─ components.css        → shared surfaces, reader chrome, TipTap editor
+   ├─ prose.css             → .prose-answer lesson typography
+   ├─ code.css              → code shell, copy button, syntax tokens
+   └─ topics.css            → [data-topic] / [data-module] context mapping
 ```
+
+Vite inlines the imports before PostCSS runs, so the single `@tailwind`
+directive set in `base.css` still covers every file.
 
 - `postcss.config.js` enables `tailwindcss` and `autoprefixer`.
 - `tailwind.config.js` scans `index.html` and `src/**/*.{js,jsx}`.
@@ -359,6 +379,61 @@ These are deliberately literal and appear in a few places:
 | Mobile drawer backdrop | `bg-slate-950/45` | Dimmed overlay |
 | `ContentStatusBadge` draft | `orange-100/800`, dark `orange-950/200` | Status distinction |
 | `ContentStatusBadge` published | `blue-100/800`, dark `blue-950/200` | Status distinction |
+
+#### Module palette (12 colours)
+
+Every module gets one palette colour. It is saved once in `module.json` as `color` and exposed to CSS by a
+`[data-module]` wrapper. Articles inherit their module's colour; parts show their modules' colours.
+
+| # | Name | Light solid | Dark solid |
+|---:|---|---|---|
+| 1 | `orange` | `#C2410C` | `#FB923C` |
+| 2 | `violet` | `#6D28D9` | `#A78BFA` |
+| 3 | `blue` | `#1D4ED8` | `#60A5FA` |
+| 4 | `fuchsia` | `#A21CAF` | `#E879F9` |
+| 5 | `cyan` | `#0E7490` | `#22D3EE` |
+| 6 | `rose` | `#BE123C` | `#FB7185` |
+| 7 | `gold` | `#A16207` | `#FACC15` |
+| 8 | `emerald` | `#047857` | `#34D399` |
+| 9 | `indigo` | `#4338CA` | `#818CF8` |
+| 10 | `lime` | `#4D7C0F` | `#A3E635` |
+| 11 | `sky` | `#0369A1` | `#38BDF8` |
+| 12 | `stone` | `#57534E` | `#A8A29E` |
+
+The soft background and line (border) values live in `tokens.css`; the line is the solid colour at 35 %
+opacity in light mode and 45 % in dark mode.
+
+Assignment is handled by `server/scripts/assign-module-colors.js`: saved colours are never changed,
+suggested colours are applied first, and the palette cycles in module order within a part with no two
+neighbours sharing a colour.
+
+#### Topic families
+
+`topic` is set on parts (and may be overridden on modules) and inherited down to articles:
+article → module → part → teal default.
+
+| Topic key | Family | Colour |
+|---|---|---|
+| `java` | Java core / OOP | orange |
+| `dsa` | Data structures and algorithms | violet |
+| `sql` | SQL / databases | blue |
+| `backend` | Spring / backend / projects | fuchsia |
+| `cs` | CS fundamentals | cyan |
+| `placement` | Placement / interview / company prep | rose |
+| `aptitude` | Aptitude | gold |
+
+A `[data-topic]` or `[data-module]` wrapper re-points three context tokens: `--ctx`, `--ctx-soft` and
+`--ctx-line`. Components only use those (through `ctx`, `ctx-soft`, `ctx-line`, `.ctx-text`, `.ctx-bg`,
+`.ctx-border` or `.ctx-strip`) and never a literal colour.
+
+#### Status, difficulty, callout and syntax tokens
+
+| Group | Tokens |
+| --- | --- |
+| Status | `--status-published` (green), `--status-pending` (grey), `--status-draft` (amber), `--status-reference` (slate) |
+| Difficulty | `--diff-easy` (green), `--diff-medium` (amber), `--diff-hard` (red) |
+| Callouts | `--callout-note`, `--callout-tip`, `--callout-warn`, `--callout-interview`, `--callout-complexity` (plus matching `-soft` backgrounds) |
+| Syntax | `--syn-keyword`, `--syn-string`, `--syn-number`, `--syn-comment`, `--syn-function`, `--syn-type`, `--syn-annotation`, `--syn-punct` |
 
 ### 9.4 Typography
 
@@ -489,8 +564,10 @@ From `docs/agents.md`:
 
 | Goal | Files |
 | --- | --- |
-| Add a colour token | `src/styles/index.css` (`:root` + `.dark`) and `tailwind.config.js` |
-| Change light/dark palette | `src/styles/index.css` only |
+| Add a colour token | `src/styles/tokens.css` (`:root` + `.dark`) and `tailwind.config.js` |
+| Change light/dark palette | `src/styles/tokens.css` only |
+| Add a module colour mapping | `src/styles/topics.css` + `src/config/modulePalette.js` |
+| Add a topic family | `src/config/topics.js` + `src/styles/topics.css` |
 | Change radius/shadow/width scale | `tailwind.config.js` |
 | Restyle rendered lessons | `.prose-answer` block in `src/styles/index.css` |
 | Add a page | `src/pages/…` + a route in `src/routes/AppRoutes.jsx` |

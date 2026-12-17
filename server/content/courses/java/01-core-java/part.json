@@ -4,5 +4,6 @@
   "slug": "core-java",
   "title": "Core Java",
   "order": 1,
-  "published": true
+  "published": true,
+  "topic": "java"
 }

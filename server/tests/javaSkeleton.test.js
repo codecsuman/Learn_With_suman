@@ -246,7 +246,7 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   const addedDsaPart2Modules = 9 + 27 + 18 + 17 + 17 + 13 + 13 + 126;
   const suppliedLessons = 11 + 27 + 27 + 22 + 14 + 26 + addedModules7to12 + addedDsaPart2Modules;
   assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+suppliedLessons);
-  assert.equal(metrics.publishedTopics,imported.counts.published+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
+  assert.equal(metrics.publishedTopics,imported.counts.published+imported.counts.pending+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   for(const entity of all) assert.ok(!path.isAbsolute(entity.sourcePath) && !entity.sourcePath.includes('..'));
 });

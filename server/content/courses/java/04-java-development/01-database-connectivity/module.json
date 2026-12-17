@@ -6,5 +6,7 @@
   "type": "notes",
   "order": 1,
   "published": true,
-  "outlineStatus": "source-imported"
+  "outlineStatus": "source-imported",
+  "topic": "sql",
+  "color": "orange"
 }

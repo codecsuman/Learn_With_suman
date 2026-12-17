@@ -1,0 +1,202 @@
+/* ---------------------------------------------------------------------------
+   Rendered lesson answers (pasted HTML or Markdown, sanitised before it gets here)
+   --------------------------------------------------------------------------- */
+
+.prose-answer {
+  color: rgb(var(--text));
+  line-height: 1.78;
+  overflow-wrap: anywhere;
+  max-width: var(--reader-width);
+  font-size: 0.975rem;
+}
+
+.prose-answer > * + * {
+  margin-top: 1em;
+}
+
+.prose-answer > :first-child {
+  margin-top: 0;
+}
+
+.prose-answer h1,
+.prose-answer h2,
+.prose-answer h3,
+.prose-answer h4 {
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  scroll-margin-top: 6rem;
+}
+
+.prose-answer h1 {
+  font-size: 1.65rem;
+  margin-top: 1.7em;
+}
+
+.prose-answer h2 {
+  font-size: 1.42rem;
+  margin-top: 2em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid rgb(var(--border));
+}
+
+.prose-answer h3 {
+  font-size: 1.16rem;
+  margin-top: 1.5em;
+}
+
+.prose-answer h4 {
+  font-size: 1rem;
+  margin-top: 1.25em;
+}
+
+.prose-answer p {
+  margin-top: 0.85em;
+}
+
+.prose-answer strong {
+  font-weight: 650;
+}
+
+.prose-answer ul {
+  list-style: disc;
+  padding-left: 1.35em;
+}
+
+.prose-answer ol {
+  list-style: decimal;
+  padding-left: 1.45em;
+}
+
+.prose-answer li {
+  padding-left: 0.15em;
+}
+
+.prose-answer li + li {
+  margin-top: 0.4em;
+}
+
+.prose-answer li::marker {
+  color: rgb(var(--ctx));
+  font-weight: 600;
+}
+
+.prose-answer li > ul,
+.prose-answer li > ol {
+  margin-top: 0.4em;
+}
+
+.prose-answer a {
+  color: rgb(var(--accent));
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.prose-answer blockquote {
+  border-left: 3px solid rgb(var(--ctx));
+  background: rgb(var(--ctx-soft) / 0.65);
+  padding: 0.85em 1.1em;
+  border-radius: 0 12px 12px 0;
+  color: rgb(var(--text) / 0.86);
+}
+
+.prose-answer blockquote > * + * {
+  margin-top: 0.5em;
+}
+
+.prose-answer code {
+  font-family: theme('fontFamily.mono');
+  font-size: 0.86em;
+  background: rgb(var(--surface-2));
+  border: 1px solid rgb(var(--border));
+  padding: 0.12em 0.36em;
+  border-radius: 6px;
+}
+
+.prose-answer pre {
+  background: rgb(var(--code-bg));
+  color: rgb(var(--code-text));
+  border: 1px solid rgb(var(--code-bg));
+  border-radius: 12px;
+  padding: 1.15rem 1.1rem;
+  overflow-x: auto;
+  box-shadow: 0 10px 24px -18px rgb(2 6 23 / 0.8);
+}
+
+.prose-answer pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  display: block;
+  white-space: pre;
+  tab-size: 4;
+  color: inherit;
+}
+
+.prose-answer table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 0.9rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.prose-answer th,
+.prose-answer td {
+  border-bottom: 1px solid rgb(var(--border));
+  border-right: 1px solid rgb(var(--border));
+  padding: 0.65rem 0.8rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose-answer th:last-child,
+.prose-answer td:last-child {
+  border-right: 0;
+}
+
+.prose-answer tr:last-child td {
+  border-bottom: 0;
+}
+
+.prose-answer th {
+  background: rgb(var(--ctx-soft));
+  color: rgb(var(--text));
+  font-weight: 650;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+
+.prose-answer tbody tr:nth-child(even) td {
+  background: rgb(var(--surface-2) / 0.55);
+}
+
+.prose-answer img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid rgb(var(--border));
+}
+
+.prose-answer hr {
+  border-color: rgb(var(--border));
+  margin: 1.8em 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border-radius: 10px;
+  max-width: 100%;
+  margin-top: 1em;
+}
+
+.table-scroll table {
+  margin-top: 0;
+}

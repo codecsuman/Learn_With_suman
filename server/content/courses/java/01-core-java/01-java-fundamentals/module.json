@@ -6,5 +6,6 @@
   "type": "notes",
   "order": 1,
   "published": true,
-  "outlineStatus": "partial-source-imported"
+  "outlineStatus": "partial-source-imported",
+  "color": "orange"
 }

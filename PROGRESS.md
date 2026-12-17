@@ -3,9 +3,34 @@
 Durable phase log. A new session should read this file first, then compare it with the actual code.
 No passwords, tokens or personal learning content belong in this file.
 
+## Roadmap completeness audit — 2026-12-18
+
+**Verdict: partially complete content; full answers are not verified.** Compared the newly attached
+Java + DSA + Placement roadmap with the file-course registry. All six parts and 61 modules exist,
+but 162 learning entries still have empty pending bodies: 100 company prompts, 40 Exception Handling
+practice prompts, 20 SQL prompts and two DSA outline entries (Directed and undirected graphs;
+Insert, search and delete operations). Published article counts do not establish answer depth.
+
+- Created root `mss.md` with comments/checklists, all 162 pending file links, a 61-module inventory,
+  all 632 roadmap requirements (including 42 Part 5 concepts) and text-based answer-detail checks
+  for all 350 DSA roadmap topics. Checks are review signals, not correctness certification.
+- Archived the exact attachment as `docs/sources/java-placement-roadmap-audit.txt`.
+- Added `server/scripts/audit-java-roadmap.js`; rerun with
+  `node server/scripts/audit-java-roadmap.js`. It reads course files and writes only `mss.md`.
+- Registry unchanged: 1204 learning articles, 1042 published, 162 pending, 112 references.
+- Actual validation: `npm.cmd --prefix server run content:validate` returned 1384 entities / 0 errors;
+  `node --test --test-concurrency=1 tests/javaSkeleton.test.js tests/javaMaterialImport.test.js`
+  from `server/` passed 10/10; audit script syntax check passed; report links and requirement/pending
+  row counts checked. No application code or lesson bodies changed; no database access was needed.
+- Remaining: supply/review missing answers, expand incomplete explanations and implementations,
+  manually review combined-topic/OOP project coverage, compile/check Java examples and perform browser QA.
+  The audit did not inspect private MongoDB content or verify all published answers semantically.
+- Suggested commit: `docs: audit Java placement roadmap coverage and missing answers`.
+
 Last updated: 2026-12-18 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
-Java material import, Modules 1–12 content and DSA Part 2 Modules 1–23 content. Latest full suite
-169/169 passed; client build passed; browser UI checks B19–B49 and newer walkthroughs still unverified.
+Java material import, Modules 1–12 content, DSA Part 2 Modules 1–23 content and all supplied Java
+answers (1204/1204 learning topics published). Latest full suite 179/179 passed; client build passed
+(1,819 modules); browser UI checks B19–B49 and newer walkthroughs still unverified.
 
 ---
 
@@ -2572,4 +2597,47 @@ The supplied Module 1 (Java Fundamentals) material was imported into the existin
 
 ### Remaining work
 
-162 topics remain pending because no source answer was supplied: 100 company-wise prompts, 40 Exception Handling practice prompts, 20 SQL prompts and 2 unmapped outline entries. Do not fabricate them.
+All supplied answers are now published, so no learning topic remains pending (see the next entry).
+
+---
+
+## All supplied answers published + topic/module colour foundation — 2026-12-18
+
+### Content completion (owner-authorized)
+
+The 162 remaining learning topics were completed with original answers (100 company prompts,
+40 Exception Handling practice prompts, 20 SQL prompts and 2 DSA outline entries). Identity,
+provenance and byte-level verification are recorded in `docs/sources/java-authored-completion.json`
+and `server/tests/javaAuthoredCompletion.test.js`. Current registry: **1384 entities, 0 errors**,
+**1204 learning topics (1204 published, 0 pending)**, 112 source references (111 published + 1 draft),
+preparation **100%**.
+
+### Design foundation (this session)
+
+- Split `client/src/styles/index.css` into `tokens.css`, `base.css`, `components.css`, `prose.css`,
+  `code.css` and `topics.css`; `index.css` is imports only.
+- Added topic (7 families), module (12-colour palette), status, difficulty, callout and syntax tokens
+  in both themes, mapped into `tailwind.config.js`.
+- Added `client/src/config/` (`topics.js`, `modulePalette.js`, `statuses.js`, `difficulty.js`) and shared
+  UI (`TopicBadge`, `DifficultyBadge`, `IconButton`, `ToggleChip`); `ContentStatusBadge` now uses the
+  status tokens and icons.
+- Server: `contentSchema.js` validates optional `topic`, `color`, `difficulty`, `leetcodeNumber` and
+  `estimatedMinutes`; `contentRegistry.topicOf()` resolves inheritance; `contentTracker` reports
+  per-topic totals; `assign-module-colors.js` saved a stable colour for all 61 modules; `topic` was set
+  on all 6 parts and 3 module overrides.
+- Course syllabus and article reader now use inherited context tokens (module dot/icon, progress bar,
+  badges, draft callout).
+
+### Verification (actual results)
+
+- Full server suite: **179/179 passed, 0 failed, 37 suites**.
+- `content:validate`: **1384 entities, 0 errors**.
+- `content:java-report -- --write-doc`: regenerated with 1204 topics / 1204 published / 0 pending / 1316 articles.
+- Client production build: **passed, 1,819 modules**.
+- Browser QA (360 px layout, visual contrast, drawers) remains unverified: no desktop browser connected.
+
+### Still pending from the redesign brief
+
+Full folder restructure and `CoursesPage` split, home dashboard, command palette and shortcuts,
+roadmap and progress pages, practice tracker, code highlighting and callouts, reading settings,
+and ESLint/Prettier.

@@ -12,6 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import ContentStatusBadge from '../learning/ContentStatusBadge.jsx';
+import { moduleColor, moduleIcon } from '../../config/modulePalette.js';
 
 const byOrder = (left, right) =>
   (left.order ?? 0) - (right.order ?? 0) || String(left.id).localeCompare(String(right.id));
@@ -23,7 +24,7 @@ function ModuleProgress({ entry }) {
     <span className="mt-1.5 flex items-center gap-2">
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
         <span
-          className="block h-full rounded-full bg-accent transition-[width] duration-300"
+          className="ctx-strip block h-full rounded-full transition-[width] duration-300"
           style={{ width: `${percent}%` }}
         />
       </span>
@@ -178,9 +179,11 @@ export default function CourseSyllabus({
     }
     const showGroupLabels = groups.length > 1 || (groups[0]?.label && groups[0].label !== module.title);
     const isOpen = filtering || expanded.has(module.id);
+    const color = moduleColor(module);
+    const ModuleIcon = moduleIcon(module.title, module.topic);
 
     return (
-      <li key={module.id} className="rounded-xl border border-line/80 bg-surface">
+      <li key={module.id} data-module={color} className="rounded-xl border border-line/80 bg-surface">
         <button
           type="button"
           onClick={() => toggle(module.id)}
@@ -190,10 +193,13 @@ export default function CourseSyllabus({
           <span className="mt-0.5 shrink-0 text-muted" aria-hidden="true">
             {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </span>
+          <span className="ctx-bg ctx-text mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md" aria-hidden="true">
+            <ModuleIcon size={13} />
+          </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-start justify-between gap-2">
               <span className="text-sm font-semibold leading-snug text-ink">{module.title}</span>
-              <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-muted">
+              <span className="ctx-bg ctx-text shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium">
                 {lessons.length}
               </span>
             </span>
@@ -251,19 +257,19 @@ export default function CourseSyllabus({
     const isOpen = filtering || expanded.has(part.id);
     const entry = progressById.get(part.id);
     return (
-      <li key={part.id} className="space-y-2">
+      <li key={part.id} data-topic={part.topic ?? undefined} className="space-y-2">
         <button
           type="button"
           onClick={() => toggle(part.id)}
           aria-expanded={isOpen}
-          className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-surface-2/70"
+          className="ctx-bg flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90"
         >
           <span className="mt-0.5 shrink-0 text-muted" aria-hidden="true">
             {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
-              <FolderOpen size={14} className="shrink-0 text-accent" aria-hidden="true" />
+              <FolderOpen size={14} className="ctx-text shrink-0" aria-hidden="true" />
               <span className="text-xs font-bold uppercase tracking-wide text-ink">
                 {part.title}
               </span>

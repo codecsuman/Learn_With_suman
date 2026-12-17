@@ -9,6 +9,8 @@ import { buildContentTracker } from '../src/content/contentTracker.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const manifest=JSON.parse(await readFile(new URL('../../docs/sources/java-material-import.json',import.meta.url),'utf8'));
+const completion=JSON.parse(await readFile(new URL('../../docs/sources/java-authored-completion.json',import.meta.url),'utf8'));
+const authored=new Map(completion.records.map(entry=>[entry.path,entry]));
 
 test('deduplicated source is retained byte-for-byte and every learning source line is mapped',async()=>{
  const bytes=await readFile(path.join(root,manifest.sourcePath));assert.equal(digest(bytes),manifest.sourceSha256);
@@ -21,12 +23,15 @@ test('deduplicated source is retained byte-for-byte and every learning source li
  assert.deepEqual(manifest.unmappedLearningLines,[]);
 });
 
-test('all imported files retain explicit identity, source provenance, empty pending bodies and exact generated content',async()=>{
+test('original imported bytes remain intact or archived behind verified owner-authored additions',async()=>{
  const seen=new Set();
  for(const entry of manifest.records){
   assert.ok(!seen.has(entry.id));seen.add(entry.id);
   const resolved=path.resolve(root,entry.path);assert.ok(resolved.startsWith(path.join(root,'server','content','courses','java')+path.sep));
-  const file=await readFile(resolved,'utf8');assert.equal(digest(file),entry.fileSha256);
+  const current=await readFile(resolved,'utf8');
+  const change=authored.get(entry.path);
+  if(change)assert.equal(digest(current),change.fileSha256);
+  const file=change?.original??current;assert.equal(digest(file),entry.fileSha256);
   const match=/^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(file);assert.ok(match);
   const meta=parseMetadata(match[1]);assert.equal(`file:${meta.id}`,entry.id);assert.equal(meta.contentStatus,entry.contentStatus);
   assert.equal(digest(match[2]),entry.bodySha256);
@@ -85,7 +90,11 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.ok(stringMethods);assert.match(stringMethods.answerHtml,/<table>/);assert.match(stringMethods.plainText,/toCharArray/);
  // Modules 8–12 add 14, 27, 15, 17 and 21 published supplement lessons alongside the preserved bulk-import files.
  const moduleEight=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling');
- assert.equal(moduleEight.length,119+14);assert.equal(moduleEight.filter(e=>e.contentStatus==='published').length,78+14);
+ assert.equal(moduleEight.length,119+14);
+ // Every lesson is published; one incomplete opening excerpt reference stays draft.
+ const exceptionReferences=moduleEight.filter(e=>e.role==='reference');
+ assert.ok(moduleEight.filter(e=>e.role!=='reference').every(e=>e.contentStatus==='published'));
+ assert.equal(exceptionReferences.filter(e=>e.contentStatus==='published').length,exceptionReferences.length-1);
  const exceptionIntro=moduleEight.find(e=>e.id==='file:java-core-java-exception-handling-1-introduction-to-exception-handling');
  assert.ok(exceptionIntro);assert.match(exceptionIntro.answerHtml,/<pre><code class="language-java">/);assert.match(exceptionIntro.plainText,/ArithmeticException/);
  const moduleNine=entities.filter(e=>e.parentRef==='file:java-core-java-collections-framework');
@@ -181,11 +190,11 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.ok(dsaLessonFormat);assert.match(dsaLessonFormat.plainText,/Completion target/);
  const addedModules7to12=11+14+27+15+17+21;
  const addedDsaPart2Modules=9+27+18+17+17+13+13+126;
- const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,162);assert.equal(metrics.referenceArticles,112);
+ const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+162+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,0);assert.equal(metrics.referenceArticles,112);
  assert.equal(entities.filter(e=>e.kind==='article').length,844+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
  const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
  assert.equal(manifest.missingModules.length,7);
- const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.contentStatus==='pending');
+ const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.authoredSourceId===completion.sourceId);
  assert.ok(practice.some(e=>e.difficulty==='beginner'));assert.ok(practice.some(e=>e.difficulty==='intermediate'));assert.ok(practice.some(e=>e.difficulty==='advanced'));
 });
 

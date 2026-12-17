@@ -1,0 +1,159 @@
+/* ---------------------------------------------------------------------------
+   Topic and module colour mapping
+   A wrapper attribute re-points the three current-context tokens:
+     data-topic="java"      -> part family colour
+     data-module="rose"     -> module colour (wins over the topic)
+   Components only use --ctx, --ctx-soft and --ctx-line.
+   --------------------------------------------------------------------------- */
+
+[data-topic='java'] {
+  --topic: var(--module-orange);
+  --topic-soft: var(--module-orange-soft);
+  --topic-line: var(--module-orange);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-topic='dsa'] {
+  --topic: var(--module-violet);
+  --topic-soft: var(--module-violet-soft);
+  --topic-line: var(--module-violet);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-topic='sql'] {
+  --topic: var(--module-blue);
+  --topic-soft: var(--module-blue-soft);
+  --topic-line: var(--module-blue);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-topic='backend'] {
+  --topic: var(--module-fuchsia);
+  --topic-soft: var(--module-fuchsia-soft);
+  --topic-line: var(--module-fuchsia);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-topic='cs'] {
+  --topic: var(--module-cyan);
+  --topic-soft: var(--module-cyan-soft);
+  --topic-line: var(--module-cyan);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-topic='placement'] {
+  --topic: var(--module-rose);
+  --topic-soft: var(--module-rose-soft);
+  --topic-line: var(--module-rose);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-topic='aptitude'] {
+  --topic: var(--module-gold);
+  --topic-soft: var(--module-gold-soft);
+  --topic-line: var(--module-gold);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-module='orange'] {
+  --ctx: var(--module-orange);
+  --ctx-soft: var(--module-orange-soft);
+  --ctx-line: var(--module-orange);
+}
+
+[data-module='violet'] {
+  --ctx: var(--module-violet);
+  --ctx-soft: var(--module-violet-soft);
+  --ctx-line: var(--module-violet);
+}
+
+[data-module='blue'] {
+  --ctx: var(--module-blue);
+  --ctx-soft: var(--module-blue-soft);
+  --ctx-line: var(--module-blue);
+}
+
+[data-module='fuchsia'] {
+  --ctx: var(--module-fuchsia);
+  --ctx-soft: var(--module-fuchsia-soft);
+  --ctx-line: var(--module-fuchsia);
+}
+
+[data-module='cyan'] {
+  --ctx: var(--module-cyan);
+  --ctx-soft: var(--module-cyan-soft);
+  --ctx-line: var(--module-cyan);
+}
+
+[data-module='rose'] {
+  --ctx: var(--module-rose);
+  --ctx-soft: var(--module-rose-soft);
+  --ctx-line: var(--module-rose);
+}
+
+[data-module='gold'] {
+  --ctx: var(--module-gold);
+  --ctx-soft: var(--module-gold-soft);
+  --ctx-line: var(--module-gold);
+}
+
+[data-module='emerald'] {
+  --ctx: var(--module-emerald);
+  --ctx-soft: var(--module-emerald-soft);
+  --ctx-line: var(--module-emerald);
+}
+
+[data-module='indigo'] {
+  --ctx: var(--module-indigo);
+  --ctx-soft: var(--module-indigo-soft);
+  --ctx-line: var(--module-indigo);
+}
+
+[data-module='lime'] {
+  --ctx: var(--module-lime);
+  --ctx-soft: var(--module-lime-soft);
+  --ctx-line: var(--module-lime);
+}
+
+[data-module='sky'] {
+  --ctx: var(--module-sky);
+  --ctx-soft: var(--module-sky-soft);
+  --ctx-line: var(--module-sky);
+}
+
+[data-module='stone'] {
+  --ctx: var(--module-stone);
+  --ctx-soft: var(--module-stone-soft);
+  --ctx-line: var(--module-stone);
+}
+
+/* Small helpers so components never hardcode a colour. */
+.ctx-text {
+  color: rgb(var(--ctx));
+}
+
+.ctx-bg {
+  background-color: rgb(var(--ctx-soft));
+}
+
+.ctx-border {
+  border-color: rgb(var(--ctx-line) / var(--ctx-line-alpha));
+}
+
+.ctx-strip {
+  background: linear-gradient(90deg, rgb(var(--ctx)), rgb(var(--ctx) / 0.55));
+}

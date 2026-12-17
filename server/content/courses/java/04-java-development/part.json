@@ -4,5 +4,6 @@
   "slug": "java-development",
   "title": "Java Development",
   "order": 4,
-  "published": true
+  "published": true,
+  "topic": "backend"
 }

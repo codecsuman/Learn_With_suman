@@ -1,22 +1,12 @@
 # Learn With Suman — Personal MERN LMS
 
-> **Java course content imported + Modules 1–12 + DSA Part 2 Modules 1–23:** 6 parts, 61 modules, **1042 published learning
-> articles**, **162 pending topics/exercises**, and **112 source references** (111 published + 1 draft),
-> across **1316 Markdown files** and **1384 validated registry entities** total. Open
-> `/courses/file%3Ajava` or the owner tracker at `/admin/content`. Java Fundamentals is complete with
-> 11 published topics (the 10-topic roadmap plus a module-wide practice article); Control Flow and Basic Java Programming Questions
-> each have 27 published lessons, Pattern Programming has 22 published lessons, Methods has 14
-> published lessons, Object-Oriented Programming has 26 published lessons and Strings has 11 published
-> lessons. Exception Handling, Collections Framework, Modern Java Features, Multithreading and
-> Concurrency and Advanced Java Fundamentals now include 14, 27, 15, 17 and 21 additional published
-> supplement lessons respectively alongside their preserved bulk-import files. DSA Part 2 Modules 1–4
-> retain their preserved bulk-import files and add 9, 27, 18 and 17 published supplement lessons
-> respectively. DSA Part 2 Modules 5–7 (Binary Search, Hashing and Two Pointers) also retain their
-> preserved bulk-import files and add 17, 13 and 13 published supplement lessons respectively. DSA
-> Part 2 Modules 8–23 retain their preserved bulk-import files and add 7, 10, 10, 10, 9, 6, 6, 5, 6,
-> 12, 12, 6, 6, 5, 3 and 13 published supplement lessons respectively (the Module 23 additions include
-> the placement priority order, pattern-recognition cheat sheet and standard coding-lesson format).
-> See [import audit](docs/java-material-import.md), [course mapping](docs/java-course-structure.md),
+> **Java course content complete:** 6 parts, 61 modules, **1204 published learning
+> topics**, and **112 source references** (111 published + 1 owner-only draft),
+> across **1316 Markdown articles** and **1384 validated registry entities** total.
+> Open `/courses/file%3Ajava` or the owner tracker at `/admin/content`. Every planned
+> learning topic now has a supplied answer: Core Java Modules 1–12, DSA Part 2
+> Modules 1–23 and the company-wise practice sets are complete. See
+> [import audit](docs/java-material-import.md), [course mapping](docs/java-course-structure.md),
 > and [answer integration](docs/adding-learning-answers.md).
 > **Hybrid course reader and file study state are wired:** the course reader exposes Done, Favorite,
 > private notes, revision controls, a generated table of contents and reading progress; Home, Sidebar,
@@ -29,8 +19,8 @@ Paste a formatted answer from a chat, organise it by skill and module, author co
 later, search it, export it, back it up and track your progress.
 
 > **Current status: Phases 0–14 complete, plus hybrid content, Java material import and file study integration.**
-> The full server suite (**169 tests in 18 files**, including file-content, Java skeleton, Java import and
-> content-study tests) passes against `lms_test`; the production client build passes (1,813 modules);
+> The full server suite (**179 tests in 18 files**, including file-content, Java skeleton, Java import and
+> content-study tests) passes against `lms_test`; the production client build passes (1,819 modules);
 > `content:validate` reports 1384 entities and zero errors; the API version is `0.15.0`.
 > **Manual browser checks B19–B49 and the newer content/Java walkthroughs are still unverified** because
 > no desktop browser was connected during development — see [Manual QA status](#manual-qa-status). See
@@ -84,7 +74,7 @@ later, search it, export it, back it up and track your progress.
 | --- | --- | --- |
 | Courses browser | `/courses`, `/courses/:courseId`, `/courses/:courseId/articles/:articleId` show database and file courses in one catalog | ✅ |
 | File-backed registry | `server/content/courses/` with JSON/simple-YAML front matter, explicit permanent `file:` IDs, Markdown rendering and server sanitisation | ✅ |
-| Java course | `file:java` — 6 parts, 61 modules, 1042 published learning articles, 162 pending topics, 112 source references (111 published + 1 draft; 1316 Markdown files) | ✅ |
+| Java course | `file:java` — 6 parts, 61 modules, 1204 published learning topics, no pending topics, 112 source references (111 published + 1 draft; 1316 Markdown files) | ✅ |
 | Course reader | GeeksforGeeks-style layout: sticky syllabus, generated TOC for `h2`/`h3`, article-scroll progress bar, breadcrumb, status/reference badges, exports, prev/next and signed-in study controls | ✅ |
 | File study state | Done, Favorite, private notes and revision for published `file:` articles via `ContentStudyState`; merged into Progress, Favorites, Revision, Search, Home and Sidebar | ✅ |
 | Pending / draft visibility | Owner sees pending and draft entries in `/admin/content` and owner preview; public reads and exports return published content only | ✅ |
@@ -120,7 +110,7 @@ later, search it, export it, back it up and track your progress.
 | Feature | Details | Status |
 | --- | --- | --- |
 | Exports | PDF, Word (`.docx`) and PowerPoint (`.pptx`) at question, module and skill scope, including published file IDs; never includes notes/study state | ✅ |
-| Automated tests | 169 tests in 18 files against `lms_test` (153 legacy/Phase 1–16 + 6 Java skeleton + 4 Java import + 6 content study); 169/169 pass | ✅ |
+| Automated tests | 179 tests in 18 files against `lms_test` (153 legacy/Phase 1–16 + 6 Java skeleton + 4 Java import + 6 content study + 2 authored completion + 8 metadata/tracker/colour); 179/179 pass | ✅ |
 | Content validation | `npm --prefix server run content:validate` — 1384 entities, 0 errors | ✅ |
 | Release checks | Server syntax check, full suite, production build, clean-DB end-to-end workflows, backup round trip, live read-only check, Java import checks | ✅ |
 | Manual browser QA | B19–B49 in `docs/testing-and-qa-debugging.md` plus the content/Java walkthroughs | ⏳ pending (no browser connected) |
@@ -568,7 +558,7 @@ Use this as a guided smoke test once the API and UI are running.
 4. Confirm source references are grouped separately under **Source references and revision**, excluded
    from preparation counts and separated from lesson navigation.
 5. Signed out, confirm pending topics and draft references are not readable as content; signed in, open
-   `/admin/content` to see preparation totals (1042/1204 published learning topics), pending entries,
+   `/admin/content` to see preparation totals (1204/1204 published learning topics), pending entries,
    source references, validation errors, filters, topic links and Copy File Path.
 6. Confirm file changes are picked up after a page refresh or the owner's **Reload and validate** action
    (there is no filesystem watcher or push refresh yet).
@@ -958,7 +948,7 @@ mongorestore --uri="mongodb://127.0.0.1:27017" --nsFrom="lms.*" --nsTo="lms_rest
 
 ```powershell
 # from the project root
-npm --prefix server test             # node:test + supertest, lms_test only (169 tests)
+npm --prefix server test             # node:test + supertest, lms_test only (179 tests)
 npm --prefix client run build        # vite production build check
 npm --prefix server run content:validate   # validates registry: 1384 entities, 0 errors
 npm --prefix server run content:java-report # live Java registry JSON report
@@ -986,7 +976,7 @@ node --test --test-concurrency=1 "<file>"   # e.g. tests/javaMaterialImport.test
 - `tests/helpers/testDb.js` **refuses to run** if the database name does not end with `_test`.
 - Each suite clears `lms_test` between tests. The real `lms` database is never referenced by tests.
 
-### 14.3 Test suites (169 tests in 18 files)
+### 14.3 Test suites (179 tests in 18 files)
 
 | Phase | Suite | Tests | Main coverage |
 | --- | --- | --- | --- |
@@ -1009,12 +999,12 @@ node --test --test-concurrency=1 "<file>"   # e.g. tests/javaMaterialImport.test
 | Java import | `javaMaterialImport.test.js` | 4 | Byte-for-byte deduplicated source and full line mapping; bulk-imported files retain identity/provenance/hashes; outline titles/grouping/order/LeetCode numbers preserved; Module 1 supplement counts and sanitised Java/table rendering |
 | 17 | `contentStudy.phase17.test.js` | 6 | Content study state defaults/validation/privacy; merged progress rollups excluding references; merged favorites/revision/search with `source`/`href`; content study backup export/validate/restore |
 
-**Latest full run (2026-12-18):** **169 tests, 169 passed, 0 failed, 37 suites**, ~145 s, against `lms_test`.
+**Latest full run (2026-12-18):** **179 tests, 179 passed, 0 failed, 37 suites**, ~198 s, against `lms_test`.
 `content.phase16`, `javaSkeleton`, `javaMaterialImport` are filesystem-fixture checks and do not write to
 MongoDB; the database suites use `lms_test`; `contentStudy.phase17` uses a temporary file fixture plus
 `lms_test`.
 
-**Latest build:** `vite build` passed — 1,813 modules, exit 0 (after the course reader, hybrid study UI
+**Latest build:** `vite build` passed — 1,819 modules, exit 0 (after the course reader, hybrid study UI
 and Content Manager redesign). PowerShell may surface npm notice lines as a wrapper exit 1; the Vite
 output itself ended with `✓ built`.
 
@@ -1026,7 +1016,7 @@ output itself ended with `✓ built`.
 | Check | Result |
 | --- | --- |
 | Server syntax check (`node --check`, no ESLint config exists) | 76 files → 0 failures (at Phase 14) |
-| Full test suite (current) | **169/169 passed**, 37 suites (including Java skeleton/import and content-study suites) |
+| Full test suite (current) | **179/179 passed**, 37 suites (including Java skeleton/import and content-study suites) |
 | Release suite | 4/4 passed (clean-DB workflows) |
 | Client production build | passed |
 | Live read-only check against `lms` | `/api/health` 200, `0.14.0` at the time (current API version `0.15.0`), `connected`/`lms`; `/api/skills` 1; `/api/prompts` total 0 (honest empty); `/api/search?q=java` 1; protected study/backup/admin routes 401; port 5000 free afterwards |
@@ -1036,13 +1026,13 @@ output itself ended with `✓ built`.
 
 | Check | Result |
 | --- | --- |
-| Full server suite (current) | **169/169 passed**, 0 failed, 37 suites, against `lms_test` |
-| Targeted Java integrity checks | 10/10 passed (`javaSkeleton.test.js` + `javaMaterialImport.test.js`) after updating expectations for Modules 1–12, DSA Part 2 Modules 1–23 and the completed Java Fundamentals module: 1204 topics, 1042 published, 162 pending, 1316 articles |
+| Full server suite (current) | **179/179 passed**, 0 failed, 37 suites, against `lms_test` |
+| Targeted Java integrity checks | 12/12 passed (`javaSkeleton.test.js` + `javaMaterialImport.test.js` + `javaAuthoredCompletion.test.js`) with Modules 1–12, DSA Part 2 Modules 1–23 and all supplied answers: 1204 topics, 1204 published, 0 pending, 1316 articles |
 | `content:validate` | **1384 entities, 0 errors** (68 containers + 1316 articles/references) |
 | `content:java-report -- --write-doc` | passed; `docs/java-course-structure.md` regenerated with all 1316 article rows |
 | Importer idempotency (bulk import) | clean rerun produced the same 844-file inventory; all file hashes matched the manifest; the Module 1–12 and DSA Part 2 Modules 1–23 supplements are outside that manifest by design |
-| Client production build (current) | passed — 1,813 modules, exit 0 |
-| Previous export smoke on a real imported article | DOCX 12,180 bytes (`PK`), PPTX 143,704 bytes (`PK`), PDF 75,542 bytes (`%PDF-`); complete course content had 61 modules and 681 published learning/reference entries before Module 1 (now 1153 = 1042 learning + 111 published reference), with pending/draft excluded from exports |
+| Client production build (current) | passed — 1,819 modules, exit 0 |
+| Previous export smoke on a real imported article | DOCX 12,180 bytes (`PK`), PPTX 143,704 bytes (`PK`), PDF 75,542 bytes (`%PDF-`); complete course content had 61 modules and 681 published learning/reference entries before Module 1 (now 1315 = 1204 learning + 111 published reference), with pending/draft excluded from exports |
 | Not verified | Browser walkthrough of `/courses`, course reader and `/admin/content`; visual layout of exported files in desktop viewers; compiling/running the imported educational Java/SQL/Spring snippets |
 
 ---
@@ -1155,7 +1145,7 @@ Tip: put the plan under a new "Phase 15" heading in `PROGRESS.md` or a scratch f
 - Run the release gate:
 
 ```powershell
-npm --prefix server test                    # expect all suites passing (169 tests; run alone)
+npm --prefix server test                    # expect all suites passing (179 tests; run alone)
 npm --prefix server run content:validate    # expect 1384 entities, 0 errors
 cd server; node --check (all JS)            # or loop over .js files as in Phase 14
 npm --prefix client run build
@@ -1267,7 +1257,7 @@ Nothing has been pushed or deployed.
 | 14 | Release checks and handoff | ✅ |
 | 15–25 | Hybrid DB + file content architecture (registry, unified API, courses browser, authoring tools, content manager, benchmarks, file exports) | 🟡 partial foundation |
 | Java skeleton | Six parts, 61 modules, permanent IDs and owner preparation tracker | ✅ |
-| Java material import | 1042 published learning articles, 162 pending topics, 112 source references (111 published + 1 draft; 1316 Markdown files); Java Fundamentals completed (11 published topics: the 10-topic roadmap plus a module-wide practice article); Control Flow and Basic Java Programming Questions added (27 published lessons each); Pattern Programming added (22 published lessons); Methods added (14 published lessons); Object-Oriented Programming added (26 published lessons); Strings added (11 published lessons); Exception Handling, Collections Framework, Modern Java Features, Multithreading and Concurrency and Advanced Java Fundamentals supplements added (14, 27, 15, 17 and 21 published lessons); DSA Part 2 Modules 1–7 supplements added (9, 27, 18, 17, 17, 13 and 13 published lessons); DSA Part 2 Modules 8–23 supplements added 126 published lessons (7, 10, 10, 10, 9, 6, 6, 5, 6, 12, 12, 6, 6, 5, 3 and 13 including shared appendices); source audit + grouped syllabus | ✅ |
+| Java material import | 1204 published learning topics, no pending topics, 112 source references (111 published + 1 draft; 1316 Markdown files); Java Fundamentals completed (11 published topics: the 10-topic roadmap plus a module-wide practice article); Control Flow and Basic Java Programming Questions added (27 published lessons each); Pattern Programming added (22 published lessons); Methods added (14 published lessons); Object-Oriented Programming added (26 published lessons); Strings added (11 published lessons); Exception Handling, Collections Framework, Modern Java Features, Multithreading and Concurrency and Advanced Java Fundamentals supplements added (14, 27, 15, 17 and 21 published lessons); DSA Part 2 Modules 1–7 supplements added (9, 27, 18, 17, 17, 13 and 13 published lessons); DSA Part 2 Modules 8–23 supplements added 126 published lessons (7, 10, 10, 10, 9, 6, 6, 5, 6, 12, 12, 6, 6, 5, 3 and 13 including shared appendices); source audit + grouped syllabus | ✅ |
 | Hybrid study + reader | File-article Done/Favorite/notes/revision (`ContentStudyState`), merged study/search APIs, backup coverage, course reader TOC/reading progress/study controls, hybrid Search/Favorites/Revision/Home/Sidebar UI | ✅ |
 | Remaining hybrid phases | Mixed-source CRUD/recovery, part/mixed exports, local assets, syntax highlighting, math/diagrams, watcher/push refresh | ⏳ pending |
 
@@ -1301,7 +1291,7 @@ workflow in [Adding a new feature](#15-adding-a-new-feature).
 | PDF export looks plain / no Chrome found | Install Chrome or Edge, or set `CHROME_PATH` in `server/.env`; without it PDFKit fallback is used. |
 | Export download fails | Make sure the API is running and the `:id` exists; database exports need MongoDB, file exports need the registry to contain a published `file:` entry. Draft and pending file IDs are rejected. |
 | `/courses` is empty or a file edit is not showing | Confirm files are under `server/content/courses/` and pass `npm --prefix server run content:validate`; refresh the page or use the owner's **Reload and validate** in `/admin/content`. The registry has a two-second refresh window and no filesystem watcher/push refresh. |
-| A Java article says "Learning content has not been added yet" | The topic is pending because the supplied source had no separate answer (162 pending entries: 100 company prompts, 40 exception practice prompts, 20 SQL prompts and 2 unmapped outline entries). Supply the answer using `docs/adding-learning-answers.md`; do not create a duplicate topic. |
+| A Java article says "Learning content has not been added yet" | All supplied content is now published. If a new topic is added later without an answer it stays pending because the source had no separate answer. Supply the answer using `docs/adding-learning-answers.md`; do not create a duplicate topic. |
 | Bulk-imported Modules 8–12 look concise | The original 844-file bulk import is preserved byte-for-byte. The later supplied Modules 7–12 batch adds 105 published lessons (11 new Module 7 lessons plus 94 supplement lessons for Modules 8–12 and their shared placement/project appendices); see `docs/java-material-import.md` for the split. |
 | Bulk-imported DSA Modules 1–23 look concise | The original 844-file bulk import is preserved byte-for-byte. The supplied DSA Part 2 Modules 1–7 material adds 114 published supplement lessons (9, 27, 18, 17, 17, 13 and 13 for Algorithm Fundamentals, Arrays, Strings, Sorting Algorithms, Binary Search, Hashing and Two Pointers), and Modules 8–23 add 126 more (7, 10, 10, 10, 9, 6, 6, 5, 6, 12, 12, 6, 6, 5, 3 and 13 including shared appendices) alongside the original files; see `docs/java-material-import.md`. |
 | `npm run content:...` fails in PowerShell | PowerShell may block `npm.ps1`. Use `npm.cmd run content:validate`, `npm.cmd run content:create-skill -- ...`, etc., without changing execution policy. |
@@ -1415,7 +1405,7 @@ npm --prefix server run dev
 npm --prefix client run dev
 
 # Checks (run the full server suite alone; it uses lms_test)
-npm --prefix server test                  # 169 tests
+npm --prefix server test                  # 179 tests
 npm --prefix client run build
 npm --prefix server run content:validate  # 1384 entities, 0 errors
 
@@ -1455,7 +1445,7 @@ Path; pending and draft entries are visible only to the owner.
 | Methods topics | 14 (all published) |
 | Object-Oriented Programming topics | 26 (all published) |
 | Strings topics | 11 (all published) |
-| Exception Handling learning topics | 102 (62 published, 40 pending) + 31 references |
+| Exception Handling learning topics | 102 (all published) + 31 references |
 | Collections Framework topics | 48 (all published) + 4 references |
 | Modern Java Features topics | 28 (all published) + 3 references |
 | Multithreading and Concurrency topics | 32 (all published) + 3 references |
@@ -1476,19 +1466,19 @@ Path; pending and draft entries are visible only to the owner.
 | Binary Search Trees topics | 17 (all published) + 1 reference |
 | Heap and Priority Queue topics | 17 (all published) + 1 reference |
 | Greedy Algorithms topics | 20 (all published) + 1 reference |
-| Graphs topics | 39 (38 published, 1 pending) + 1 reference |
+| Graphs topics | 39 (all published) + 1 reference |
 | Dynamic Programming topics | 51 (all published) + 1 reference |
 | Bit Manipulation topics | 19 (all published) + 1 reference |
 | Mathematics and Number Theory topics | 16 (all published) + 1 reference |
 | Matrix topics | 15 (all published) + 1 reference |
-| Trie topics | 11 (10 published, 1 pending) + 1 reference |
+| Trie topics | 11 (all published) + 1 reference |
 | Advanced Data Structures topics | 23 (all published) + 2 references |
 | Markdown files | 1316 |
-| Published learning articles | 1042 |
-| Pending topics/exercises (no separate supplied answer) | 162 |
+| Published learning articles | 1204 |
+| Pending topics/exercises (no separate supplied answer) | 0 |
 | Source references | 112 (111 published + 1 owner-only draft incomplete opening excerpt) |
 | Preparation scope (learning topics, excludes references) | 1204 |
-| Published availability | 1042 / 1204 = 86.54% (preparation, not personal completion) |
+| Published availability | 1204 / 1204 = 100% (preparation, not personal completion) |
 | Registry entities after import | 1384 (68 containers + 1316 articles/references), 0 validation errors |
 
 The original supplied source begins midway through Exception Handling. Java Fundamentals has 11

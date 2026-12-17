@@ -1,0 +1,120 @@
+/* ---------------------------------------------------------------------------
+   Code blocks: shell, header, copy button, syntax tokens
+   Code surfaces stay dark in both themes.
+   --------------------------------------------------------------------------- */
+
+.code-shell {
+  position: relative;
+  margin-top: 1em;
+}
+
+.code-shell pre {
+  margin-top: 0;
+  padding-top: 2.2rem;
+}
+
+.code-lang {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.9rem;
+  font-family: theme('fontFamily.mono');
+  font-size: 0.65rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgb(var(--code-muted));
+  pointer-events: none;
+}
+
+[data-lang='java'] .code-lang {
+  color: rgb(var(--lang-java));
+}
+
+[data-lang='sql'] .code-lang {
+  color: rgb(var(--lang-sql));
+}
+
+[data-lang='python'] .code-lang {
+  color: rgb(var(--lang-python));
+}
+
+[data-lang='js'],
+[data-lang='javascript'] .code-lang {
+  color: rgb(var(--lang-js));
+}
+
+[data-lang='bash'],
+[data-lang='shell'] .code-lang {
+  color: rgb(var(--lang-bash));
+}
+
+.code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.22rem 0.6rem;
+  border-radius: 7px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(var(--code-text));
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.code-copy:hover {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.35);
+}
+
+.code-copy[data-state='copied'] {
+  color: rgb(var(--syn-string));
+  border-color: rgb(var(--syn-string) / 0.6);
+}
+
+/* Plain-language output blocks read differently from source code. */
+.code-output {
+  background: rgb(var(--surface-2));
+  color: rgb(var(--text));
+  border: 1px solid rgb(var(--border));
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  font-family: theme('fontFamily.mono');
+  font-size: 0.82rem;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+
+/* Syntax tokens - populated by the render-time highlighter. */
+.tok-keyword {
+  color: rgb(var(--syn-keyword));
+}
+
+.tok-string {
+  color: rgb(var(--syn-string));
+}
+
+.tok-number {
+  color: rgb(var(--syn-number));
+}
+
+.tok-comment {
+  color: rgb(var(--syn-comment));
+  font-style: italic;
+}
+
+.tok-function {
+  color: rgb(var(--syn-function));
+}
+
+.tok-type {
+  color: rgb(var(--syn-type));
+}
+
+.tok-annotation {
+  color: rgb(var(--syn-annotation));
+}
+
+.tok-punct {
+  color: rgb(var(--syn-punct));
+}

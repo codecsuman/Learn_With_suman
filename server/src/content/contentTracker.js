@@ -1,4 +1,5 @@
 import { sortContent } from './contentRegistry.js';
+import { TOPIC_VALUES } from './contentSchema.js';
 
 /** Counts actual planned articles, never recommended practice targets. No study writes. */
 export function buildContentTracker(entities) {
@@ -29,5 +30,25 @@ export function buildContentTracker(entities) {
   const scopes = entities.filter(e => ['skill', 'part', 'module'].includes(e.kind)).map(e => ({
     id: e.id, title: e.title, kind: e.kind, parentRef: e.parentRef, ...summarize(descendants(e.id)),
   }));
-  return { ...summarize(entities), scopes };
+  // Per-topic totals, resolved through the parent chain (article -> module -> part).
+  const byId = new Map(entities.map(e => [e.id, e]));
+  const topicCache = new Map();
+  const topicOf = entity => {
+    if (topicCache.has(entity.id)) return topicCache.get(entity.id);
+    let current = entity; const seen = new Set(); let result = null;
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      if (current.topic) { result = current.topic; break; }
+      current = byId.get(current.parentRef);
+    }
+    topicCache.set(entity.id, result); return result;
+  };
+  const topics = TOPIC_VALUES
+    .map(topic => ({ topic, ...summarize(entities.filter(e => topicOf(e) === topic)) }))
+    .filter(t => t.totalPlannedTopics || t.referenceArticles || t.totalModules);
+  const untagged = summarize(entities.filter(e => topicOf(e) === null));
+  if (untagged.totalPlannedTopics || untagged.referenceArticles || untagged.totalModules) {
+    topics.push({ topic: 'default', ...untagged });
+  }
+  return { ...summarize(entities), topics, scopes };
 }

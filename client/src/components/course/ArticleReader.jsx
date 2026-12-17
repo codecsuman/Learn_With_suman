@@ -12,9 +12,13 @@ import {
 } from 'lucide-react';
 import AnswerRenderer from '../AnswerRenderer.jsx';
 import ContentStatusBadge from '../learning/ContentStatusBadge.jsx';
+import DifficultyBadge from '../ui/DifficultyBadge.jsx';
+import TopicBadge from '../ui/TopicBadge.jsx';
 import ExportMenu from '../ExportMenu.jsx';
 import NoteEditor from '../NoteEditor.jsx';
 import StudyControls from '../StudyControls.jsx';
+import { moduleColor, moduleIcon } from '../../config/modulePalette.js';
+import { difficultyFor } from '../../config/difficulty.js';
 
 function slugify(value) {
   return String(value)
@@ -122,11 +126,14 @@ export default function ArticleReader({ article, all, courseId }) {
 
   const previous = article.previousId ? byId.get(article.previousId) : null;
   const next = article.nextId ? byId.get(article.nextId) : null;
+  const contextEntity = moduleEntry ?? part ?? null;
+  const contextColor = contextEntity ? moduleColor(contextEntity) : null;
+  const ContextIcon = moduleEntry ? moduleIcon(moduleEntry.title, moduleEntry.topic) : BookOpen;
   const articleLink = (id) =>
     `/courses/${encodeURIComponent(courseId)}/articles/${encodeURIComponent(id)}`;
 
   return (
-    <div className="min-w-0 animate-rise">
+    <div className="min-w-0 animate-rise" data-module={contextColor ?? undefined}>
       <div className="sticky top-14 z-10 -mx-1 mb-5 lg:top-0">
         <div className="reader-progress-track overflow-hidden rounded-full">
           <div className="reader-progress-fill" style={{ width: `${scrollPercent}%` }} />
@@ -166,10 +173,11 @@ export default function ArticleReader({ article, all, courseId }) {
         <div className="min-w-0">
           <header className="border-b border-line pb-6">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-accent">
-                <BookOpen size={12} aria-hidden="true" />
+              <span className="ctx-bg ctx-text inline-flex items-center gap-1 rounded-full px-2.5 py-1">
+                <ContextIcon size={12} aria-hidden="true" />
                 {article.source === 'file' ? 'Code article' : 'Library answer'}
               </span>
+              {part?.topic && <TopicBadge topic={part.topic} />}
               {article.contentStatus && article.contentStatus !== 'published' && (
                 <ContentStatusBadge status={article.contentStatus} />
               )}
@@ -178,11 +186,14 @@ export default function ArticleReader({ article, all, courseId }) {
                   Source reference
                 </span>
               )}
-              {article.difficulty && (
-                <span className="rounded-full bg-surface-2 px-2.5 py-1 capitalize text-muted">
-                  {article.difficulty}
-                </span>
-              )}
+              {article.difficulty &&
+                (difficultyFor(article.difficulty) ? (
+                  <DifficultyBadge difficulty={article.difficulty} />
+                ) : (
+                  <span className="rounded-full bg-surface-2 px-2.5 py-1 capitalize text-muted">
+                    {article.difficulty}
+                  </span>
+                ))}
               <span className="inline-flex items-center gap-1 text-muted">
                 <Clock size={12} aria-hidden="true" />
                 {article.readingTimeMinutes ?? 1} min read
@@ -223,14 +234,14 @@ export default function ArticleReader({ article, all, courseId }) {
 
           {isReference && (
             <p className="mt-5 flex items-start gap-2 rounded-xl border border-line bg-surface-2/60 p-4 text-sm leading-relaxed text-muted">
-              <Info size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+              <Info size={16} className="ctx-text mt-0.5 shrink-0" aria-hidden="true" />
               This is a source reference extract. It is readable and searchable, but excluded
               from course preparation and learning progress totals.
             </p>
           )}
 
           {draft && (
-            <p className="mt-5 flex items-start gap-2 rounded-xl border border-orange-300/60 bg-orange-50 p-4 text-sm leading-relaxed text-orange-900 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
+            <p className="mt-5 flex items-start gap-2 rounded-xl border border-status-draft/40 bg-status-draft/10 p-4 text-sm leading-relaxed text-status-draft">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               Owner preview: this topic is still a draft and is hidden from public readers.
             </p>
@@ -254,7 +265,7 @@ export default function ArticleReader({ article, all, courseId }) {
               {prepared.toc.length > 1 && (
                 <details className="mt-6 rounded-xl border border-line bg-surface p-4 xl:hidden">
                   <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
-                    <List size={15} className="text-accent" aria-hidden="true" />
+                    <List size={15} className="ctx-text" aria-hidden="true" />
                     On this page
                   </summary>
                   <div className="mt-3">
@@ -293,14 +304,14 @@ export default function ArticleReader({ article, all, courseId }) {
               >
                 <ArrowLeft
                   size={16}
-                  className="mt-0.5 shrink-0 text-muted transition group-hover:-translate-x-0.5 group-hover:text-accent"
+                  className="mt-0.5 shrink-0 text-muted transition group-hover:-translate-x-0.5 group-hover:text-ctx"
                   aria-hidden="true"
                 />
                 <span className="min-w-0">
                   <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
                     Previous topic
                   </span>
-                  <span className="mt-0.5 block text-sm font-semibold leading-snug text-ink group-hover:text-accent">
+                  <span className="mt-0.5 block text-sm font-semibold leading-snug text-ink group-hover:text-ctx">
                     {previous.title}
                   </span>
                 </span>
@@ -317,13 +328,13 @@ export default function ArticleReader({ article, all, courseId }) {
                   <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
                     Next topic
                   </span>
-                  <span className="mt-0.5 block text-sm font-semibold leading-snug text-ink group-hover:text-accent">
+                  <span className="mt-0.5 block text-sm font-semibold leading-snug text-ink group-hover:text-ctx">
                     {next.title}
                   </span>
                 </span>
                 <ArrowRight
                   size={16}
-                  className="mt-0.5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent"
+                  className="mt-0.5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-ctx"
                   aria-hidden="true"
                 />
               </Link>
