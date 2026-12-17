@@ -4,7 +4,7 @@ Durable phase log. A new session should read this file first, then compare it wi
 No passwords, tokens or personal learning content belong in this file.
 
 Last updated: 2026-12-18 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
-Java material import, Modules 1–12 content and DSA Part 2 Modules 1–4 content. Latest full suite
+Java material import, Modules 1–12 content and DSA Part 2 Modules 1–7 content. Latest full suite
 169/169 passed; client build passed; browser UI checks B19–B49 and newer walkthroughs still unverified.
 
 ---
@@ -2393,3 +2393,62 @@ preserving existing permanent IDs and ordering; do not fabricate content.
 
 The nine remaining Java Fundamentals topics still have no supplied source and remain pending/empty. DSA
 Part 2 Modules 5–7 were supplied next and are handled in the following section.
+
+
+## DSA Part 2 Modules 5–7 content — 2026-12-18
+
+**Verdict:** implemented and automated checks pass; manual browser walkthrough remains unverified.
+
+### Content implemented
+
+- DSA Part 2 Module 5 **Binary Search** (`05-binary-search/`): 17 published supplement lessons
+  (orders 17–33) under permanent IDs
+  `file:java-data-structures-and-algorithms-binary-search-<slug>`, covering 5.1 Introduction to Binary
+  Search, 5.2–5.10, the Binary Search on Answer pattern section, and 5.11–5.16 including Median of Two
+  Sorted Arrays.
+- DSA Part 2 Module 6 **Hashing** (`06-hashing/`): 13 published supplements (orders 15–27), covering
+  6.1 Introduction to Hashing through 6.13 Subarray XOR Equal to K.
+- DSA Part 2 Module 7 **Two Pointers** (`07-two-pointers/`): 13 published supplements (orders 14–26),
+  covering 7.1 Introduction to Two Pointers through 7.10 Trapping Rain Water, plus the shared
+  Modules 5–7 Placement Revision Sheet, Important Interview Questions and Final learning checklist.
+- Every original bulk-import file, ID and hash in Modules 5–7 was preserved; all 43 supplements use
+  schema v1, `role: lesson`, `contentStatus: published`, `published: true`, `tags: ["Java", "DSA"]`, and
+  module-appropriate topic groups and difficulty metadata.
+- Archived the supplied sources as `docs/sources/dsa-part-2-module-5-binary-search.md` through
+  `docs/sources/dsa-part-2-module-7-two-pointers.md` plus
+  `docs/sources/dsa-part-2-modules-5-7-placement-and-interview.md`. These files are intentionally
+  outside the original 844-file bulk-import manifest.
+- Current registry: **1257 entities, 0 errors** (68 containers + 1189 articles/references), **1077
+  learning topics**, **906 published**, **171 pending**, **112 source references**; preparation
+  **906/1077 = 84.12%**.
+
+### Tests and docs updated
+
+- Updated `server/tests/javaSkeleton.test.js` and `server/tests/javaMaterialImport.test.js` expectations
+  for the DSA Part 2 Modules 5–7 supplements (17/13/13 appended lessons, orders, permanent IDs, table
+  and code rendering assertions, and 1077/906/171/1189 totals).
+- Updated `server/scripts/report-java-content.js` source note and regenerated
+  `docs/java-course-structure.md` with all 1189 article rows.
+- Updated current counts and module status in `README.md`, `PROGRESS.md`,
+  `docs/java-material-import.md`, `docs/java-content-tracker.md`, `docs/content-authoring-rules.md`,
+  `docs/content-testing.md` and `docs/content-architecture.md`.
+
+### Verification (actual results)
+
+- Targeted Java integrity tests: **10/10 passed** (`javaSkeleton.test.js` +
+  `javaMaterialImport.test.js`).
+- Full server suite: **169/169 passed, 0 failed, 37 suites** against `lms_test` (~156 s).
+- `npm.cmd --prefix server run content:validate`: **1257 entities, 0 errors**.
+- `npm.cmd --prefix server run content:java-report -- --write-doc`: regenerated
+  `docs/java-course-structure.md` with 1077 topics / 906 published / 171 pending / 1189 articles.
+- `npm.cmd --prefix client run build`: **passed**, 1,813 modules transformed.
+- No browser connected, so manual course-reader/Content Manager walkthroughs remain unverified. No real
+  `lms` database data was touched.
+
+### Remaining work
+
+The nine Java Fundamentals topics still have no supplied source and remain pending/empty; do not
+fabricate them. Await the next supplied DSA Part 2 module batch or Java Fundamentals content, then
+preserve existing bulk-import files/IDs/hashes and append new published supplements. Browser-based
+visual QA of `/courses`, the course reader and `/admin/content` remains pending until a desktop browser
+is connected.

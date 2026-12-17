@@ -134,12 +134,40 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
   assert.equal(dsaModuleThree[35].id,'file:java-data-structures-and-algorithms-strings-17-z-algorithm');
   assert.equal(dsaModuleFour[13].id,'file:java-data-structures-and-algorithms-sorting-algorithms-4-1-introduction-to-sorting');
   assert.equal(dsaModuleFour[29].id,'file:java-data-structures-and-algorithms-sorting-algorithms-final-module-completion-checklist');
+  // DSA Part 2 Modules 5-7 were supplied next: 17, 13 and 13 published supplements
+  // appended after the preserved bulk-import files in Modules 5-7.
+  const dsaModuleFive = all.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-binary-search').sort(sortContent);
+  const dsaModuleSix = all.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-hashing').sort(sortContent);
+  const dsaModuleSeven = all.filter(e=>e.parentRef==='file:java-data-structures-and-algorithms-two-pointers').sort(sortContent);
+  for(const [module,base,newCount,total] of [
+    [dsaModuleFive,16,17,33],
+    [dsaModuleSix,14,13,27],
+    [dsaModuleSeven,13,13,26],
+  ]) {
+    const additions=module.filter(e=>e.order>base);
+    assert.equal(module.length,total);
+    assert.equal(additions.length,newCount);
+    assert.ok(additions.every(e=>e.contentStatus==='published' && e.role==='lesson'));
+    assert.deepEqual(additions.map(e=>e.order),additions.map((_,index)=>base+index+1));
+  }
+  assert.equal(dsaModuleFive[16].id,'file:java-data-structures-and-algorithms-binary-search-5-1-introduction-to-binary-search');
+  assert.equal(dsaModuleFive[16].title,'5.1 Introduction to Binary Search');
+  assert.equal(dsaModuleFive[26].id,'file:java-data-structures-and-algorithms-binary-search-binary-search-on-answer');
+  assert.equal(dsaModuleFive[32].id,'file:java-data-structures-and-algorithms-binary-search-5-16-median-of-two-sorted-arrays-lc-4');
+  assert.equal(dsaModuleSix[14].id,'file:java-data-structures-and-algorithms-hashing-6-1-introduction-to-hashing');
+  assert.equal(dsaModuleSix[14].title,'6.1 Introduction to Hashing');
+  assert.equal(dsaModuleSix[26].id,'file:java-data-structures-and-algorithms-hashing-6-13-subarray-xor-equal-to-k');
+  assert.equal(dsaModuleSeven[13].id,'file:java-data-structures-and-algorithms-two-pointers-7-1-introduction-to-two-pointers');
+  assert.equal(dsaModuleSeven[13].title,'7.1 Introduction to Two Pointers');
+  assert.equal(dsaModuleSeven[23].id,'file:java-data-structures-and-algorithms-two-pointers-modules-5-7-placement-revision-sheet');
+  assert.equal(dsaModuleSeven[24].id,'file:java-data-structures-and-algorithms-two-pointers-important-interview-questions');
+  assert.equal(dsaModuleSeven[25].id,'file:java-data-structures-and-algorithms-two-pointers-final-learning-checklist');
   assert.equal(metrics.totalModules,61);
   const addedModules7to12 = 11 + 14 + 27 + 15 + 17 + 21;
-  const addedDsaPart2Modules1to4 = 9 + 27 + 18 + 17;
-  const suppliedLessons = 10 + 27 + 27 + 22 + 14 + 26 + addedModules7to12 + addedDsaPart2Modules1to4;
+  const addedDsaPart2Modules = 9 + 27 + 18 + 17 + 17 + 13 + 13;
+  const suppliedLessons = 10 + 27 + 27 + 22 + 14 + 26 + addedModules7to12 + addedDsaPart2Modules;
   assert.equal(metrics.totalPlannedTopics,imported.counts.published+imported.counts.pending+imported.counts.draft+suppliedLessons);
-  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules1to4);
+  assert.equal(metrics.publishedTopics,imported.counts.published+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   for(const entity of all) assert.ok(!path.isAbsolute(entity.sourcePath) && !entity.sourcePath.includes('..'));
 });

@@ -112,6 +112,9 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
   ['file:java-data-structures-and-algorithms-arrays',27,27,27,'file:java-data-structures-and-algorithms-arrays-2-1-introduction-to-arrays','2.1 Introduction to Arrays','file:java-data-structures-and-algorithms-arrays-26-reverse-pairs-lc-493','26. Reverse Pairs — LC 493'],
   ['file:java-data-structures-and-algorithms-strings',18,18,18,'file:java-data-structures-and-algorithms-strings-3-1-introduction-to-strings','3.1 Introduction to Strings','file:java-data-structures-and-algorithms-strings-17-z-algorithm','17. Z Algorithm'],
   ['file:java-data-structures-and-algorithms-sorting-algorithms',13,13,17,'file:java-data-structures-and-algorithms-sorting-algorithms-4-1-introduction-to-sorting','4.1 Introduction to Sorting','file:java-data-structures-and-algorithms-sorting-algorithms-final-module-completion-checklist','Final Module Completion Checklist'],
+  ['file:java-data-structures-and-algorithms-binary-search',16,16,17,'file:java-data-structures-and-algorithms-binary-search-5-1-introduction-to-binary-search','5.1 Introduction to Binary Search','file:java-data-structures-and-algorithms-binary-search-5-16-median-of-two-sorted-arrays-lc-4','5.16 Median of Two Sorted Arrays — LC 4'],
+  ['file:java-data-structures-and-algorithms-hashing',14,14,13,'file:java-data-structures-and-algorithms-hashing-6-1-introduction-to-hashing','6.1 Introduction to Hashing','file:java-data-structures-and-algorithms-hashing-6-13-subarray-xor-equal-to-k','6.13 Subarray XOR Equal to K'],
+  ['file:java-data-structures-and-algorithms-two-pointers',13,13,13,'file:java-data-structures-and-algorithms-two-pointers-7-1-introduction-to-two-pointers','7.1 Introduction to Two Pointers','file:java-data-structures-and-algorithms-two-pointers-final-learning-checklist','Final learning checklist'],
  ]) {
   const moduleEntities=entities.filter(e=>e.parentRef===moduleRef).sort((a,b)=>a.order-b.order);
   const additions=moduleEntities.filter(e=>e.order>baseOrder);
@@ -130,10 +133,18 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.ok(dsaZ);assert.match(dsaZ.plainText,/String searching algorithm comparison/);
  const dsaMerge=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-sorting-algorithms-4-5-merge-sort');
  assert.ok(dsaMerge);assert.match(dsaMerge.answerHtml,/<table>/);assert.match(dsaMerge.plainText,/Divide and conquer/);
+ const dsaBinaryAnswer=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-binary-search-binary-search-on-answer');
+ assert.ok(dsaBinaryAnswer);assert.match(dsaBinaryAnswer.answerHtml,/<pre><code class="language-java">/);assert.match(dsaBinaryAnswer.plainText,/Minimum valid answer template/i);
+ const dsaLongest=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-hashing-6-10-longest-consecutive-sequence-lc-128');
+ assert.ok(dsaLongest);assert.match(dsaLongest.answerHtml,/<pre><code class="language-java">/);assert.match(dsaLongest.plainText,/Integer\.MIN_VALUE/);
+ const dsaRevision=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-two-pointers-modules-5-7-placement-revision-sheet');
+ assert.ok(dsaRevision);assert.match(dsaRevision.answerHtml,/<table>/);assert.match(dsaRevision.plainText,/Trapping Rain Water/);
+ const dsaChecklist=entities.find(e=>e.id==='file:java-data-structures-and-algorithms-two-pointers-final-learning-checklist');
+ assert.ok(dsaChecklist);assert.match(dsaChecklist.plainText,/Syllabus topics/);
  const addedModules7to12=11+14+27+15+17+21;
- const addedDsaPart2Modules1to4=9+27+18+17;
- const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules1to4);assert.equal(metrics.publishedTopics,570+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules1to4);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
- assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules1to4);
+ const addedDsaPart2Modules=9+27+18+17+17+13+13;
+ const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+1+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,162+9);assert.equal(metrics.referenceArticles,112);
+ assert.equal(entities.filter(e=>e.kind==='article').length,844+10+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
  const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
  assert.equal(manifest.missingModules.length,7);
  const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.contentStatus==='pending');
