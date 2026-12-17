@@ -13,6 +13,20 @@ const toList = (value, fallback) =>
 
 const mongoUri = process.env.MONGODB_URI?.trim() || 'mongodb://127.0.0.1:27017/lms';
 
+// Reverse-proxy hops to trust (Express `trust proxy`). Empty/false keeps the
+// direct-connection behaviour used in development and tests.
+const trustProxyRaw = process.env.TRUST_PROXY?.trim().toLowerCase() ?? '';
+const trustProxy = trustProxyRaw === ''
+  ? false
+  : /^\d+$/.test(trustProxyRaw)
+    ? Number(trustProxyRaw)
+    : ['true', 'yes', '1'].includes(trustProxyRaw);
+
+// Secure cookies are automatic in production; COOKIE_SECURE overrides that for
+// plain-HTTP staging or a TLS-terminating proxy.
+const cookieSecureRaw = process.env.COOKIE_SECURE?.trim().toLowerCase() ?? '';
+const cookieSecure = cookieSecureRaw === '' ? null : ['true', 'yes', '1'].includes(cookieSecureRaw);
+
 export const env = {
   nodeEnv: process.env.NODE_ENV?.trim() || 'development',
   host: process.env.HOST?.trim() || '127.0.0.1',
@@ -27,6 +41,8 @@ export const env = {
   ownerPassword: process.env.OWNER_PASSWORD ?? '',
   ownerDisplayName: process.env.OWNER_DISPLAY_NAME?.trim() || '',
   cookieName: 'lms_session',
+  trustProxy,
+  cookieSecure,
   version: '0.15.0',
 };
 

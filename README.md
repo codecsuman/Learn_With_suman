@@ -51,6 +51,7 @@ later, search it, export it, back it up and track your progress.
 19. [Manual QA status](#manual-qa-status)
 20. [Documentation](#20-documentation)
 21. [Hybrid file-based courses and Java content](#21-hybrid-file-based-courses-and-java-content)
+22. [Production deployment](#22-production-deployment)
 
 ---
 
@@ -1369,6 +1370,7 @@ Start at [`docs/readme.md`](./docs/readme.md). The complete set:
 | [`docs/authentication-and-security.md`](./docs/authentication-and-security.md) | Auth flow, cookie/session, origin checks, sanitisation, security rules |
 | [`docs/integration.md`](./docs/integration.md) | Endpoint ↔ screen map, error-handling and caching contracts |
 | [`docs/setup.md`](./docs/setup.md) | Step-by-step local setup and environment |
+| [`docs/deployment.md`](./docs/deployment.md) | Production deployment: Docker Compose, PM2, HTTPS/proxy, env reference, upgrades and security checklist |
 | [`docs/feature-development.md`](./docs/feature-development.md) | The 14 phases with shipped notes |
 | [`docs/project-implementation.md`](./docs/project-implementation.md) | Original implementation plan + exit criteria |
 | [`docs/testing-and-qa-debugging.md`](./docs/testing-and-qa-debugging.md) | Test suites, manual QA matrix (B1–B49), debugging playbook |
@@ -1541,3 +1543,26 @@ pending or partial:
 - browser verification of the content/Java walkthroughs and all earlier B19–B49 checks.
 
 See [`PROGRESS.md`](./PROGRESS.md) for the exact partial/pending status and verification details.
+
+---
+
+## 22. Production deployment
+
+Production scaffolding ships with the repo:
+
+- `docker-compose.yml` - MongoDB + API + nginx-served client (open `http://localhost:8080`).
+- `server/Dockerfile`, `client/Dockerfile`, `client/nginx.conf` - multi-stage images with health checks.
+- `server/.env.production.example`, `client/.env.production.example` - copy and fill; real `.env` files stay git-ignored.
+- `ecosystem.config.cjs` - PM2 path for a native install.
+- `.github/workflows/ci.yml` - tests, content validation and client build on every push.
+
+Quick Docker start:
+
+```powershell
+Copy-Item server\.env.production.example server\.env   # fill JWT_SECRET and owner values
+docker compose up --build -d
+docker compose exec server node scripts/create-owner.js
+```
+
+Full instructions, HTTPS/proxy notes, upgrades, backups and the security checklist are in
+[`docs/deployment.md`](./docs/deployment.md).

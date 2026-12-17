@@ -31,11 +31,13 @@ export function verifySessionToken(token) {
  * Session cookie: HttpOnly + SameSite=Lax, no token is ever exposed to JavaScript.
  * `Secure` is off only because local development is plain HTTP on loopback.
  */
+const secureCookie = () => env.cookieSecure ?? isProduction;
+
 export function sessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProduction,
+    secure: secureCookie(),
     path: '/',
     maxAge: sessionTtlMs(),
   };
@@ -45,7 +47,7 @@ export function clearSessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProduction,
+    secure: secureCookie(),
     path: '/',
   };
 }

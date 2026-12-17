@@ -2670,3 +2670,26 @@ All 17 `pg-ink` on `pg-soft` pairs pass WCAG AA in both themes; the lowest is 6.
 - `content:validate`: 1384 entities, 0 errors.
 - Client build: passed, 1,821 modules.
 - Not checked: real-browser visuals for each pastel page (light/dark, 360 px); no desktop browser was connected.
+
+---
+
+## Production deployment scaffolding + Atlas database — 2026-12-18
+
+### What changed
+
+- `server/src/config/env.js`: added `TRUST_PROXY` (false by default) and `COOKIE_SECURE` (auto: Secure cookies only when `NODE_ENV=production`, overridable for plain-HTTP checks). `app.js` uses the configured proxy trust; `authService` uses the cookie override.
+- Added `server/Dockerfile`, `client/Dockerfile`, `client/nginx.conf`, `server/.dockerignore`, `client/.dockerignore`.
+- Added `docker-compose.yml` (local MongoDB container) and `docker-compose.prod.yml` (external MongoDB Atlas).
+- Added `server/.env.production.example` and `client/.env.production.example`; `.gitignore` now unignores the production example files while real `.env*` files stay ignored.
+- Added `ecosystem.config.cjs` (PM2, single instance because the login limiter is in-memory), `.nvmrc` (Node 22) and `.github/workflows/ci.yml` (server tests + content validation + client build).
+- Root `package.json`: `build`, `start`, `prod:check`, `docker:up`, `docker:down`.
+- Documentation: `docs/deployment.md` plus README section 22 and docs-table entry.
+- Atlas production connection configured locally in `server/.env.production` (git-ignored, values never printed); read-only ping succeeded against database `lms`.
+
+### Verification (actual results)
+
+- Full server suite: **181/181 passed**, 0 failed, 37 suites.
+- `docker compose config` for both compose files: valid.
+- Atlas read-only `ping`: ok, database `lms`.
+- Client build unchanged since the last green run (no client code touched in this step).
+- Not run: actual container build/start or a deployment (nothing was deployed).

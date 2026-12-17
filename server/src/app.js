@@ -14,7 +14,8 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', false);
+  // Only trust forwarded headers when explicitly deployed behind a proxy.
+  app.set('trust proxy', env.trustProxy);
 
   // Request id first, so even rejected requests carry one.
   app.use(requestId);
