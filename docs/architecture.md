@@ -21,12 +21,16 @@
                                        └──────────────────────────────┘
 ```
 
-Both servers bind to **loopback only**. Nothing listens on a public interface by default.
+Both servers bind to **loopback only** in development. Nothing listens on a public interface by
+default; in production the API runs inside a container (`HOST=0.0.0.0`) behind the nginx client
+container, with TLS terminated in front. See [`deployment.md`](./deployment.md).
 
 ## 2. Why this architecture
 
-- **One source of truth.** MongoDB holds all content. The API never caches content, so a successful write
-  is immediately visible on the next fetch. No client-side content cache is treated as authoritative.
+- **One source of truth per content kind.** MongoDB holds website-created content, owners and study
+  state; the Markdown/JSON course registry on disk under `server/content/courses/` holds code-course
+  content. The API never caches content, so a successful write is immediately visible on the next fetch.
+  No client-side content cache is treated as authoritative.
 - **Separated export logic.** PDF/DOCX/PPTX generation lives in `server/src/services/`, not in controllers,
   so the same ordered content loader serves all three formats.
 - **Thin controllers.** Controllers validate input and shape responses; Mongoose models own invariants;

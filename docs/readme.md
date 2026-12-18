@@ -18,18 +18,21 @@ Start here, then follow the reading order.
 | 10 | [`project-implementation.md`](./project-implementation.md) | you are planning work and exit criteria |
 | 11 | [`testing-and-qa-debugging.md`](./testing-and-qa-debugging.md) | you are testing, or something is broken |
 | 12 | [`mcp-connection.md`](./mcp-connection.md) | you want the agent to inspect MongoDB directly |
-| 13 | [`agents.md`](./agents.md) | you are an AI agent working in this repo |
+| 13 | [`deployment.md`](./deployment.md) | you are packaging or deploying the app (Docker, PM2, Atlas, HTTPS) |
+| 14 | [`agents.md`](./agents.md) | you are an AI agent working in this repo |
 
 Project root also contains `README.md` (quick start), `PROGRESS.md` (durable phase log) and
 `LMS_Agent_Guide.md` (the master prompt / resume entry point).
 
 ## One-paragraph summary
 
-A single-owner, local-only learning management system. React + Vite reads from an Express API that owns a
-MongoDB database with four collections: skills, modules, questions and per-question study state. Answers
-are pasted HTML, sanitised on write and on render, and can be exported to PDF, Word and PowerPoint. Every
-write requires the owner session; every read is public on the local machine. The app never calls an AI
-provider and never needs an external account.
+A single-owner learning management system. React + Vite reads from an Express API that owns a MongoDB
+database (owners, skills, modules, questions, per-question study state and per-file-article content study
+state) plus a file-backed Markdown/JSON course registry under `server/content/courses/`. Answers are
+sanitised HTML, stored on disk for file courses and in MongoDB for website content, and can be exported to
+PDF, Word and PowerPoint. Every write requires the owner session; public reads never expose pending or
+draft content. The app never calls an AI provider and never needs an external account. It runs locally or
+as containers in production (see [`deployment.md`](./deployment.md)).
 
 ## Conventions used in these docs
 

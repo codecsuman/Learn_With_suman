@@ -18,6 +18,9 @@ cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
 Optional but recommended: `mongodump` / `mongorestore` (part of MongoDB Database Tools) for backups.
 
+For a production install (Docker Compose, MongoDB Atlas, PM2, HTTPS), follow
+[`deployment.md`](./deployment.md) instead of this local guide.
+
 ## 2. Start MongoDB
 
 If MongoDB runs as a Windows service it is already listening on 27017.

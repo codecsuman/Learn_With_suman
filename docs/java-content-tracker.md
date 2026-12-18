@@ -4,6 +4,8 @@
 
 Open `/admin/content` after owner sign-in. The tracker reads `/api/content/report` and calculates counts from the current file registry. It does not use hardcoded topic totals or practice targets. Use **Reload and validate** after saving source files.
 
+Modules also carry a saved palette `color` (12-colour palette, assigned once by `server/scripts/assign-module-colors.js`) and parts carry a `topic` family (`java`, `dsa`, `sql`, `backend`, `cs`, `placement`, `aptitude`); the report includes per-topic totals as well as the overall summary.
+
 The summary shows parts, modules, planned topics, published/pending/draft topics and preparation percentage. Part and module rows use their actual descendant articles. Preparation is published topics divided by planned topics, or zero when none are planned. Empty modules remain visible with zero topics when their source material has not arrived. Reference excerpts do not count as learning topics.
 
 Filter topics by status, part, module, difficulty or title/ID/path search. Each topic row includes its permanent ID, relative source path, Copy File Path action and a view/preview/read link. The page also includes copyable authoring commands (`content:create-skill`, `content:create-part`, `content:create-module`, `content:create-article`) and publishing rules. Clipboard failure is reported with a manual-copy alternative. File content is edited in VS Code; existing website-created content remains in the existing admin pages.

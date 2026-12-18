@@ -6,11 +6,23 @@ New owner-only reads: `/api/content/owner` (unpublished unified metadata), `/api
 
 All entities require `schemaVersion: 1`, explicit permanent `id`, `slug`, nonblank `title` (up to 200 characters), finite numeric `order` and boolean `published`. IDs and slugs use lowercase letters, digits and hyphens, start with a letter/digit, and have at most 120 characters. IDs are globally unique across file entity kinds. Public IDs are `file:<id>`; existing MongoDB IDs remain unchanged.
 
-Optional metadata: `description`, `difficulty`, `tags` (string array), `updatedAt`, `aliases` (reserved), and `parentRef`. Skill-only presentation fields can include `category`, `icon`, `color`. Optional organization metadata remains available in normalized responses. Module `type` must be qa, notes, cheatsheet, roadmap or prompt.
+Optional metadata: `description`, `tags` (string array), `updatedAt`, `aliases` (reserved), and `parentRef`. Skill-only presentation fields can include `category` and `icon`. Optional organization metadata remains available in normalized responses. Module `type` must be qa, notes, cheatsheet, roadmap or prompt.
+
+Optional learning metadata (all validated, all optional so older files stay valid):
+
+| Field | Allowed on | Rules |
+| --- | --- | --- |
+| `topic` | part, module (inherited by descendants) | `java`, `dsa`, `sql`, `backend`, `cs`, `placement` or `aptitude`. Unknown values fail with a clear error. |
+| `color` | module only | One of the 12 palette names: `orange`, `violet`, `blue`, `fuchsia`, `cyan`, `rose`, `gold`, `emerald`, `indigo`, `lime`, `sky`, `stone`. Saved once and never changed by reordering. |
+| `difficulty` | article | `easy`, `medium` or `hard` for problem difficulty. Legacy level values (`beginner`, `intermediate`, `advanced`, `beginner-to-advanced`) remain accepted. |
+| `leetcodeNumber` | article | Positive integer. |
+| `estimatedMinutes` | article | Positive integer reading estimate. |
+
+`topic` resolves article → module → part, with the teal UI default when nothing is set. `server/scripts/assign-module-colors.js` assigns and prints module colours (dry run by default, `--apply` to save). The tracker (`buildContentTracker`) also reports per-topic totals.
 
 `parentRef` is a permanent file ID or 24-character MongoDB ID. Otherwise the nearest containing configuration determines the parent. Allowed file edges: skill ? part, skill ? module, part ? module, module ? article. This typed graph cannot contain a cycle. External MongoDB references currently have syntax validation only; mixed-source existence and orphan recovery checks remain pending.
 
-Normalized public entities include `id`, `kind` (skill/part/module/article), `source` (file/database), `title`, `parentRef`, `order`, `published`, `capabilities`. File article detail adds `answerHtml`, `plainText`, `readingTimeMinutes`; navigation adds `previousId` and `nextId` within the same sibling list. File `sourcePath` is owner-only. Syllabus responses omit article bodies. File input is capped at 500 KB per file; unknown YAML constructs fail validation.
+Normalized public entities include `id`, `kind` (skill/part/module/article), `source` (file/database), `title`, `topic` (resolved; null means the teal default), `parentRef`, `order`, `published`, `capabilities`. File article detail adds `answerHtml`, `plainText`, `readingTimeMinutes`; navigation adds `previousId` and `nextId` within the same sibling list. File `sourcePath` is owner-only. Syllabus responses omit article bodies. File input is capped at 500 KB per file; unknown YAML constructs fail validation.
 
 See `server/content/templates/` for reusable examples.
 

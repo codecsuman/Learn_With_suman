@@ -13,7 +13,7 @@ This document describes the **frontend structure**, the **CSS architecture** and
 | UI runtime | React 18 (`react`, `react-dom`) |
 | Build tool | Vite 5 (`@vitejs/plugin-react`) |
 | Routing | React Router 6 (`react-router-dom`) |
-| Styling | Tailwind CSS 3 + one global stylesheet (`src/styles/index.css`) |
+| Styling | Tailwind CSS 3 + a global stylesheet split into six imported files (`src/styles/`) |
 | HTTP | Axios (`src/api/client.js`) |
 | Icons | `lucide-react` |
 | Rich text | TipTap 2 (admin editor only, lazy-loaded) |
@@ -23,7 +23,7 @@ This document describes the **frontend structure**, the **CSS architecture** and
 
 There are **no CSS modules, styled-components or per-component stylesheets**. Every
 component is styled with Tailwind utility classes; shared visual patterns live in
-`src/styles/index.css` as small semantic classes.
+`src/styles/*.css` as small semantic classes.
 
 ---
 
@@ -317,7 +317,7 @@ directive set in `base.css` still covers every file.
 
 ### 9.2 Design-token system
 
-Colours are declared once as **space-separated RGB triplets** in `index.css`, then
+Colours are declared once as **space-separated RGB triplets** in `tokens.css` (page identities live in `pages.css`), then
 mapped into Tailwind so both themes share one set of utility class names:
 
 ```css
@@ -586,7 +586,7 @@ From `docs/agents.md`:
 | Add a topic family | `src/config/topics.js` + `src/styles/topics.css` |
 | Add/change a page colour | `src/config/pages.js` + `src/styles/pages.css` |
 | Change radius/shadow/width scale | `tailwind.config.js` |
-| Restyle rendered lessons | `.prose-answer` block in `src/styles/index.css` |
+| Restyle rendered lessons | `src/styles/prose.css` |
 | Add a page | `src/pages/…` + a route in `src/routes/AppRoutes.jsx` |
 | Add a learner nav item | `src/components/Sidebar.jsx` |
 | Add an admin nav item | `NAV_GROUPS` in `src/layouts/AdminShell.jsx` |
