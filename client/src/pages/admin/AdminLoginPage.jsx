@@ -37,7 +37,7 @@ export default function AdminLoginPage() {
 
   if (checking) {
     return (
-      <div className="grid min-h-screen place-items-center bg-bg text-muted">
+      <div data-page="sign-in" className="auth-page grid min-h-screen place-items-center text-muted">
         <p className="flex items-center gap-2 text-sm" role="status">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
           Checking your session…
@@ -47,10 +47,10 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div data-page="sign-in" className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10">
+    <div data-page="sign-in" className="auth-page flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-on-accent">
             <ShieldCheck size={20} aria-hidden="true" />
           </span>
           <span>
@@ -59,7 +59,7 @@ export default function AdminLoginPage() {
           </span>
         </div>
 
-        <div className="rounded-card border border-line bg-surface p-6 shadow-card">
+        <div className="auth-card rounded-card p-6">
           <h1 className="text-lg font-semibold text-ink">Sign in to manage content</h1>
           <p className="mt-1 text-sm text-muted">
             One owner account. There is no registration — the account is created locally with

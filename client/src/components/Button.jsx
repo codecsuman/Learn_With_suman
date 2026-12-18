@@ -1,13 +1,13 @@
 const VARIANTS = {
-  primary: 'bg-accent text-white hover:opacity-90 active:opacity-95 disabled:opacity-50',
+  primary: 'bg-accent text-on-accent hover:opacity-90 active:opacity-95 disabled:opacity-50',
   // Only for actions inside learning content; the colour comes from the context.
   module: 'ctx-bg text-bg hover:opacity-90 active:opacity-95 disabled:opacity-50',
   secondary:
-    'border border-line bg-surface text-ink hover:bg-surface-2 disabled:opacity-50',
+    'border border-control bg-surface text-ink hover:bg-surface-2 disabled:opacity-50',
   ghost: 'text-muted hover:bg-surface-2 hover:text-ink disabled:opacity-50',
-  danger: 'bg-danger text-white hover:opacity-90 disabled:opacity-50',
+  danger: 'bg-danger text-on-danger hover:opacity-90 disabled:opacity-50',
   'danger-outline':
-    'border border-danger/50 text-danger hover:bg-danger/10 disabled:opacity-50',
+    'border border-danger text-danger hover:bg-danger/10 disabled:opacity-50',
 };
 
 const SIZES = {

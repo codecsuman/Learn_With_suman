@@ -128,7 +128,7 @@ function Catalog({ all, progress, loading, error, reload }) {
         actions={
           <Link
             to="/revision"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surface-2"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-control bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surface-2"
           >
             <PlayCircle size={15} aria-hidden="true" />
             Revision mode
@@ -452,7 +452,7 @@ function CourseOverview({ course, all, progress, owner }) {
             {firstPublished && (
               <Link
                 to={courseHref(firstPublished, course.id)}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent shadow-sm transition hover:opacity-90"
               >
                 <PlayCircle size={16} aria-hidden="true" />
                 {courseProgress?.done > 0 ? 'Continue learning' : 'Start learning'}

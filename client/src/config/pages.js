@@ -14,76 +14,209 @@ import {
   Search,
   Sparkles,
   Star,
-  TrendingUp,
-  Code,
 } from 'lucide-react';
 
 /**
- * Page identities. Each page owns a pastel colour from styles/pages.css.
- * Layouts set [data-page] once from ROUTE_PAGES; pages never choose colours.
+ * Page identities and their palette intent.
+ *
+ * `primary` / `secondary` name the supplied light palette family that tints a
+ * page. Dark entries use the navy foundation (`D4`) with `D3` for elevation.
+ * The exact light/dark RGB tokens live in styles/pages/identities.css; this
+ * config is the single source of truth for route → page identity mapping.
+ *
+ * Layouts apply [data-page='<key>'] once on their root. Pages and components
+ * never choose their own palette; they only consume semantic/page tokens.
  */
+const light = (primary, secondary, intensity) => ({ primary, secondary, intensity });
+const dark = (depth, elevation = 'D3') => ({ foundation: 'D4', elevation, depth });
+
 export const PAGES = {
-  home: { key: 'home', label: 'Home', color: 'teal', icon: Home, nav: true },
-  courses: { key: 'courses', label: 'Courses', color: 'violet', icon: BookOpen, nav: true },
-  search: { key: 'search', label: 'Search', color: 'blue', icon: Search, nav: true },
-  prompts: { key: 'prompts', label: 'Prompts', color: 'fuchsia', icon: Sparkles, nav: true },
-  favorites: { key: 'favorites', label: 'Favorites', color: 'amber', icon: Star, nav: true },
-  revision: { key: 'revision', label: 'Revision', color: 'orange', icon: Brain, nav: true },
-  progress: { key: 'progress', label: 'Progress', color: 'emerald', icon: TrendingUp, nav: true },
-  practice: { key: 'practice', label: 'Practice', color: 'rose', icon: Code, nav: true },
-  'sign-in': { key: 'sign-in', label: 'Sign in', color: 'indigo', icon: LogIn },
-  'admin-dashboard': { key: 'admin-dashboard', label: 'Dashboard', color: 'indigo', icon: LayoutDashboard, admin: true },
-  'admin-content': { key: 'admin-content', label: 'Content Manager', color: 'cyan', icon: BookOpen, admin: true, studio: true },
-  'admin-skills': { key: 'admin-skills', label: 'Skills', color: 'lime', icon: Layers, admin: true },
-  'admin-modules': { key: 'admin-modules', label: 'Modules', color: 'sky', icon: Layers, admin: true },
-  'admin-questions': { key: 'admin-questions', label: 'Questions', color: 'sky', icon: ListChecks, admin: true },
-  'question-editor': { key: 'question-editor', label: 'Question editor', color: 'pink', icon: FileText, admin: true, studio: true },
-  'admin-import': { key: 'admin-import', label: 'Import', color: 'gold', icon: FileUp, admin: true, studio: true },
-  'admin-backup': { key: 'admin-backup', label: 'Backup', color: 'stone', icon: Database, admin: true },
-  'admin-api': { key: 'admin-api', label: 'API status', color: 'mint', icon: Activity, admin: true },
-  'not-found': { key: 'not-found', label: 'Page not found', color: 'stone', icon: FileQuestion },
+  home: {
+    key: 'home',
+    label: 'Home',
+    icon: Home,
+    nav: true,
+    theme: { light: light('L2', 'L4', 'balanced'), dark: dark('deep') },
+  },
+  courses: {
+    key: 'courses',
+    label: 'Courses',
+    icon: BookOpen,
+    nav: true,
+    theme: { light: light('L1', 'L4', 'structured'), dark: dark('deep') },
+  },
+  search: {
+    key: 'search',
+    label: 'Search',
+    icon: Search,
+    nav: true,
+    theme: { light: light('L2', 'L4', 'balanced'), dark: dark('subtle') },
+  },
+  prompts: {
+    key: 'prompts',
+    label: 'Prompts',
+    icon: Sparkles,
+    nav: true,
+    theme: { light: light('L2', 'L3', 'refreshing'), dark: dark('elevated') },
+  },
+  favorites: {
+    key: 'favorites',
+    label: 'Favorites',
+    icon: Star,
+    nav: true,
+    theme: { light: light('L3', 'L4', 'soft'), dark: dark('separated') },
+  },
+  revision: {
+    key: 'revision',
+    label: 'Revision',
+    icon: Brain,
+    nav: true,
+    theme: { light: light('L1', 'L2', 'low-saturation'), dark: dark('focused') },
+  },
+  skill: {
+    key: 'skill',
+    label: 'Skill',
+    icon: Layers,
+    theme: { light: light('L2', 'L3', 'refreshing'), dark: dark('lighter-navy') },
+  },
+  module: {
+    key: 'module',
+    label: 'Module',
+    icon: Layers,
+    theme: { light: light('L1', 'L3', 'layered'), dark: dark('layered') },
+  },
+  question: {
+    key: 'question',
+    label: 'Question',
+    icon: FileQuestion,
+    theme: { light: light('L1', 'L4', 'very-soft'), dark: dark('comfortable') },
+  },
+  'lesson-reader': {
+    key: 'lesson-reader',
+    label: 'Lesson reader',
+    icon: BookOpen,
+    theme: { light: light('L2', 'L4', 'minimal'), dark: dark('deep-soft') },
+  },
+  'sign-in': {
+    key: 'sign-in',
+    label: 'Sign in',
+    icon: LogIn,
+    theme: { light: light('L1', 'L2', 'gradient'), dark: dark('balanced') },
+  },
+  'admin-dashboard': {
+    key: 'admin-dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    admin: true,
+    theme: { light: light('L1', 'L4', 'structured'), dark: dark('structured') },
+  },
+  'admin-content': {
+    key: 'admin-content',
+    label: 'Content Manager',
+    icon: BookOpen,
+    admin: true,
+    studio: true,
+    theme: { light: light('L2', 'L4', 'structured'), dark: dark('layered') },
+  },
+  'admin-skills': {
+    key: 'admin-skills',
+    label: 'Skills',
+    icon: Layers,
+    admin: true,
+    theme: { light: light('L1', 'L3', 'structured'), dark: dark('structured') },
+  },
+  'admin-modules': {
+    key: 'admin-modules',
+    label: 'Modules',
+    icon: Layers,
+    admin: true,
+    theme: { light: light('L2', 'L3', 'structured'), dark: dark('layered') },
+  },
+  'admin-questions': {
+    key: 'admin-questions',
+    label: 'Questions',
+    icon: ListChecks,
+    admin: true,
+    theme: { light: light('L1', 'L4', 'structured'), dark: dark('structured') },
+  },
+  'question-editor': {
+    key: 'question-editor',
+    label: 'Question editor',
+    icon: FileText,
+    admin: true,
+    studio: true,
+    theme: { light: light('L1', 'L4', 'minimal'), dark: dark('minimal') },
+  },
+  'admin-import': {
+    key: 'admin-import',
+    label: 'Import',
+    icon: FileUp,
+    admin: true,
+    studio: true,
+    theme: { light: light('L2', 'L4', 'subtle'), dark: dark('subtle') },
+  },
+  'admin-backup': {
+    key: 'admin-backup',
+    label: 'Backup',
+    icon: Database,
+    admin: true,
+    theme: { light: light('L1', 'L4', 'subtle'), dark: dark('subtle') },
+  },
+  'admin-api': {
+    key: 'admin-api',
+    label: 'API status',
+    icon: Activity,
+    admin: true,
+    theme: { light: light('L2', 'L3', 'subtle'), dark: dark('subtle') },
+  },
+  'not-found': {
+    key: 'not-found',
+    label: 'Page not found',
+    icon: FileQuestion,
+    theme: { light: light('L1', 'L4', 'minimal'), dark: dark('muted') },
+  },
 };
 
-/** Ordered learner navigation. */
-export const LEARNER_NAV = ['home', 'courses', 'search', 'prompts', 'favorites', 'revision', 'progress', 'practice'];
-
-/** Ordered admin navigation groups. */
-export const ADMIN_NAV = [
-  { label: 'Overview', pages: ['admin-dashboard', 'admin-api'] },
-  { label: 'Code content', pages: ['admin-content'] },
-  { label: 'Database library', pages: ['admin-skills', 'admin-modules', 'admin-questions'] },
-  { label: 'Data', pages: ['admin-import', 'admin-backup'] },
-];
+/** Unknown routes fall back to this identity (learner and admin shells). */
+export const FALLBACK_PAGE = 'not-found';
 
 /**
- * First matching rule wins. Order matters: specific routes precede /admin.
+ * First matching rule wins. Order matters: nested and dynamic learner routes
+ * precede their parent; editor routes precede the admin questions list; every
+ * admin rule is exact so unknown /admin/... paths reach the fallback identity.
  */
 export const ROUTE_PAGES = [
   [/^\/$/, 'home'],
-  [/^\/courses/, 'courses'],
-  [/^\/skills/, 'courses'],
-  [/^\/modules/, 'courses'],
-  [/^\/questions/, 'courses'],
-  [/^\/search/, 'search'],
-  [/^\/prompts/, 'prompts'],
-  [/^\/favorites/, 'favorites'],
-  [/^\/revision/, 'revision'],
-  [/^\/progress/, 'progress'],
-  [/^\/practice/, 'practice'],
-  [/^\/admin\/login/, 'sign-in'],
-  [/^\/admin\/content/, 'admin-content'],
-  [/^\/admin\/skills/, 'admin-skills'],
-  [/^\/admin\/modules/, 'admin-modules'],
-  [/^\/admin\/questions\/new/, 'question-editor'],
-  [/^\/admin\/questions\/[^/]+\/edit/, 'question-editor'],
-  [/^\/admin\/questions/, 'admin-questions'],
-  [/^\/admin\/import/, 'admin-import'],
-  [/^\/admin\/backup/, 'admin-backup'],
-  [/^\/admin\/api/, 'admin-api'],
-  [/^\/admin/, 'admin-dashboard'],
+  [/^\/courses\/[^/]+\/articles\/[^/]+\/?$/, 'lesson-reader'],
+  [/^\/courses(?:\/[^/]+)?\/?$/, 'courses'],
+  [/^\/skills\/[^/]+\/?$/, 'skill'],
+  [/^\/modules\/[^/]+\/?$/, 'module'],
+  [/^\/questions\/[^/]+\/?$/, 'question'],
+  [/^\/search\/?$/, 'search'],
+  [/^\/prompts\/?$/, 'prompts'],
+  [/^\/favorites\/?$/, 'favorites'],
+  [/^\/revision\/?$/, 'revision'],
+  [/^\/admin\/login\/?$/, 'sign-in'],
+  [/^\/admin\/content\/?$/, 'admin-content'],
+  [/^\/admin\/skills\/?$/, 'admin-skills'],
+  [/^\/admin\/modules\/?$/, 'admin-modules'],
+  [/^\/admin\/questions\/(?:new|[^/]+\/edit)\/?$/, 'question-editor'],
+  [/^\/admin\/questions\/?$/, 'admin-questions'],
+  [/^\/admin\/import\/?$/, 'admin-import'],
+  [/^\/admin\/backup\/?$/, 'admin-backup'],
+  [/^\/admin\/api\/?$/, 'admin-api'],
+  [/^\/admin\/?$/, 'admin-dashboard'],
 ];
 
-export function pageForPath(pathname = '/') {
-  const match = ROUTE_PAGES.find(([pattern]) => pattern.test(pathname));
-  return PAGES[match ? match[1] : 'not-found'];
+/**
+ * Resolve a browser pathname to its configured page identity.
+ * Unknown paths, empty values and query/hash fragments are handled safely.
+ */
+export function pageForPath(pathname) {
+  if (typeof pathname !== 'string' || !pathname.startsWith('/')) {
+    return PAGES[FALLBACK_PAGE];
+  }
+  const path = pathname.split(/[?#]/, 1)[0] || '/';
+  const match = ROUTE_PAGES.find(([pattern]) => pattern.test(path));
+  return PAGES[match ? match[1] : FALLBACK_PAGE];
 }

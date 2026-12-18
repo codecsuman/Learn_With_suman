@@ -1,3 +1,5 @@
+import { highlightCode } from './highlightCode.js';
+
 /**
  * Progressive enhancement for sanitised lesson HTML.
  *
@@ -5,6 +7,7 @@
  *  - a Copy button for every fenced code block, copying the ORIGINAL text
  *    including indentation
  *  - a language label from `class="language-xxx"`
+ *  - lazy syntax highlighting when a code block approaches the viewport
  *  - a horizontal scroll wrapper for wide tables
  *  - safe link attributes
  *
@@ -16,6 +19,13 @@ function detectLanguage(code) {
   if (fromClass) return fromClass[1].toLowerCase();
   const explicit = code.getAttribute('data-language');
   return explicit ? explicit.toLowerCase() : '';
+}
+
+function alreadyHasHighlightSpans(code) {
+  if (!code) return false;
+  return Array.from(code.querySelectorAll('span')).some((span) =>
+    Array.from(span.classList).some((name) => name.startsWith('hljs-')),
+  );
 }
 
 export async function copyText(text) {
@@ -38,8 +48,59 @@ export async function copyText(text) {
 export function enhanceAnswer(root) {
   if (!root) return () => {};
 
+  let disposed = false;
   const cleanups = [];
   const timers = new Set();
+  const pendingHighlights = new Map();
+
+  const highlightBlock = (code, language) => {
+    if (disposed || !code || !code.isConnected) return;
+    if (code.dataset.highlighted) return;
+    if (alreadyHasHighlightSpans(code)) {
+      code.dataset.highlighted = 'true';
+      return;
+    }
+
+    code.dataset.highlighted = 'pending';
+    const source = code.textContent ?? '';
+    if (!source.trim()) {
+      code.dataset.highlighted = 'true';
+      return;
+    }
+
+    highlightCode(source, language)
+      .then((result) => {
+        if (disposed || !code.isConnected) return;
+        // highlight.js escapes the source before wrapping it in its own spans.
+        if (result.html) code.innerHTML = result.html;
+        if (result.language) code.dataset.highlightLanguage = result.language;
+        code.dataset.highlighted = 'true';
+      })
+      .catch(() => {
+        if (!disposed && code.isConnected) code.dataset.highlighted = 'plain';
+      });
+  };
+
+  const canObserve = typeof IntersectionObserver === 'function';
+  let observer = null;
+  if (canObserve) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const block = pendingHighlights.get(entry.target);
+          pendingHighlights.delete(entry.target);
+          observer.unobserve(entry.target);
+          if (block) highlightBlock(block.code, block.language);
+        }
+      },
+      { rootMargin: '240px 0px' },
+    );
+    cleanups.push(() => {
+      observer.disconnect();
+      pendingHighlights.clear();
+    });
+  }
 
   root.querySelectorAll('pre').forEach((pre) => {
     const shell = document.createElement('div');
@@ -50,6 +111,7 @@ export function enhanceAnswer(root) {
     const code = pre.querySelector('code');
     const language = detectLanguage(code);
     if (language) {
+      shell.dataset.lang = language;
       const label = document.createElement('span');
       label.className = 'code-lang';
       label.textContent = language;
@@ -63,6 +125,7 @@ export function enhanceAnswer(root) {
     button.setAttribute('aria-label', 'Copy code to clipboard');
 
     const onClick = async () => {
+      // textContent returns plain text even after spans are inserted.
       const text = code ? code.textContent : pre.textContent;
       try {
         await copyText(text ?? '');
@@ -80,6 +143,15 @@ export function enhanceAnswer(root) {
 
     button.addEventListener('click', onClick);
     shell.appendChild(button);
+
+    if (code) {
+      if (observer) {
+        pendingHighlights.set(pre, { code, language });
+        observer.observe(pre);
+      } else {
+        highlightBlock(code, language);
+      }
+    }
 
     cleanups.push(() => {
       button.removeEventListener('click', onClick);
@@ -104,6 +176,7 @@ export function enhanceAnswer(root) {
   });
 
   return () => {
+    disposed = true;
     timers.forEach((timer) => clearTimeout(timer));
     timers.clear();
     cleanups.forEach((fn) => {

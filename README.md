@@ -19,7 +19,7 @@
 ![Node](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?style=flat-square&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-181_passing-success?style=flat-square&logo=checkmarx&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-185_passing-success?style=flat-square&logo=checkmarx&logoColor=white)
 ![License](https://img.shields.io/badge/License-Personal-orange?style=flat-square)
 
 </div>
@@ -52,7 +52,7 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 
 | 📚 Parts | 🧩 Modules | 🎯 Learning Topics | 📄 Markdown Files | ✅ Tests |
 |:---:|:---:|:---:|:---:|:---:|
-| **6** | **61** | **1204** | **1316** | **181** |
+| **6** | **61** | **1204** | **1316** | **185** |
 
 </div>
 
@@ -67,6 +67,7 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 - 🔎 **Global search** across database answers and course articles
 - 💬 **Prompt library** with tag filters and exact copy
 - 🌙 **Light / Dark theme**, mobile friendly, keyboard friendly
+- 🎨 **Page-aware L1–L4 / D1–D4 palette** with one centralized route identity, separate light/dark environments and preserved semantic/syntax colours
 
 ### 📘 Hybrid Courses (File + Database)
 - ☕ **Java + DSA + Placement Preparation** course: 6 parts, 61 modules
@@ -230,7 +231,7 @@ Open 👉 **http://127.0.0.1:5173**
 ## 🧪 Tests & Checks
 
 ```bash
-npm --prefix server test                   # 181 tests
+npm --prefix server test                   # 185 tests
 npm --prefix client run build              # production build
 npm --prefix server run content:validate   # 1384 entities, 0 errors
 ```
@@ -283,7 +284,7 @@ Learn_With_Suman/
 - [x] Prompt library
 - [x] Java + DSA course with 1204 topics
 - [x] Live deployment (Vercel + Render + Atlas)
-- [ ] Syntax highlighting for code blocks
+- [x] Syntax highlighting for code blocks
 - [ ] Math and diagram support
 - [ ] File watcher for instant content refresh
 - [ ] Full-part and mixed-source exports

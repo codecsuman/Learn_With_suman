@@ -61,7 +61,7 @@ function StatTile({ label, value, tone = 'default' }) {
       <p
         className={[
           'mt-1.5 text-2xl font-bold leading-none tabular-nums',
-          tone === 'good' ? 'text-success' : tone === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-ink',
+          tone === 'good' ? 'text-success' : tone === 'warn' ? 'text-warning' : 'text-ink',
         ].join(' ')}
       >
         {value}
@@ -205,7 +205,7 @@ export default function ContentManagerPage() {
           <>
             <Link
               to="/courses/file%3Ajava"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surface-2"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-control bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surface-2"
             >
               <BookOpen size={14} aria-hidden="true" />
               Open Java syllabus
@@ -214,7 +214,7 @@ export default function ContentManagerPage() {
               type="button"
               onClick={resource.reload}
               disabled={resource.loading}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent transition hover:opacity-90 disabled:opacity-60"
             >
               <RefreshCw
                 size={14}
@@ -550,7 +550,7 @@ export default function ContentManagerPage() {
               </p>
             ) : (
               <>
-                <ul className="divide-y divide-line">
+                <ul className="admin-list">
                   {visibleTopics.map((entity) => {
                     const course = courseFor(entity);
                     const moduleEntry = moduleFor(entity);
@@ -592,7 +592,7 @@ export default function ContentManagerPage() {
                             {course && (
                               <Link
                                 to={`/courses/${encodeURIComponent(course.id)}/articles/${encodeURIComponent(entity.id)}`}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-medium text-ink transition hover:border-accent hover:text-accent"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-control px-2.5 text-xs font-medium text-ink transition hover:border-accent hover:text-accent"
                               >
                                 {readLabel}
                                 <ArrowRight size={12} aria-hidden="true" />
@@ -662,7 +662,7 @@ export default function ContentManagerPage() {
                 No parts or modules match these filters.
               </p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="admin-list">
                 {scopes.map((scope) => {
                   const entity = byId.get(scope.id);
                   const sourcePath = entity?.sourcePath ?? '';

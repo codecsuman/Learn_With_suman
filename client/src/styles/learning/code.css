@@ -1,11 +1,13 @@
 /* ---------------------------------------------------------------------------
-   Code blocks: shell, header, copy button, syntax tokens
-   Code surfaces stay dark in both themes.
+   Code blocks: shell, header, copy button, syntax highlighting
+   Code surfaces stay dark in both themes, so syntax colours use VS Code Dark+
+   in both light and dark mode. All colours come from tokens.css.
    --------------------------------------------------------------------------- */
 
 .code-shell {
   position: relative;
   margin-top: 1em;
+  max-width: 100%;
 }
 
 .code-shell pre {
@@ -55,21 +57,21 @@
   font-weight: 600;
   padding: 0.22rem 0.6rem;
   border-radius: 7px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(var(--code-copy-border));
+  background: rgb(var(--code-copy-bg));
   color: rgb(var(--code-text));
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .code-copy:hover {
-  background: rgb(255 255 255 / 0.16);
-  border-color: rgb(255 255 255 / 0.35);
+  background: rgb(var(--code-copy-bg-hover));
+  border-color: rgb(var(--code-copy-border-hover));
 }
 
 .code-copy[data-state='copied'] {
-  color: rgb(var(--syn-string));
-  border-color: rgb(var(--syn-string) / 0.6);
+  color: rgb(var(--code-success));
+  border-color: rgb(var(--code-success) / 0.6);
 }
 
 /* Plain-language output blocks read differently from source code. */
@@ -85,36 +87,84 @@
   overflow-x: auto;
 }
 
-/* Syntax tokens - populated by the render-time highlighter. */
-.tok-keyword {
+/* Syntax highlighting - highlight.js classes mapped to --syn-* tokens. */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-tag,
+.hljs-name,
+.hljs-literal,
+.hljs-meta .hljs-keyword {
   color: rgb(var(--syn-keyword));
 }
 
-.tok-string {
+.hljs-control,
+.hljs-keyword.hljs-control {
+  color: rgb(var(--syn-control));
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-addition {
   color: rgb(var(--syn-string));
 }
 
-.tok-number {
+.hljs-number {
   color: rgb(var(--syn-number));
 }
 
-.tok-comment {
+.hljs-comment,
+.hljs-quote {
   color: rgb(var(--syn-comment));
   font-style: italic;
 }
 
-.tok-function {
+.hljs-function,
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
   color: rgb(var(--syn-function));
 }
 
-.tok-type {
+.hljs-title.class_,
+.hljs-class .hljs-title,
+.hljs-type,
+.hljs-built_in,
+.hljs-selector-class,
+.hljs-selector-id {
   color: rgb(var(--syn-type));
 }
 
-.tok-annotation {
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params,
+.hljs-attr,
+.hljs-attribute,
+.hljs-property {
+  color: rgb(var(--syn-variable));
+}
+
+.hljs-annotation,
+.hljs-meta,
+.hljs-doctag {
   color: rgb(var(--syn-annotation));
 }
 
-.tok-punct {
+.hljs-punctuation,
+.hljs-operator {
   color: rgb(var(--syn-punct));
+}
+
+.hljs-deletion {
+  color: rgb(var(--syn-control));
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
 }

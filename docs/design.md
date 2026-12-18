@@ -2,9 +2,7 @@
 
 ## 1. Design principles
 
-1. **Reading first.** The learner view is a documentation reader: calm warm-neutral background with subtle
-   emerald/teal gradient accents, generous line height, wide-but-measured content column and a
-   GeeksforGeeks-style course reader with sticky syllabus, table of contents and reading progress.
+1. **Reading first.** The learner view is a documentation reader: calm, page-tinted backgrounds with subtle L-family gradients, generous line height, a wide-but-measured content column and a GeeksforGeeks-style course reader with sticky syllabus, table of contents and reading progress.
 2. **Nothing fake.** Every number on screen comes from MongoDB or the file registry. No placeholder
    buttons, no hardcoded lessons.
 3. **State is always visible.** Every fetched region has explicit loading, empty, error and retry states.
@@ -13,46 +11,54 @@
 
 ## 2. Colour tokens
 
-Defined in `client/tailwind.config.js` and mirrored as CSS variables in
-`client/src/styles/tokens.css` (base, module and topic colours) and `client/src/styles/pages.css` (page
-identities). `index.css` only imports the stylesheet files.
+Defined in `client/tailwind.config.js` and mirrored as CSS variables across
+`client/src/styles/themes/palette.css` (supplied L1–L4 / D1–D4 primitives),
+`themes/light.css` and `themes/dark.css` (global theme), `tokens.css` (semantic, topic,
+syntax and component roles) and `pages/identities.css` (page environments). `index.css`
+only imports the stylesheet files.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg` | `#f6f7fb` | `#080e14` | app background |
-| `surface` | `#ffffff` | `#0f1820` | cards, sidebar |
-| `surface-2` | `#f1f4f9` | `#182530` | code blocks, table stripes |
-| `border` | `#e0e6ee` | `#243542` | dividers, inputs |
-| `text` | `#0f172a` | `#e4eef4` | primary text |
-| `muted` | `#607086` | `#91a6b4` | secondary text |
-| `accent` | `#0d7469` | `#2dd4bf` | links, primary buttons, focus |
-| `accent-soft` | `#e8f8f4` | `#0b3a37` | selected nav, badges |
-| `danger` | `#dc2626` | `#f87171` | delete, errors |
-| `success` | `#16a34a` | `#4ade80` | saved, done |
+| `bg` | `#f7fafc` | `#111d37` | App fallback background |
+| `surface` | `#fcfeff` | `#1f3460` | Cards, dialogs, elevated panels |
+| `surface-2` | `#eef4f8` | `#283e6d` | Inline code, stripes, hover |
+| `border` | `#cddbe4` | `#3e578b` | Decorative dividers, borders |
+| `border-control` | `#738599` | `#8597b7` | Inputs, selects, textareas, outlined buttons |
+| `text` | `#0f172a` | `#eff0f4` | Primary text |
+| `muted` | `#4e5d70` | `#adbad2` | Secondary text |
+| `accent` | `#0d7469` | `#2dd4bf` | Links, primary buttons, focus |
+| `accent-soft` | `#e8f8f4` | `#0b3a37` | Selected nav, badges |
+| `danger` | `#b91c1c` | `#fca5a5` | Delete, errors |
+| `success` | `#166534` | `#4ade80` | Saved, done |
+| `warning` / `warning-soft` | `#92400e` / `#fffbeb` | `#fbbf24` / `#382a07` | Warnings, drafts |
+| `favorite` | `#92400e` | `#fbbf24` | Favourites |
+| `on-accent` / `on-danger` | `#ffffff` | `#091324` | Text on solid accent/danger fills |
+| `overlay` | `#0f172a` | `#091226` | Modal/drawer backdrops |
 
-The page background also has subtle fixed radial gradients (emerald at top-left, warm amber at top-right).
-Contrast: body text ≥ 7:1 on both themes; muted text ≥ 4.6:1. Focus ring is a 2px accent outline with a
-2px offset, never removed.
+The routed shell layer adds a page identity gradient over the global theme. Contrast is
+verified by tests from the actual RGB values, including alpha blends: body text 7:1,
+normal text and semantic tones 4.5:1, and large text/icons/UI boundaries 3:1. Focus is a
+2 px accent outline with a 2 px offset, never removed.
 
-### 2.1 Page identities (pastel)
+### 2.1 Page identities
 
-Each route owns one pastel identity, set once by the layout as `data-page` from
-`client/src/config/pages.js` and defined in `client/src/styles/pages.css`:
+Each route owns one identity, set once by the layout as `data-page` from
+`client/src/config/pages.js` and defined for light and dark in
+`client/src/styles/pages/identities.css`:
 
-| Area | Pages and colours |
+| Area | Pages and light palette intent |
 | --- | --- |
-| Learner | Home teal · Courses violet · Search blue · Prompts fuchsia · Favorites amber · Revision orange · Progress emerald · Practice rose · Sign in indigo |
-| Studio | Content Manager cyan · Question editor pink · Import gold |
-| Admin | Dashboard indigo · Skills lime · Modules and Questions sky · Backup stone · API status mint · Not found stone |
+| Learner | Home L2/L4 · Courses L1/L4 · Search L2/L4 · Prompts L2/L3 · Favorites L3/L4 · Revision L1/L2 · Sign in L1/L2 · Skill L2/L3 · Module L1/L3 · Question L1/L4 · Lesson reader L2/L4 |
+| Studio | Content Manager L2/L4 · Question editor L1/L4 · Import L2/L4 |
+| Admin | Dashboard L1/L4 · Skills L1/L3 · Modules L2/L3 · Questions L1/L4 · Backup L1/L4 · API status L2/L3 · Not found L1/L4 |
 
-Every identity defines `--pg` (solid), `--pg-soft` (pastel background), `--pg-line` (border at 35 % light /
-45 % dark) and `--pg-ink` (text on the pastel). Components use only those tokens (`pg`, `pg-soft`, `pg-line`,
-`pg-ink`). Brand teal remains the colour of primary buttons, links and focus rings; module colours still
-win inside lessons; semantic status and difficulty colours are never replaced.
-
-All 17 ink-on-soft pairs were contrast-checked: the lowest ratio is 6.93:1 (API status, light), well above
-WCAG AA 4.5:1. Admin and studio screens also show a thin "Admin" or "Studio" strip so owner mode is always
-explicit.
+Every identity also has a complete dark block: D4 is the foundation, deeper navy
+variants form backgrounds, and D3 lifts headers/elevated surfaces. Shells use the
+identity for the full-page background, header, sidebar/drawer, navigation, footer and
+page borders. Brand teal remains the colour of primary buttons, links and focus rings;
+module/topic colours still win inside lessons; semantic status and difficulty colours
+are never replaced. Code blocks keep independent dark surfaces and VS Code-style syntax
+colours in both themes.
 
 ## 3. Typography
 
@@ -114,8 +120,8 @@ accents; no heavy glassmorphism.
 - Tables: full width, sticky header optional, horizontal scroll container with `overflow-x:auto` and a
   visible scrollbar; cell padding `8px 12px`; header `surface-2`.
 - Inline code: `surface-2`, 0.9em, `border-radius 4px`, no colour change.
-- Fenced code: `surface-2`, 13px, `overflow-x:auto`, language label top-right, **Copy** button that copies
-  the original text including indentation, `white-space: pre`.
+- Fenced code: `--code-bg` (dark in both themes), 13px, `overflow-x:auto`, language label top-left,
+  **Copy** button that copies the original text including indentation, `white-space: pre`.
 - Links: accent colour, underlined on hover, `rel="noopener noreferrer"` for external.
 - Long words/URLs break with `overflow-wrap:anywhere`; images are constrained to `max-width:100%`.
 

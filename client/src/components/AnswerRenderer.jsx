@@ -27,14 +27,58 @@ export const ALLOWED_ATTR = [
   'class',
 ];
 
+const HLJS_CLASS = /^hljs-[a-z0-9_-]+$/i;
+const HLJS_MODIFIER_CLASSES = new Set([
+  'function_',
+  'class_',
+  'language_',
+  'inherited__',
+  'constant_',
+  'invoke__',
+]);
+
+function cleanHighlightClasses(root) {
+  for (const span of Array.from(root.querySelectorAll('span'))) {
+    const classes = Array.from(span.classList).filter(
+      (name) => HLJS_CLASS.test(name) || HLJS_MODIFIER_CLASSES.has(name),
+    );
+    const keep = Boolean(span.closest('code')) && classes.some((name) => HLJS_CLASS.test(name));
+    if (!keep) {
+      // Unwrap the disallowed span so its text is kept.
+      span.replaceWith(...span.childNodes);
+      continue;
+    }
+    span.className = classes.join(' ');
+  }
+
+  for (const element of root.querySelectorAll('[class]')) {
+    if (element.tagName === 'SPAN' && element.closest('code')) continue;
+    if (element.tagName === 'CODE') {
+      const match = /(?:^|\s)(language-[\w+#.-]+)/i.exec(element.className);
+      if (match) element.className = match[1].toLowerCase();
+      else element.removeAttribute('class');
+      continue;
+    }
+    element.removeAttribute('class');
+  }
+}
+
 export function sanitizeAnswer(html) {
-  return DOMPurify.sanitize(html ?? '', {
+  const clean = DOMPurify.sanitize(html ?? '', {
     ALLOWED_TAGS,
     ALLOWED_ATTR,
     ALLOW_DATA_ATTR: false,
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'option', 'svg', 'math'],
     FORBID_ATTR: ['style', 'srcset', 'onerror', 'onload', 'onclick', 'onmouseover'],
   });
+
+  // DOMPurify does not filter CSS class values, so enforce the small
+  // syntax-highlighting allow-list separately: language-* on code and
+  // hljs-* on spans inside code only.
+  const template = document.createElement('template');
+  template.innerHTML = clean;
+  cleanHighlightClasses(template.content);
+  return template.innerHTML;
 }
 
 export default function AnswerRenderer({ html, className = '' }) {

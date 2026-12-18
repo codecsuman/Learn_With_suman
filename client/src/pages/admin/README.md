@@ -1,0 +1,302 @@
+# Admin Studio — README
+
+This document covers the owner/admin screens of **Learn With Suman**:
+
+- the colour layers and how an admin route gets its page environment,
+- the structure of `AdminShell` and the admin screens,
+- the classes and accessibility rules used there.
+
+Related docs:
+
+- Learner pages → [`../README.md`](../README.md)
+- Full frontend architecture → [`../../../README.md`](../../../README.md)
+- Design system → [`../../../../docs/design.md`](../../../../docs/design.md)
+
+---
+
+## 1. Colour logic
+
+Admin colours are layered. Each layer has one job and must not leak into another.
+
+| Layer | Tokens | Owner | Used for |
+| --- | --- | --- | --- |
+| 1. Primitives | `--l1`–`--l4`, `--d1`–`--d4`, neutral anchors | `styles/themes/palette.css` | Raw supplied palette families; never referenced by components directly |
+| 2. Global theme | `--bg`, `--surface`, `--surface-2`, `--border`, `--border-control`, `--text`, `--muted`, `--accent`, `--danger`, `--success`, `--warning`, `--favorite`, `--overlay` | `styles/themes/light.css` + `dark.css` | App surfaces, readable text, brand actions, semantic status |
+| 3. Page identity | `--pg-bg`, `--pg-bg-2`, `--pg-grad-start/end`, `--pg-header-bg`, `--pg-soft`, `--pg-section`, `--pg-sidebar-bg`, `--pg-hover`, `--pg-border`, `--pg-line`, `--pg`, `--pg-ink` | `styles/pages/identities.css` | The current admin/studio page environment |
+| 4. Semantic | `--status-*`, `--diff-*`, `--topic-*`, `--callout-*`, `--syn-*`, code surfaces | `styles/tokens.css` | Published/draft/pending, difficulty, learning topics, callouts, syntax |
+| 5. Component | `--pg-line-alpha`, `--ctx-line-alpha`, editor selection, code-copy alpha | `styles/tokens.css` + component sheets | Only values that genuinely belong to a shared component |
+
+### 1.1 How a page gets its environment
+
+1. `config/pages.js` defines each identity in `PAGES`:
+   `{ key, label, icon, theme: { light, dark }, admin?, studio? }`.
+   `theme.light` records the L-family intent; `theme.dark` records the D4 foundation,
+   D3 elevation and depth label.
+2. `ROUTE_PAGES` maps URL patterns to keys. First match wins:
+   - `/admin/login` → `sign-in` (outside `AdminShell`);
+   - `/admin/questions/new` and `/admin/questions/:id/edit` → `question-editor`;
+   - every other admin path is exact (`/admin`, `/admin/content`, `/admin/skills`, …);
+   - unknown `/admin/*` paths → `not-found`.
+3. `AdminShell` calls `pageForPath(location.pathname)` **once** and sets
+   `data-page={page.key}` on its root `.app-shell` element. `AdminLoginPage` sets
+   `data-page="sign-in"` on its `.auth-page` root because it has no shell.
+4. `styles/pages/identities.css` provides a light block and a complete `.dark` block for
+   every identity. The shell, sidebar, drawer, mobile bar, footer, mode strip and page
+   header inherit those tokens.
+5. Pages and components never check the route or choose a page colour.
+
+### 1.2 Admin and studio page intents
+
+Light entries name the supplied families; dark entries always use the D4 foundation with
+D3 elevation. Exact RGB values live in `styles/pages/identities.css`.
+
+| Page key | Routes | Light intent | Dark intent |
+| --- | --- | --- | --- |
+| `sign-in` | `/admin/login` | L1 / L2 gradient, separated card | Balanced D4 + D3 |
+| `admin-dashboard` | `/admin` | L1 / L4 | Structured deep navy |
+| `admin-content` | `/admin/content` | L2 / L4 | Layered navy rows |
+| `admin-skills` | `/admin/skills` | L1 / L3 | Controlled admin variation |
+| `admin-modules` | `/admin/modules` | L2 / L3 | Layered navy |
+| `admin-questions` | `/admin/questions` | L1 / L4 | Structured navy |
+| `question-editor` | `/admin/questions/new`, `/admin/questions/:id/edit` | L1 / L4, minimal decoration | Minimal navy |
+| `admin-import` | `/admin/import` | L2 / L4 | Subtle variation |
+| `admin-backup` | `/admin/backup` | L1 / L4 | Subtle variation |
+| `admin-api` | `/admin/api` | L2 / L3 | Subtle variation; status colours preserved |
+| `not-found` | unmatched admin path | L1 / L4 | Muted navy |
+
+Notes:
+
+- A page with **`studio: true`** shows the thin strip label **`Studio`**; every other admin
+  screen shows **`Admin`** (`AdminShell`: `{page.studio ? 'Studio' : 'Admin'}`).
+- `/admin/login` is outside `AdminShell` and uses the standalone auth layout.
+- The editor routes are matched before the general questions list.
+- Unknown admin paths still render inside `AdminShell`, with the `not-found` identity.
+
+### 1.3 Page tokens and Tailwind
+
+`tailwind.config.js` maps every token through `rgb(var(--token) / <alpha-value>)`, so
+opacity modifiers work everywhere.
+
+| Tailwind name | CSS variable | Meaning |
+| --- | --- | --- |
+| `pg` | `--pg` | Accessible identity colour for icons/text |
+| `pg-soft` | `--pg-soft` | Active nav, icon tile, header-adjacent surface |
+| `pg-line` | `--pg-line` | Decorative border (paired with `--pg-line-alpha`) |
+| `pg-ink` | `--pg-ink` | Readable text on the identity surface |
+| `pg-bg`, `pg-header-bg`, `pg-section`, `pg-sidebar-bg`, `pg-hover`, `pg-border` | matching `--pg-*` | Extended page environment |
+| `bg`, `surface`, `surface-2` | `--bg`, `--surface`, `--surface-2` | Global app and card surfaces |
+| `line` | `--border` | Decorative borders and dividers |
+| `control` | `--border-control` | Inputs, selects, textareas and outlined buttons |
+| `ink`, `muted` | `--text`, `--muted` | Primary and secondary text |
+| `accent`, `accent-soft` | `--accent`, `--accent-soft` | Brand teal actions, links, focus |
+| `danger`, `success`, `warning`, `warning-soft`, `favorite` | matching | Semantic status tones |
+| `on-accent`, `on-danger`, `overlay` | matching | Text on solid fills; modal/drawer backdrop |
+
+### 1.4 Rules that keep the logic clean
+
+1. **The page environment is scenery; teal is action.** Page tint belongs on shell,
+   sidebar, header, strip and quiet navigation surfaces. Primary buttons, links and
+   focus rings stay brand `accent`.
+2. **Semantic colours are never recoloured by a page.** Delete/error stays danger,
+   saved stays success, drafts stay warning, favourites stay favourite.
+3. **Never inject page colours into content semantics.** Module/topic context,
+   difficulty, status and syntax highlighting keep their own tokens.
+4. **No competing page contexts.** Only the shell root (or the standalone auth page)
+   carries `data-page`. Navigation items do not set their own `data-page`.
+5. **Dark mode uses no pure black or white.** D4 and its deeper navy variants form the
+   background; D3 lifts headers and panels; cards use the global dark surface.
+6. **Controls need a visible boundary.** `components/forms.css` applies
+   `--border-control` to inputs/selects/textareas and outlined buttons; focus styles
+   still override.
+
+### 1.5 Semantic tones in admin screens
+
+| Meaning | Classes / token | Where |
+| --- | --- | --- |
+| Primary / create / save | `bg-accent text-on-accent`, `bg-accent-soft text-accent` | Buttons, active tabs, new-row pills, preview pill |
+| Destructive / error | `border-danger/30 bg-danger/10 text-danger`, solid `bg-danger text-on-danger` | Form errors, confirm dialog, validation issues |
+| Success / saved | `border-success/30 bg-success/10 text-success`, `text-accent` icons | Saved banner, backup checklist, valid file |
+| Warning / stale data | `border-warning/50 bg-warning/10 text-warning`, `bg-warning-soft` | Import duplicate/stale-preview states, stale backup warnings |
+| Favourite | `border-favorite/50 bg-favorite/10 text-favorite` | Study controls on learner pages |
+| Status badges | `ContentStatusBadge` (`--status-*`) | Content Manager and course topics |
+| API health | `success`, `diff-medium`, `danger` | API status pills |
+| Neutral metadata | `bg-surface-2 text-muted`, `border-line` | Counts, chips, secondary buttons |
+
+### 1.6 Contrast
+
+Contrast is verified by the client test suite from the actual RGB tokens, including
+alpha blends for translucent surfaces and text:
+
+- normal text and semantic tones: **4.5:1** minimum;
+- body text: **7:1** where checked;
+- large text, icons, focus marks, control boundaries and page borders: **3:1**.
+
+This covers every configured page in both themes, the global brand/status tones, form
+boundaries, the mode strip, admin row hover, mobile header/nav and the auth gradient.
+Admin screens were also visually checked at 390, 768, 1024 and 1440 px in light and dark.
+
+---
+
+## 2. Structure
+
+### 2.1 Route guard and shell
+
+```text
+/admin/login                     AdminLoginPage        (.auth-page, data-page="sign-in")
+/admin/*  ── RequireOwner ──►     AdminShell
+                                 ├─ desktop aside   .app-sidebar (fixed, w-64, lg+)
+                                 ├─ mobile header   .app-mobile-header (sticky h-14, <lg)
+                                 ├─ mobile drawer   .app-drawer-panel + bg-overlay/45
+                                 ├─ mode strip      .admin-strip ("Studio"/"Admin" + page label)
+                                 ├─ main            .app-main (mx-auto max-w-7xl)
+                                 └─ footer          .app-footer
+```
+
+- `RequireOwner` blocks every `/admin` child until the owner session is verified.
+- `AdminShell` sets `data-page` once on `<div className="app-shell admin-shell ...">`.
+- The drawer closes on route change, `Escape` and overlay click; body scroll is locked
+  while it is open.
+- Change an identity in `config/pages.js` plus `styles/pages/identities.css`; never in a
+  page component.
+
+### 2.2 Sidebar navigation
+
+| Group | Items |
+| --- | --- |
+| Overview | Dashboard (`/admin`, exact) |
+| Code content | Content Manager (`/admin/content`) |
+| Database library | Skills, Modules, Questions |
+| Data | Import, Backup |
+| System | API status |
+
+Footer: signed-in owner name, **View as learner**, **Log out** (spinner while pending)
+and the theme toggle.
+
+Active and inactive nav rows use the **current page** environment:
+
+```text
+active   : page-bg page-ink border-pg font-semibold
+inactive : border-transparent text-ink/80 hover:bg-pg-hover hover:text-ink
+```
+
+The icon tile is `page-tile` when active and `bg-surface-2 text-muted` otherwise.
+No nav item sets its own `data-page`.
+
+### 2.3 Screens
+
+#### AdminLoginPage — `/admin/login`
+
+Centred `.auth-page` with a full-page L1/L2 (dark D4/D3) gradient, brand row, and a
+separated `.auth-card` containing username, password, show/hide toggle, submit button
+and inline error. Already signed-in owners are redirected to their destination.
+
+#### AdminDashboardPage — `/admin`
+
+`PageHeader` (Refresh), six live count tiles (Skills, Modules, Questions, Marked done,
+Favourites, Notes), an empty state, a recent-questions list (`.admin-list`) and a
+content-editing card with links to the library screens.
+
+#### ContentManagerPage — `/admin/content`
+
+`PageHeader` with syllabus/reload actions, eight preparation stat tiles, validation
+panel, code-command cards, topic filters and a paginated content list. Row lists use
+`.admin-list`; status, preparation and validation keep semantic tones.
+
+#### SkillsAdminPage, ModulesAdminPage, QuestionsAdminPage
+
+CRUD lists for the database library. Shared patterns: filters, create/edit forms,
+inline validation, row controls, confirm dialogs and empty/loading/error states.
+`SkillsAdminPage` defensively treats a null API payload as an empty list.
+
+#### QuestionEditorPage — `/admin/questions/new`, `/admin/questions/:id/edit`
+
+Lazy TipTap editor (kept out of the learner bundle): skill/module selects, title and
+tags, Write/Preview segmented control, save/cancel actions, dirty-state warning and
+inline success/error banners. The page uses the minimal `question-editor` identity; the
+editor's prose and code colours remain semantic.
+
+#### AdminImportPage, AdminBackupPage, ApiStatusPage
+
+- **Import** (`/admin/import`): destination selectors, format-aware text/file input,
+  preview with duplicate/error rows, stale-preview warning, then commit.
+- **Backup** (`/admin/backup`): JSON export, validated restore preview, typed
+  confirmation and pre-restore safety snapshot.
+- **API status** (`/admin/api`): read-only system cards and endpoint table; status pills
+  keep success/warning/danger meaning.
+
+### 2.4 Shared admin building blocks
+
+| Pattern | Classes / component |
+| --- | --- |
+| Shell | `.app-shell`, `.app-sidebar`, `.app-mobile-header`, `.app-drawer-panel`, `.app-footer` |
+| Page header | `PageHeader` → `.page-header` + page icon tile |
+| Mode strip | `.admin-strip` |
+| Card | `surface-card` or `rounded-card border border-line bg-surface shadow-card` |
+| Admin rows | `.admin-list` (page-tinted separators and hover) |
+| Form controls | `components/forms.css` → `--border-control`; focus utilities remain visible |
+| Primary button | `Button` default → `bg-accent text-on-accent` |
+| Secondary button | `border-control bg-surface text-ink hover:bg-surface-2` |
+| Danger button | `bg-danger text-on-danger` |
+| Error alert | `rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger` |
+| Skeleton | `.skeleton` (`animate-pulse rounded-md bg-surface-2`) |
+| Dialog | `ConfirmDialog` with overlay `bg-overlay/50`, panel `bg-surface shadow-lift` |
+
+---
+
+## 3. Class and file reference
+
+### 3.1 Custom classes
+
+| Class | File | Properties |
+| --- | --- | --- |
+| `.app-shell` | `layouts/shell.css` | Full-page page background + radial/linear identity gradient |
+| `.app-sidebar` | `layouts/shell.css` | Sidebar identity surface, border and top highlight |
+| `.app-mobile-header` / `.app-mobile-nav` | `layouts/shell.css` | Translucent identity header/bottom bar + page border |
+| `.app-drawer-panel` / `.app-drawer-header` | `layouts/shell.css` | Drawer surface and page border |
+| `.page-header` | `layouts/shell.css` | Identity band: page border, header tint, subtle gradient |
+| `.auth-page` / `.auth-card` | `layouts/shell.css` | Standalone gradient and separated card |
+| `.admin-strip` | `admin/admin.css` | Page header gradient, bottom border and ink |
+| `.admin-list` | `admin/admin.css` | Row separators (`--pg-border/80`) and page hover (`--pg-hover/60`) |
+| `.surface-card` | `components/surfaces.css` | Global surface, border, radius and card shadow |
+| `.section-label` | `components/surfaces.css` | Uppercase tracked muted label |
+| `.animate-rise` | `components/surfaces.css` | Shared entry animation |
+| `.tiptap` | `admin/editor.css` | Editor typography, placeholder, tables and selected cells |
+| `.skeleton` | `learning/reader.css` | Pulsing loading block |
+
+### 3.2 Tailwind theme extensions
+
+| Utility | Value / formula |
+| --- | --- |
+| Colour utilities | `rgb(var(--token) / <alpha-value>)` |
+| `rounded-card` | `1rem` |
+| `shadow-card` | `0 1px 2px rgb(var(--shadow-color) / 0.04), 0 6px 20px -14px rgb(var(--shadow-color) / 0.14)` |
+| `shadow-lift` | `0 18px 40px -24px rgb(var(--shadow-color) / 0.35)` |
+| `font-sans` | `Inter, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif` |
+| `font-mono` | `JetBrains Mono, Cascadia Code, Consolas, Courier New, monospace` |
+
+### 3.3 Responsive and accessibility notes
+
+- **Breakpoints:** base → `sm` 640 → `md` 768 → `lg` 1024 (sidebar appears) → `xl` 1280.
+- **Focus:** 2 px accent outline with 2 px offset; dialogs/drawers close on Escape.
+- **Forms:** every input has a visible label; icon buttons have `aria-label`/`title`.
+- **Live regions:** `role="status"` for saved/copied messages, `role="alert"` for errors,
+  `aria-busy` on loading regions.
+- **Motion:** spin/pulse plus `.animate-rise`; all reduced under
+  `prefers-reduced-motion`.
+- **Danger confirmations:** destructive actions use `ConfirmDialog`; deleting a
+  question requires typing its exact title.
+
+---
+
+## 4. Where to change what
+
+| Goal | Files |
+| --- | --- |
+| Add or recolour an admin page identity | `config/pages.js` (`PAGES`, `ROUTE_PAGES`) + `styles/pages/identities.css` |
+| Add an admin sidebar destination | `NAV_GROUPS` in `layouts/AdminShell.jsx` |
+| Add an admin route | `routes/AppRoutes.jsx` inside the `RequireOwner` → `AdminShell` branch |
+| Change the mode strip | `.admin-strip` in `styles/admin/admin.css` + markup in `layouts/AdminShell.jsx` |
+| Change card/shadow tokens | `tailwind.config.js` + `styles/themes/light.css` / `dark.css` |
+| Change a control boundary | `--border-control` in `themes/light.css` / `dark.css` |
+| Change an admin screen layout | The matching `pages/admin/*.jsx`; keep using `PageHeader`, `Button`, `RowControls`, `ConfirmDialog` and token classes |
+| Change editor/prose styling | `styles/admin/editor.css` + `styles/learning/prose.css` |

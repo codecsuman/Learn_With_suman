@@ -1,0 +1,120 @@
+/* ---------------------------------------------------------------------------
+   Shared app chrome: learner + admin shells, sidebar, mobile bars and auth.
+   These classes consume the page identity tokens set on [data-page], so one
+   shell implementation drives light and dark themes for every page.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  .app-shell {
+    min-height: 100vh;
+    isolation: isolate;
+    color: rgb(var(--text));
+    background-color: rgb(var(--pg-bg));
+    background-image:
+      radial-gradient(1100px 560px at 8% -12%, rgb(var(--pg-grad-start) / 0.72), transparent 62%),
+      radial-gradient(960px 520px at 100% 0%, rgb(var(--pg-grad-end) / 0.62), transparent 58%),
+      linear-gradient(180deg, rgb(var(--pg-bg)) 0%, rgb(var(--pg-bg-2)) 100%);
+    background-attachment: fixed;
+  }
+
+  .app-sidebar {
+    border-color: rgb(var(--pg-border));
+    background-color: rgb(var(--pg-sidebar-bg));
+    background-image: radial-gradient(
+      360px 280px at 20% 0%,
+      rgb(var(--pg-grad-start) / 0.28),
+      transparent 70%
+    );
+    color: rgb(var(--text));
+  }
+
+  .app-drawer-panel {
+    border-right: 1px solid rgb(var(--pg-border));
+    background-color: rgb(var(--pg-sidebar-bg));
+    color: rgb(var(--text));
+  }
+
+  .app-mobile-header {
+    border-bottom: 1px solid rgb(var(--pg-border));
+    background-color: rgb(var(--pg-header-bg) / 0.96);
+    color: rgb(var(--text));
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .app-mobile-nav {
+    border-top: 1px solid rgb(var(--pg-border));
+    background-color: rgb(var(--pg-header-bg) / 0.96);
+    color: rgb(var(--muted));
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .app-mobile-tab {
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .app-mobile-tab:hover {
+    background-color: rgb(var(--pg-hover) / 0.65);
+  }
+
+  .app-main {
+    min-width: 0;
+  }
+
+  .app-footer {
+    border-top: 1px solid rgb(var(--pg-border));
+    padding-top: 0.9rem;
+    color: rgb(var(--muted));
+  }
+
+  .app-shell-divider {
+    border-color: rgb(var(--pg-border));
+  }
+
+  .page-header {
+    border: 1px solid rgb(var(--pg-border));
+    background-color: rgb(var(--pg-header-bg));
+    background-image:
+      radial-gradient(560px 220px at 8% 0%, rgb(var(--pg-grad-start) / 0.35), transparent 68%),
+      linear-gradient(100deg, rgb(var(--pg-header-bg)) 0%, rgb(var(--pg-soft)) 60%, rgb(var(--pg-section)) 100%);
+  }
+
+  .page-header .page-tile {
+    border-color: rgb(var(--pg-border));
+    background-color: rgb(var(--surface) / 0.72);
+  }
+
+  .app-drawer-header {
+    border-bottom: 1px solid rgb(var(--pg-border));
+  }
+
+  /* Standalone auth screen: balanced full-page palette gradient with a
+     clearly separated near-white / elevated navy card. */
+  .auth-page {
+    color: rgb(var(--text));
+    background-color: rgb(var(--pg-bg));
+    background-image:
+      radial-gradient(900px 540px at 14% 6%, rgb(var(--pg-grad-start) / 0.86), transparent 62%),
+      radial-gradient(820px 520px at 94% 96%, rgb(var(--pg-grad-end) / 0.82), transparent 60%),
+      linear-gradient(
+        135deg,
+        rgb(var(--pg-bg)) 0%,
+        rgb(var(--pg-bg-2)) 48%,
+        rgb(var(--pg-grad-end) / 0.92) 100%
+      );
+    background-attachment: fixed;
+  }
+
+  .auth-card {
+    border: 1px solid rgb(var(--pg-border));
+    background-color: rgb(var(--surface));
+    box-shadow: theme('boxShadow.lift');
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-mobile-tab {
+    transition: none;
+  }
+}

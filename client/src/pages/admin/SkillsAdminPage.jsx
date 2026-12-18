@@ -18,10 +18,11 @@ const inputClass =
   'mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60';
 
 export default function SkillsAdminPage() {
-  const { data: skills = [], loading, error, reload } = useApiResource(
+  const { data, loading, error, reload } = useApiResource(
     (signal) => listSkills(signal),
     [],
   );
+  const skills = data ?? [];
 
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: '', description: '' });
@@ -239,7 +240,7 @@ export default function SkillsAdminPage() {
         )}
 
         {skills.length > 0 && (
-          <ul className="divide-y divide-line rounded-card border border-line bg-surface shadow-card">
+          <ul className="admin-list rounded-card border border-line bg-surface shadow-card">
             {skills.map((skill, index) => (
               <li key={skill.id} className="p-3 sm:p-4">
                 {editingId === skill.id ? (

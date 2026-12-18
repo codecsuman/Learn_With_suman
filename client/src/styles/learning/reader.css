@@ -1,0 +1,77 @@
+/* ---------------------------------------------------------------------------
+   Course reader chrome: progress strip, table of contents, syllabus links
+   and loading skeletons.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  .reader-progress-track {
+    height: 3px;
+    background: rgb(var(--border) / 0.65);
+  }
+
+  .reader-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, rgb(var(--ctx)), rgb(var(--ctx) / 0.65));
+    transition: width 90ms linear;
+  }
+
+  .toc-link {
+    display: block;
+    border-left: 2px solid transparent;
+    padding: 0.28rem 0 0.28rem 0.7rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: rgb(var(--muted));
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+
+  .toc-link:hover {
+    color: rgb(var(--ctx));
+    border-color: rgb(var(--ctx) / 0.5);
+  }
+
+  .toc-link[data-depth='3'] {
+    padding-left: 1.35rem;
+    font-size: 0.74rem;
+  }
+
+  .syllabus-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    border-radius: 0.6rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: rgb(var(--text) / 0.82);
+    transition: background 120ms ease, color 120ms ease;
+  }
+
+  .syllabus-link:hover {
+    background: rgb(var(--surface-2));
+    color: rgb(var(--text));
+  }
+
+  .syllabus-link[aria-current='page'] {
+    background: rgb(var(--ctx-soft));
+    color: rgb(var(--ctx));
+    font-weight: 600;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-md bg-surface-2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* The search input draws its own clear button; hide the browser duplicate. */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}

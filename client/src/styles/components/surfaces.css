@@ -1,0 +1,46 @@
+/* ---------------------------------------------------------------------------
+   Shared surfaces and motion
+   Component classes live in @layer components so Tailwind utilities win.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  .surface-card {
+    border: 1px solid rgb(var(--border));
+    border-radius: 1rem;
+    background: rgb(var(--surface));
+    box-shadow: theme('boxShadow.card');
+  }
+
+  .surface-card-hover {
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  }
+
+  .surface-card-hover:hover {
+    border-color: rgb(var(--accent) / 0.45);
+    box-shadow: theme('boxShadow.lift');
+    transform: translateY(-2px);
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgb(var(--muted));
+  }
+
+  .animate-rise {
+    animation: rise-in 320ms ease both;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

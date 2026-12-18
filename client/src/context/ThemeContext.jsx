@@ -1,19 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  browserStorage,
+  nextTheme,
+  persistTheme,
+  resolveInitialTheme,
+} from '../utilities/themeStorage.js';
 
-const STORAGE_KEY = 'lms-theme';
 const ThemeContext = createContext(null);
 
 function readInitialTheme() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
-  } catch {
-    /* storage unavailable */
-  }
-  if (typeof window !== 'undefined' && window.matchMedia) {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  return 'light';
+  const prefersDark =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false;
+  return resolveInitialTheme({ storage: browserStorage(), prefersDark });
 }
 
 export function ThemeProvider({ children }) {
@@ -23,15 +23,11 @@ export function ThemeProvider({ children }) {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
     root.style.colorScheme = theme;
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      /* private mode: the choice simply will not persist */
-    }
+    persistTheme(theme);
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
+    setTheme((current) => nextTheme(current));
   }, []);
 
   const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, toggleTheme]);

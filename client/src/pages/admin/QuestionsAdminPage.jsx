@@ -243,7 +243,7 @@ export default function QuestionsAdminPage() {
               )}
 
               {questions.length > 0 && (
-                <ul className="divide-y divide-line rounded-card border border-line bg-surface shadow-card">
+                <ul className="admin-list rounded-card border border-line bg-surface shadow-card">
                   {questions.map((question, index) => (
                     <li key={question.id} className="p-3 sm:p-4">
                       <div className="flex items-center gap-3">

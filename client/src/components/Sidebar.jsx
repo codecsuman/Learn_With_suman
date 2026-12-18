@@ -16,29 +16,34 @@ import ApiStatus from './ApiStatus.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import ProgressBar from './ProgressBar.jsx';
 import { SidebarSkeleton } from './LoadingState.jsx';
-import { pageForPath } from '../config/pages.js';
 
 function NavItem({ to, icon: Icon, label, end = false, onNavigate }) {
-  const page = pageForPath(to);
   return (
     <NavLink
       to={to}
       end={end}
       onClick={onNavigate}
-      data-page={page.key}
       className={({ isActive }) =>
         [
           'group flex items-center gap-2.5 rounded-lg border-l-2 px-2.5 py-2 text-sm transition',
           isActive
             ? 'page-bg page-ink border-pg font-semibold'
-            : 'border-transparent text-ink/70 hover:bg-surface-2 hover:text-ink',
+            : 'border-transparent text-ink/80 hover:bg-pg-hover hover:text-ink',
         ].join(' ')
       }
     >
-      <span className="page-tile grid h-6 w-6 shrink-0 place-items-center rounded-md">
-        <Icon size={14} aria-hidden="true" />
-      </span>
-      <span>{label}</span>
+      {({ isActive }) => (
+        <>
+          <span
+            className={`grid h-6 w-6 shrink-0 place-items-center rounded-md ${
+              isActive ? 'page-tile' : 'bg-surface-2 text-muted group-hover:text-ink'
+            }`}
+          >
+            <Icon size={14} aria-hidden="true" />
+          </span>
+          <span>{label}</span>
+        </>
+      )}
     </NavLink>
   );
 }
@@ -62,7 +67,7 @@ export default function Sidebar({ onNavigate }) {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-4">
       <Link to="/" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg px-1">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-white shadow-sm">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent shadow-sm">
           <GraduationCap size={20} aria-hidden="true" />
         </span>
         <span className="min-w-0">
@@ -139,7 +144,7 @@ export default function Sidebar({ onNavigate }) {
                       'flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm transition',
                       isActive
                         ? 'bg-accent-soft font-medium text-accent'
-                        : 'text-ink/80 hover:bg-surface-2 hover:text-ink',
+                        : 'text-ink/80 hover:bg-pg-hover hover:text-ink',
                     ].join(' ')
                   }
                 >
@@ -157,12 +162,12 @@ export default function Sidebar({ onNavigate }) {
         )}
       </div>
 
-      <div className="space-y-2 border-t border-line pt-4">
+      <div className="app-shell-divider space-y-2 border-t pt-4">
         <ApiStatus />
         <Link
           to="/admin"
           onClick={onNavigate}
-          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-surface-2 hover:text-ink"
+          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-pg-hover hover:text-ink"
         >
           <ShieldCheck size={14} aria-hidden="true" />
           Admin studio

@@ -247,7 +247,7 @@ export default function RichTextEditor({ initialHtml = '', onChange, disabled = 
           <button
             type="button"
             aria-label="Close Markdown dialog"
-            className="absolute inset-0 cursor-default bg-slate-950/50"
+            className="absolute inset-0 cursor-default bg-overlay/50"
             onClick={() => setMarkdownOpen(false)}
           />
           <div role="dialog" aria-modal="true" aria-labelledby="markdown-title" className="relative w-full max-w-2xl rounded-card border border-line bg-surface p-5 shadow-lift">

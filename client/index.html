@@ -9,14 +9,18 @@
     <script>
       // Apply the stored theme before first paint to avoid a flash of the wrong theme.
       (function () {
+        var stored = null;
         try {
-          var stored = localStorage.getItem('lms-theme');
-          var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (dark) document.documentElement.classList.add('dark');
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+          stored = localStorage.getItem('lms-theme');
         } catch (error) {
-          /* private mode: fall back to the light theme */
+          /* private mode: continue with the system preference */
         }
+        var hasChoice = stored === 'light' || stored === 'dark';
+        var prefersDark =
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = hasChoice ? stored === 'dark' : prefersDark;
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
       })();
     </script>
   </head>

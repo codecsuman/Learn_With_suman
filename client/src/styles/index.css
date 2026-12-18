@@ -1,8 +1,18 @@
-/* Entry stylesheet: imports only. */
+/* Entry stylesheet: imports only.
+   Order: palette → theme tokens → semantic tokens → base → page identities →
+   shared layout/chrome → components → learning → admin. */
+@import './themes/palette.css';
+@import './themes/light.css';
+@import './themes/dark.css';
 @import './tokens.css';
 @import './base.css';
-@import './components.css';
-@import './prose.css';
-@import './code.css';
-@import './topics.css';
-@import './pages.css';
+@import './pages/identities.css';
+@import './layouts/shell.css';
+@import './components/surfaces.css';
+@import './components/forms.css';
+@import './learning/reader.css';
+@import './learning/prose.css';
+@import './learning/code.css';
+@import './learning/topics.css';
+@import './admin/editor.css';
+@import './admin/admin.css';

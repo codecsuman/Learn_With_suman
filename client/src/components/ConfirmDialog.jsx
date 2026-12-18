@@ -48,7 +48,7 @@ export default function ConfirmDialog({
       <button
         type="button"
         aria-label="Cancel and close"
-        className="absolute inset-0 cursor-default bg-slate-950/50"
+        className="absolute inset-0 cursor-default bg-overlay/50"
         onClick={() => !busy && onCancel()}
       />
 

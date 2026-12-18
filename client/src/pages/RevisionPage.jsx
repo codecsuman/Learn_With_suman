@@ -388,7 +388,7 @@ export default function RevisionPage() {
               type="checkbox"
               checked={shuffleOn}
               onChange={(event) => setShuffleOn(event.target.checked)}
-              className="h-4 w-4 rounded border-line accent-[var(--color-accent)]"
+              className="h-4 w-4 rounded border-line accent-accent"
             />
             Shuffle card order
           </label>

@@ -61,7 +61,7 @@ Another answer here.`,
 
 const STATUS_STYLES = {
   new: 'border-accent/40 bg-accent-soft text-accent',
-  duplicate: 'border-amber-400/50 bg-amber-400/10 text-amber-700 dark:text-amber-300',
+  duplicate: 'border-warning/50 bg-warning/10 text-warning',
   error: 'border-danger/40 bg-danger/10 text-danger',
 };
 
@@ -448,7 +448,7 @@ export default function AdminImportPage() {
               className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                 previewIsCurrent
                   ? 'border-accent/40 bg-accent-soft text-accent'
-                  : 'border-amber-400/50 bg-amber-400/10 text-amber-700 dark:text-amber-300'
+                  : 'border-warning/50 bg-warning/10 text-warning'
               }`}
             >
               {previewIsCurrent ? 'Preview matches the form' : 'Form changed since preview'}
@@ -465,7 +465,7 @@ export default function AdminImportPage() {
           {previewStale && (
             <p
               role="status"
-              className="mt-4 flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-400/10 p-3 text-sm text-amber-800 dark:text-amber-200"
+              className="mt-4 flex items-start gap-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm text-warning"
             >
               <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
               The destination, format or content changed after this preview. Refresh the preview before

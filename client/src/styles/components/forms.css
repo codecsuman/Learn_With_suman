@@ -1,0 +1,21 @@
+/* ---------------------------------------------------------------------------
+   Form controls and interactive boundaries.
+   Text inputs, selects and textareas use the control-boundary token (>=3:1
+   against every light/dark surface). Focus utilities still override because
+   focused controls are excluded here.
+   --------------------------------------------------------------------------- */
+
+input[class]:not([type='checkbox']):not([type='radio']):not([type='range']):not(:focus),
+select[class]:not(:focus),
+textarea[class]:not(:focus),
+button[class~='border-line']:not(:focus) {
+  border-color: rgb(var(--border-control));
+}
+
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'] {
+    accent-color: rgb(var(--accent));
+  }
+}

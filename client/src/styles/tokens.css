@@ -1,24 +1,22 @@
 /* ---------------------------------------------------------------------------
-   Design tokens
-   All colours are space-separated RGB triplets so Tailwind can apply
-   opacity with rgb(var(--token) / <alpha-value>).
+   Layers 4–5 — semantic, topic, syntax, and component tokens
+   Values are space-separated RGB triplets so Tailwind can apply opacity with
+   rgb(var(--token) / <alpha-value>). Page palette tokens live in
+   styles/pages/identities.css and are layered on top of these semantic roles.
    --------------------------------------------------------------------------- */
 
 :root {
-  /* Brand and surfaces */
-  --bg: 246 247 251;
-  --surface: 255 255 255;
-  --surface-2: 241 244 249;
-  --border: 224 230 238;
-  --text: 15 23 42;
-  --muted: 96 112 134;
-  --accent: 13 116 105;
-  --accent-soft: 232 248 244;
-  --danger: 220 38 38;
-  --success: 22 163 74;
+  /* Code surfaces stay dark and independent of the page / app theme. */
   --code-bg: 15 23 42;
   --code-text: 226 232 240;
   --code-muted: 148 163 184;
+  --code-success: 134 239 172;
+
+  /* Code copy button (translucent values live on dark code surfaces). */
+  --code-copy-bg: 255 255 255 / 0.08;
+  --code-copy-border: 255 255 255 / 0.18;
+  --code-copy-bg-hover: 255 255 255 / 0.16;
+  --code-copy-border-hover: 255 255 255 / 0.35;
 
   /* Layout scale (reader / sidebar / TOC) */
   --reader-width: 74ch;
@@ -26,7 +24,7 @@
   --sidebar-width: 16rem;
   --toc-width: 13.75rem;
 
-  /* Module palette - light */
+  /* Module palette - light (semantic topic colours, not page identities) */
   --module-orange: 194 65 12;
   --module-orange-soft: 255 241 230;
   --module-violet: 109 40 217;
@@ -52,7 +50,7 @@
   --module-stone: 87 83 78;
   --module-stone-soft: 242 240 238;
 
-  /* Topic families (inherit the matching palette colour) */
+  /* Topic families (inherit the matching module colour) */
   --topic-java: var(--module-orange);
   --topic-java-soft: var(--module-orange-soft);
   --topic-java-line: var(--module-orange);
@@ -75,7 +73,7 @@
   --topic-aptitude-soft: var(--module-gold-soft);
   --topic-aptitude-line: var(--module-gold);
 
-  /* Current context - re-pointed by [data-topic] / [data-module] */
+  /* Current learning context - re-pointed by [data-topic] / [data-module] */
   --topic: var(--accent);
   --topic-soft: var(--accent-soft);
   --topic-line: var(--accent);
@@ -87,12 +85,12 @@
   /* Status */
   --status-published: var(--success);
   --status-pending: var(--muted);
-  --status-draft: 180 83 9;
+  --status-draft: var(--warning);
   --status-reference: 71 85 105;
 
   /* Difficulty */
   --diff-easy: var(--success);
-  --diff-medium: 180 83 9;
+  --diff-medium: var(--warning);
   --diff-hard: var(--danger);
 
   /* Callouts */
@@ -100,48 +98,40 @@
   --callout-note-soft: var(--module-blue-soft);
   --callout-tip: var(--success);
   --callout-tip-soft: 220 252 231;
-  --callout-warn: var(--module-gold);
+  --callout-warn: var(--warning);
   --callout-warn-soft: var(--module-gold-soft);
   --callout-interview: var(--module-rose);
   --callout-interview-soft: var(--module-rose-soft);
   --callout-complexity: var(--module-violet);
   --callout-complexity-soft: var(--module-violet-soft);
 
-  /* Syntax highlighting (code blocks are always dark) */
-  --syn-keyword: 196 181 253;
-  --syn-string: 134 239 172;
-  --syn-number: 253 186 116;
-  --syn-comment: 124 141 160;
-  --syn-function: 125 211 252;
-  --syn-type: 249 168 212;
-  --syn-annotation: 253 224 71;
+  /* Syntax highlighting - VS Code Dark+ on the always-dark code surface.
+     Both themes share these values; page palettes never touch them. */
+  --syn-keyword: 86 156 214;
+  --syn-control: 197 134 192;
+  --syn-string: 206 145 120;
+  --syn-number: 181 206 168;
+  --syn-comment: 106 153 85;
+  --syn-function: 220 220 170;
+  --syn-type: 78 201 176;
+  --syn-variable: 156 220 254;
+  --syn-annotation: 220 220 170;
   --syn-punct: 203 213 225;
 
-  /* Language pills */
-  --lang-java: var(--module-orange);
-  --lang-sql: var(--module-blue);
-  --lang-python: 234 179 8;
-  --lang-js: 245 158 11;
-  --lang-bash: 148 163 184;
+  /* Language pills (shown on the dark code header, so both themes share them) */
+  --lang-java: 253 186 116;
+  --lang-sql: 147 197 253;
+  --lang-python: 253 224 71;
+  --lang-js: 252 211 77;
+  --lang-bash: 203 213 225;
 }
 
 .dark {
-  /* Brand and surfaces */
-  --bg: 8 14 20;
-  --surface: 15 24 32;
-  --surface-2: 24 37 48;
-  --border: 36 53 66;
-  --text: 228 238 244;
-  --muted: 145 166 180;
-  --accent: 45 212 191;
-  --accent-soft: 11 58 55;
-  --danger: 248 113 113;
-  --success: 74 222 128;
+  /* Code blocks are darker in dark mode but still independent of page identity. */
   --code-bg: 6 12 18;
-  --code-text: 226 232 240;
   --code-muted: 130 150 166;
 
-  /* Module palette - dark */
+  /* Module palette - dark (semantic topic colours) */
   --module-orange: 251 146 60;
   --module-orange-soft: 58 31 14;
   --module-violet: 167 139 250;
@@ -167,14 +157,8 @@
   --module-stone: 168 162 158;
   --module-stone-soft: 42 38 35;
 
-  /* Status */
-  --status-draft: 251 191 36;
+  /* Semantic status reference and callout background */
   --status-reference: 148 163 184;
-
-  /* Difficulty */
-  --diff-medium: 251 191 36;
-
-  /* Callout soft backgrounds - dark */
   --callout-tip-soft: 11 51 38;
 
   /* Border opacity for context lines */

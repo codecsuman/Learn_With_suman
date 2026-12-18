@@ -209,7 +209,7 @@ export default function ArticleReader({ article, all, courseId }) {
                 {article.source === 'database' && (
                   <Link
                     to={`/questions/${article.id}`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surface-2"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-control bg-surface px-3 text-sm font-medium text-ink transition hover:bg-surface-2"
                   >
                     <FileQuestion size={14} aria-hidden="true" />
                     Study page

@@ -9,9 +9,9 @@ export default function PageHeader({ eyebrow, title, description, actions }) {
   const page = pageForPath(useLocation().pathname);
   const Icon = page.icon;
   return (
-    <header className="page-border mb-5 flex flex-col gap-4 rounded-2xl border bg-pg-soft px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <header className="page-header mb-5 flex flex-col gap-4 rounded-2xl border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="page-tile grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-pg-line/40">
+        <span className="page-tile grid h-10 w-10 shrink-0 place-items-center rounded-xl border">
           <Icon size={18} aria-hidden="true" />
         </span>
         <div className="min-w-0">

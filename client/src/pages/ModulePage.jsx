@@ -191,7 +191,7 @@ export default function ModulePage() {
                             : `Add ${question.title} to favorites`
                         }
                         title={favorite ? 'Remove from favorites' : 'Add to favorites'}
-                        className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-amber-600 disabled:opacity-50"
+                        className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-favorite disabled:opacity-50"
                       >
                         {savingFavorite ? (
                           <Loader2 size={13} aria-hidden="true" className="animate-spin" />
@@ -200,7 +200,7 @@ export default function ModulePage() {
                             size={13}
                             aria-hidden="true"
                             fill={favorite ? 'currentColor' : 'none'}
-                            className={favorite ? 'text-amber-500' : undefined}
+                            className={favorite ? 'text-favorite' : undefined}
                           />
                         )}
                       </button>

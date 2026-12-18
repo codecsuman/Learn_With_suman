@@ -33,7 +33,7 @@ export function BackLink({ to = '/', children = 'Back to library' }) {
   return (
     <Link
       to={to}
-      className="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-2"
+      className="inline-flex items-center justify-center rounded-lg border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-2"
     >
       {children}
     </Link>

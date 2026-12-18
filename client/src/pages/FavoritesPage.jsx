@@ -223,7 +223,7 @@ export default function FavoritesPage() {
                           disabled={removingId === result.id}
                           aria-label={`Remove ${result.title} from favorites`}
                           title="Remove from favorites"
-                          className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-amber-500 transition hover:bg-surface-2 disabled:opacity-50"
+                          className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-favorite transition hover:bg-surface-2 disabled:opacity-50"
                         >
                           {removingId === result.id ? (
                             <Loader2 size={16} aria-hidden="true" className="animate-spin" />
@@ -264,14 +264,14 @@ export default function FavoritesPage() {
                               (result.source === 'file' ? (
                                 <Link
                                   to={`/courses/${encodeURIComponent(result.skill.id)}`}
-                                  className="rounded-full border border-line px-2 py-0.5 hover:border-accent hover:text-accent"
+                                  className="rounded-full border border-control px-2 py-0.5 hover:border-accent hover:text-accent"
                                 >
                                   {result.skill.name}
                                 </Link>
                               ) : (
                                 <Link
                                   to={`/skills/${result.skill.id}`}
-                                  className="rounded-full border border-line px-2 py-0.5 hover:border-accent hover:text-accent"
+                                  className="rounded-full border border-control px-2 py-0.5 hover:border-accent hover:text-accent"
                                 >
                                   {result.skill.name}
                                 </Link>
@@ -284,7 +284,7 @@ export default function FavoritesPage() {
                               ) : (
                                 <Link
                                   to={`/modules/${result.module.id}?q=${result.id}`}
-                                  className="rounded-full border border-line px-2 py-0.5 hover:border-accent hover:text-accent"
+                                  className="rounded-full border border-control px-2 py-0.5 hover:border-accent hover:text-accent"
                                 >
                                   {result.module.title}
                                 </Link>

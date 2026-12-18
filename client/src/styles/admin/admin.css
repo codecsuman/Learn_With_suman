@@ -1,0 +1,37 @@
+/* ---------------------------------------------------------------------------
+   Admin shell extras and admin page surfaces.
+   Status colours stay semantic; the admin identity only tints surroundings,
+   row hover/separators and the mode strip.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  .admin-strip {
+    border-bottom: 1px solid rgb(var(--pg-border));
+    background-color: rgb(var(--pg-header-bg));
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--pg-header-bg)) 0%,
+      rgb(var(--pg-section)) 55%,
+      rgb(var(--pg-grad-start) / 0.5) 100%
+    );
+    color: rgb(var(--pg-ink));
+  }
+
+  .admin-list > :not([hidden]) ~ :not([hidden]) {
+    border-top: 1px solid rgb(var(--pg-border) / 0.8);
+  }
+
+  .admin-list > li {
+    transition: background-color 120ms ease;
+  }
+
+  .admin-list > li:hover {
+    background-color: rgb(var(--pg-hover) / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-list > li {
+    transition: none;
+  }
+}

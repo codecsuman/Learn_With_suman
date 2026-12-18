@@ -49,16 +49,16 @@ export default function AppShell() {
   }, [drawerOpen]);
 
   return (
-    <div className="min-h-screen bg-bg text-ink" data-page={page.key}>
+    <div className="app-shell min-h-screen text-ink" data-page={page.key}>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line bg-surface/95 backdrop-blur lg:block">
+      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 border-r backdrop-blur lg:block">
         <Sidebar />
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur lg:hidden">
+      <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
@@ -71,7 +71,7 @@ export default function AppShell() {
         </button>
 
         <Link to="/" className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent text-white">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent text-on-accent">
             <BookOpen size={15} aria-hidden="true" />
           </span>
           <span className="truncate">Learn With Suman</span>
@@ -93,12 +93,12 @@ export default function AppShell() {
         <div className="fixed inset-0 z-40 lg:hidden" id="mobile-navigation">
           <button
             type="button"
-            className="absolute inset-0 cursor-default bg-slate-950/45"
+            className="absolute inset-0 cursor-default bg-overlay/45"
             aria-label="Close navigation"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface shadow-lift">
-            <div className="flex items-center justify-between border-b border-line px-3 py-2">
+          <div className="app-drawer-panel absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-lift">
+            <div className="app-drawer-header flex items-center justify-between px-3 py-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted">Navigation</span>
               <button
                 type="button"
@@ -121,12 +121,12 @@ export default function AppShell() {
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 focus:outline-none sm:px-6 sm:pb-8 sm:pt-8 lg:px-8"
+          className="app-main mx-auto w-full max-w-7xl px-4 pb-24 pt-6 focus:outline-none sm:px-6 sm:pb-8 sm:pt-8 lg:px-8"
         >
           <Outlet />
         </main>
 
-        <footer className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-24 text-xs leading-relaxed text-muted sm:px-6 sm:pb-8 lg:px-8">
+        <footer className="app-footer mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-24 text-xs leading-relaxed text-muted sm:px-6 sm:pb-8 lg:px-8">
           <span>Learn With Suman · local-first learning workspace</span>
           <span>Courses in Markdown · answers and study state in MongoDB</span>
         </footer>
@@ -135,7 +135,7 @@ export default function AppShell() {
       {/* Mobile bottom tab bar: one-thumb access to the main sections. */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface/95 backdrop-blur sm:hidden"
+        className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 flex sm:hidden"
       >
         {['home', 'courses', 'search', 'revision'].map((key) => {
           const item = PAGES[key];
@@ -146,9 +146,8 @@ export default function AppShell() {
               key={key}
               to={key === 'home' ? '/' : `/${key}`}
               end={key === 'home'}
-              data-page={key}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
-                active ? 'page-text' : 'text-muted'
+              className={`app-mobile-tab flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
+                active ? 'page-text font-semibold' : 'text-muted'
               }`}
             >
               <Icon size={18} aria-hidden="true" />
@@ -159,7 +158,7 @@ export default function AppShell() {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-muted"
+          className="app-mobile-tab flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-muted"
         >
           <MoreHorizontal size={18} aria-hidden="true" />
           More

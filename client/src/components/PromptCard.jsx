@@ -68,7 +68,7 @@ export default function PromptCard({ question, context = null }) {
             {context.skill && (
               <Link
                 to={`/skills/${context.skill.id}`}
-                className="rounded-full border border-line px-2 py-0.5 hover:border-accent hover:text-accent"
+                className="rounded-full border border-control px-2 py-0.5 hover:border-accent hover:text-accent"
               >
                 {context.skill.name}
               </Link>
@@ -76,7 +76,7 @@ export default function PromptCard({ question, context = null }) {
             {context.module && (
               <Link
                 to={`/modules/${context.module.id}`}
-                className="rounded-full border border-line px-2 py-0.5 hover:border-accent hover:text-accent"
+                className="rounded-full border border-control px-2 py-0.5 hover:border-accent hover:text-accent"
               >
                 {context.module.title}
               </Link>

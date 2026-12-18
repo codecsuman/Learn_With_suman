@@ -1,0 +1,715 @@
+/* ---------------------------------------------------------------------------
+   Layer 3 — page identity tokens
+   Each [data-page='key'] block comes from the page's theme intent in
+   config/pages.js. Layouts set data-page once; every surface below inherits
+   the active identity automatically for light and dark themes.
+
+   Token roles:
+     --pg-bg / --pg-bg-2       page background + gradient end
+     --pg-grad-start/end       decorative gradient accents (used with alpha)
+     --pg-header-bg / --pg-soft header, active navigation, icon tiles
+     --pg-section              section / strip surroundings
+     --pg-sidebar-bg           sidebar + mobile drawer surface
+     --pg-hover                navigation / quiet hover surface
+     --pg-border               shell separators (borders, footer, mobile bars)
+     --pg-line                 decorative page border (paired with alpha)
+     --pg                      accessible identity colour for text/icons
+     --pg-ink                  readable identity ink for headings/nav text
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Neutral fallback when a wrapper has no configured page identity. */
+  --pg-bg: 240 246 249;
+  --pg-bg-2: 240 246 249;
+  --pg-grad-start: 235 242 247;
+  --pg-grad-end: 240 247 250;
+  --pg-header-bg: 237 244 248;
+  --pg-soft: 237 244 248;
+  --pg-section: 239 245 249;
+  --pg-sidebar-bg: 245 250 253;
+  --pg-hover: 237 244 248;
+  --pg-border: 190 208 222;
+  --pg-line: 68 106 146;
+  --pg-line-alpha: 0.42;
+  --pg: 68 107 148;
+  --pg-ink: 26 41 64;
+}
+
+.dark {
+  --pg-bg: 22 37 69;
+  --pg-bg-2: 22 37 68;
+  --pg-grad-start: 32 53 95;
+  --pg-grad-end: 30 49 89;
+  --pg-header-bg: 27 43 80;
+  --pg-soft: 27 43 80;
+  --pg-section: 22 37 67;
+  --pg-sidebar-bg: 19 32 61;
+  --pg-hover: 25 41 72;
+  --pg-border: 35 54 93;
+  --pg-line: 96 121 173;
+  --pg-line-alpha: 0.55;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+/* Light and dark values generated from themes/palette.css. */
+
+
+[data-page='home'] {
+  --pg-bg: 234 244 246;
+  --pg-bg-2: 236 245 247;
+  --pg-grad-start: 220 237 241;
+  --pg-grad-end: 235 245 248;
+  --pg-header-bg: 221 238 243;
+  --pg-soft: 221 238 243;
+  --pg-section: 233 243 246;
+  --pg-sidebar-bg: 241 248 251;
+  --pg-hover: 228 242 245;
+  --pg-border: 181 209 219;
+  --pg-line: 66 132 147;
+  --pg: 54 106 122;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='home'] {
+  --pg-bg: 24 40 74;
+  --pg-bg-2: 24 40 72;
+  --pg-grad-start: 34 55 99;
+  --pg-grad-end: 31 51 92;
+  --pg-header-bg: 31 50 89;
+  --pg-soft: 31 50 89;
+  --pg-section: 24 39 71;
+  --pg-sidebar-bg: 20 35 63;
+  --pg-hover: 29 45 80;
+  --pg-border: 40 61 104;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='courses'] {
+  --pg-bg: 235 242 247;
+  --pg-bg-2: 237 244 248;
+  --pg-grad-start: 222 232 241;
+  --pg-grad-end: 236 244 248;
+  --pg-header-bg: 224 235 243;
+  --pg-soft: 224 235 243;
+  --pg-section: 234 241 246;
+  --pg-sidebar-bg: 242 247 251;
+  --pg-hover: 230 238 245;
+  --pg-border: 184 204 220;
+  --pg-line: 68 106 146;
+  --pg: 64 101 140;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='courses'] {
+  --pg-bg: 24 40 73;
+  --pg-bg-2: 24 39 71;
+  --pg-grad-start: 34 55 98;
+  --pg-grad-end: 31 50 91;
+  --pg-header-bg: 29 48 87;
+  --pg-soft: 29 48 87;
+  --pg-section: 24 39 71;
+  --pg-sidebar-bg: 20 34 63;
+  --pg-hover: 28 45 79;
+  --pg-border: 39 59 102;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='skill'] {
+  --pg-bg: 230 241 245;
+  --pg-bg-2: 233 243 246;
+  --pg-grad-start: 217 235 240;
+  --pg-grad-end: 229 242 245;
+  --pg-header-bg: 218 237 241;
+  --pg-soft: 218 237 241;
+  --pg-section: 228 241 244;
+  --pg-sidebar-bg: 239 248 250;
+  --pg-hover: 224 240 244;
+  --pg-border: 181 209 219;
+  --pg-line: 66 132 147;
+  --pg: 53 105 121;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='skill'] {
+  --pg-bg: 26 43 79;
+  --pg-bg-2: 25 42 77;
+  --pg-grad-start: 36 57 103;
+  --pg-grad-end: 33 53 95;
+  --pg-header-bg: 32 52 93;
+  --pg-soft: 32 52 93;
+  --pg-section: 25 41 75;
+  --pg-sidebar-bg: 22 36 68;
+  --pg-hover: 29 46 81;
+  --pg-border: 40 61 104;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='module'] {
+  --pg-bg: 231 240 245;
+  --pg-bg-2: 232 241 246;
+  --pg-grad-start: 220 233 241;
+  --pg-grad-end: 231 241 246;
+  --pg-header-bg: 220 233 241;
+  --pg-soft: 220 233 241;
+  --pg-section: 230 239 245;
+  --pg-sidebar-bg: 239 246 250;
+  --pg-hover: 226 237 244;
+  --pg-border: 183 203 219;
+  --pg-line: 68 106 146;
+  --pg: 64 99 139;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='module'] {
+  --pg-bg: 25 42 77;
+  --pg-bg-2: 25 41 76;
+  --pg-grad-start: 35 56 101;
+  --pg-grad-end: 33 53 95;
+  --pg-header-bg: 31 50 90;
+  --pg-soft: 31 50 90;
+  --pg-section: 25 41 74;
+  --pg-sidebar-bg: 21 35 65;
+  --pg-hover: 29 45 79;
+  --pg-border: 39 60 102;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='question'] {
+  --pg-bg: 238 244 248;
+  --pg-bg-2: 238 245 249;
+  --pg-grad-start: 229 238 245;
+  --pg-grad-end: 238 245 249;
+  --pg-header-bg: 231 240 246;
+  --pg-soft: 231 240 246;
+  --pg-section: 236 243 247;
+  --pg-sidebar-bg: 243 248 251;
+  --pg-hover: 234 242 247;
+  --pg-border: 187 206 221;
+  --pg-line: 68 106 146;
+  --pg: 67 104 145;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='question'] {
+  --pg-bg: 23 38 70;
+  --pg-bg-2: 22 37 69;
+  --pg-grad-start: 33 53 95;
+  --pg-grad-end: 30 49 89;
+  --pg-header-bg: 28 45 82;
+  --pg-soft: 28 45 82;
+  --pg-section: 22 37 69;
+  --pg-sidebar-bg: 19 32 61;
+  --pg-hover: 26 42 75;
+  --pg-border: 37 57 97;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='lesson-reader'] {
+  --pg-bg: 241 247 250;
+  --pg-bg-2: 240 248 250;
+  --pg-grad-start: 235 244 247;
+  --pg-grad-end: 239 246 249;
+  --pg-header-bg: 229 243 245;
+  --pg-soft: 229 243 245;
+  --pg-section: 239 247 249;
+  --pg-sidebar-bg: 246 251 252;
+  --pg-hover: 239 248 250;
+  --pg-border: 192 214 223;
+  --pg-line: 66 132 147;
+  --pg: 55 109 125;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='lesson-reader'] {
+  --pg-bg: 22 36 68;
+  --pg-bg-2: 22 37 67;
+  --pg-grad-start: 32 52 94;
+  --pg-grad-end: 30 49 88;
+  --pg-header-bg: 26 43 79;
+  --pg-soft: 26 43 79;
+  --pg-section: 22 36 67;
+  --pg-sidebar-bg: 19 32 61;
+  --pg-hover: 25 41 72;
+  --pg-border: 35 54 93;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='search'] {
+  --pg-bg: 235 244 247;
+  --pg-bg-2: 236 245 247;
+  --pg-grad-start: 221 238 242;
+  --pg-grad-end: 235 245 248;
+  --pg-header-bg: 222 239 243;
+  --pg-soft: 222 239 243;
+  --pg-section: 234 243 246;
+  --pg-sidebar-bg: 242 248 251;
+  --pg-hover: 230 243 245;
+  --pg-border: 184 210 220;
+  --pg-line: 66 132 147;
+  --pg: 54 107 123;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='search'] {
+  --pg-bg: 23 40 73;
+  --pg-bg-2: 24 39 71;
+  --pg-grad-start: 33 54 98;
+  --pg-grad-end: 31 50 91;
+  --pg-header-bg: 29 48 86;
+  --pg-soft: 29 48 86;
+  --pg-section: 24 39 71;
+  --pg-sidebar-bg: 20 34 62;
+  --pg-hover: 28 44 78;
+  --pg-border: 39 59 101;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='favorites'] {
+  --pg-bg: 236 245 248;
+  --pg-bg-2: 238 246 249;
+  --pg-grad-start: 227 241 245;
+  --pg-grad-end: 237 246 249;
+  --pg-header-bg: 229 243 246;
+  --pg-soft: 229 243 246;
+  --pg-section: 235 245 248;
+  --pg-sidebar-bg: 244 250 252;
+  --pg-hover: 233 246 248;
+  --pg-border: 189 214 224;
+  --pg-line: 95 151 167;
+  --pg: 68 108 125;
+  --pg-ink: 32 50 69;
+}
+.dark [data-page='favorites'] {
+  --pg-bg: 25 41 76;
+  --pg-bg-2: 24 40 74;
+  --pg-grad-start: 34 56 101;
+  --pg-grad-end: 32 52 93;
+  --pg-header-bg: 31 49 89;
+  --pg-soft: 31 49 89;
+  --pg-section: 24 39 72;
+  --pg-sidebar-bg: 20 35 65;
+  --pg-hover: 29 45 79;
+  --pg-border: 39 59 101;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='revision'] {
+  --pg-bg: 236 244 248;
+  --pg-bg-2: 236 243 248;
+  --pg-grad-start: 229 238 244;
+  --pg-grad-end: 234 243 246;
+  --pg-header-bg: 228 238 244;
+  --pg-soft: 228 238 244;
+  --pg-section: 234 241 246;
+  --pg-sidebar-bg: 243 247 251;
+  --pg-hover: 233 241 246;
+  --pg-border: 189 208 222;
+  --pg-line: 68 106 146;
+  --pg: 65 102 142;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='revision'] {
+  --pg-bg: 22 38 70;
+  --pg-bg-2: 23 38 70;
+  --pg-grad-start: 32 53 96;
+  --pg-grad-end: 31 50 89;
+  --pg-header-bg: 27 45 80;
+  --pg-soft: 27 45 80;
+  --pg-section: 22 37 68;
+  --pg-sidebar-bg: 19 33 61;
+  --pg-hover: 25 41 73;
+  --pg-border: 36 55 95;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='prompts'] {
+  --pg-bg: 231 242 246;
+  --pg-bg-2: 233 243 246;
+  --pg-grad-start: 218 236 241;
+  --pg-grad-end: 230 242 246;
+  --pg-header-bg: 219 237 241;
+  --pg-soft: 219 237 241;
+  --pg-section: 229 241 245;
+  --pg-sidebar-bg: 239 248 250;
+  --pg-hover: 225 240 244;
+  --pg-border: 182 210 219;
+  --pg-line: 66 132 147;
+  --pg: 53 105 121;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='prompts'] {
+  --pg-bg: 25 42 78;
+  --pg-bg-2: 25 41 76;
+  --pg-grad-start: 35 57 102;
+  --pg-grad-end: 32 53 95;
+  --pg-header-bg: 32 51 91;
+  --pg-soft: 32 51 91;
+  --pg-section: 24 41 74;
+  --pg-sidebar-bg: 22 36 67;
+  --pg-hover: 29 46 80;
+  --pg-border: 40 61 103;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='sign-in'] {
+  --pg-bg: 234 242 246;
+  --pg-bg-2: 234 242 246;
+  --pg-grad-start: 221 233 240;
+  --pg-grad-end: 222 236 241;
+  --pg-header-bg: 223 235 242;
+  --pg-soft: 223 235 242;
+  --pg-section: 225 235 243;
+  --pg-sidebar-bg: 239 245 249;
+  --pg-hover: 225 235 243;
+  --pg-border: 179 200 218;
+  --pg-line: 68 106 146;
+  --pg: 64 101 140;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='sign-in'] {
+  --pg-bg: 28 46 83;
+  --pg-bg-2: 28 45 82;
+  --pg-grad-start: 36 59 106;
+  --pg-grad-end: 35 56 101;
+  --pg-header-bg: 31 49 88;
+  --pg-soft: 31 49 88;
+  --pg-section: 25 41 75;
+  --pg-sidebar-bg: 23 39 71;
+  --pg-hover: 29 46 81;
+  --pg-border: 42 63 107;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-dashboard'] {
+  --pg-bg: 236 243 247;
+  --pg-bg-2: 237 244 248;
+  --pg-grad-start: 224 235 243;
+  --pg-grad-end: 236 244 248;
+  --pg-header-bg: 226 236 243;
+  --pg-soft: 226 236 243;
+  --pg-section: 235 242 247;
+  --pg-sidebar-bg: 243 248 251;
+  --pg-hover: 232 240 246;
+  --pg-border: 184 204 220;
+  --pg-line: 68 106 146;
+  --pg: 65 101 141;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='admin-dashboard'] {
+  --pg-bg: 23 39 72;
+  --pg-bg-2: 23 39 71;
+  --pg-grad-start: 33 54 97;
+  --pg-grad-end: 31 50 91;
+  --pg-header-bg: 29 47 86;
+  --pg-soft: 29 47 86;
+  --pg-section: 23 38 70;
+  --pg-sidebar-bg: 19 34 61;
+  --pg-hover: 27 43 77;
+  --pg-border: 38 58 100;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-content'] {
+  --pg-bg: 236 244 247;
+  --pg-bg-2: 237 245 248;
+  --pg-grad-start: 225 239 243;
+  --pg-grad-end: 235 245 248;
+  --pg-header-bg: 225 241 243;
+  --pg-soft: 225 241 243;
+  --pg-section: 234 244 246;
+  --pg-sidebar-bg: 243 249 251;
+  --pg-hover: 231 244 246;
+  --pg-border: 184 210 220;
+  --pg-line: 66 132 147;
+  --pg: 55 108 124;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='admin-content'] {
+  --pg-bg: 24 40 75;
+  --pg-bg-2: 24 40 73;
+  --pg-grad-start: 34 55 99;
+  --pg-grad-end: 32 52 93;
+  --pg-header-bg: 30 48 86;
+  --pg-soft: 30 48 86;
+  --pg-section: 24 39 72;
+  --pg-sidebar-bg: 20 35 64;
+  --pg-hover: 27 43 77;
+  --pg-border: 39 59 101;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-skills'] {
+  --pg-bg: 234 242 246;
+  --pg-bg-2: 236 243 247;
+  --pg-grad-start: 224 235 242;
+  --pg-grad-end: 231 242 247;
+  --pg-header-bg: 224 236 243;
+  --pg-soft: 224 236 243;
+  --pg-section: 232 241 246;
+  --pg-sidebar-bg: 241 247 251;
+  --pg-hover: 229 239 245;
+  --pg-border: 185 205 220;
+  --pg-line: 68 106 146;
+  --pg: 65 101 141;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='admin-skills'] {
+  --pg-bg: 24 40 72;
+  --pg-bg-2: 23 39 71;
+  --pg-grad-start: 33 54 98;
+  --pg-grad-end: 31 51 91;
+  --pg-header-bg: 29 47 86;
+  --pg-soft: 29 47 86;
+  --pg-section: 23 38 70;
+  --pg-sidebar-bg: 19 33 62;
+  --pg-hover: 27 43 76;
+  --pg-border: 38 57 99;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-modules'] {
+  --pg-bg: 234 244 246;
+  --pg-bg-2: 235 245 247;
+  --pg-grad-start: 223 238 243;
+  --pg-grad-end: 231 243 247;
+  --pg-header-bg: 224 240 243;
+  --pg-soft: 224 240 243;
+  --pg-section: 232 243 246;
+  --pg-sidebar-bg: 241 249 251;
+  --pg-hover: 229 243 245;
+  --pg-border: 185 211 220;
+  --pg-line: 66 132 147;
+  --pg: 54 107 123;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='admin-modules'] {
+  --pg-bg: 24 41 75;
+  --pg-bg-2: 24 40 73;
+  --pg-grad-start: 34 55 99;
+  --pg-grad-end: 32 51 93;
+  --pg-header-bg: 30 49 87;
+  --pg-soft: 30 49 87;
+  --pg-section: 24 39 71;
+  --pg-sidebar-bg: 20 34 63;
+  --pg-hover: 27 43 77;
+  --pg-border: 38 58 100;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-questions'] {
+  --pg-bg: 237 244 248;
+  --pg-bg-2: 238 244 248;
+  --pg-grad-start: 227 237 244;
+  --pg-grad-end: 237 245 249;
+  --pg-header-bg: 228 238 244;
+  --pg-soft: 228 238 244;
+  --pg-section: 236 243 247;
+  --pg-sidebar-bg: 243 248 252;
+  --pg-hover: 233 241 247;
+  --pg-border: 185 205 220;
+  --pg-line: 68 106 146;
+  --pg: 65 102 142;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='admin-questions'] {
+  --pg-bg: 23 39 72;
+  --pg-bg-2: 23 39 71;
+  --pg-grad-start: 33 54 97;
+  --pg-grad-end: 31 50 91;
+  --pg-header-bg: 29 47 85;
+  --pg-soft: 29 47 85;
+  --pg-section: 22 38 69;
+  --pg-sidebar-bg: 19 33 61;
+  --pg-hover: 27 43 76;
+  --pg-border: 38 57 99;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='question-editor'] {
+  --pg-bg: 240 246 249;
+  --pg-bg-2: 240 246 249;
+  --pg-grad-start: 235 242 247;
+  --pg-grad-end: 240 247 250;
+  --pg-header-bg: 230 238 245;
+  --pg-soft: 230 238 245;
+  --pg-section: 239 245 249;
+  --pg-sidebar-bg: 245 250 253;
+  --pg-hover: 237 244 248;
+  --pg-border: 190 208 222;
+  --pg-line: 68 106 146;
+  --pg: 66 103 143;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='question-editor'] {
+  --pg-bg: 22 37 69;
+  --pg-bg-2: 22 37 68;
+  --pg-grad-start: 32 52 94;
+  --pg-grad-end: 30 49 88;
+  --pg-header-bg: 27 43 79;
+  --pg-soft: 27 43 79;
+  --pg-section: 22 36 66;
+  --pg-sidebar-bg: 19 32 61;
+  --pg-hover: 25 41 72;
+  --pg-border: 35 54 93;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-import'] {
+  --pg-bg: 238 245 248;
+  --pg-bg-2: 238 246 248;
+  --pg-grad-start: 228 241 244;
+  --pg-grad-end: 237 245 249;
+  --pg-header-bg: 228 242 245;
+  --pg-soft: 228 242 245;
+  --pg-section: 236 244 247;
+  --pg-sidebar-bg: 243 250 252;
+  --pg-hover: 233 244 247;
+  --pg-border: 185 211 220;
+  --pg-line: 66 132 147;
+  --pg: 55 109 125;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='admin-import'] {
+  --pg-bg: 23 40 73;
+  --pg-bg-2: 24 39 71;
+  --pg-grad-start: 33 54 98;
+  --pg-grad-end: 31 50 91;
+  --pg-header-bg: 29 47 85;
+  --pg-soft: 29 47 85;
+  --pg-section: 22 38 69;
+  --pg-sidebar-bg: 20 34 62;
+  --pg-hover: 27 43 76;
+  --pg-border: 38 57 99;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-backup'] {
+  --pg-bg: 237 244 248;
+  --pg-bg-2: 238 244 248;
+  --pg-grad-start: 228 237 244;
+  --pg-grad-end: 237 245 249;
+  --pg-header-bg: 228 238 244;
+  --pg-soft: 228 238 244;
+  --pg-section: 236 243 247;
+  --pg-sidebar-bg: 243 248 252;
+  --pg-hover: 233 241 247;
+  --pg-border: 185 205 220;
+  --pg-line: 68 106 146;
+  --pg: 65 102 142;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='admin-backup'] {
+  --pg-bg: 23 39 72;
+  --pg-bg-2: 23 39 71;
+  --pg-grad-start: 33 54 97;
+  --pg-grad-end: 31 50 91;
+  --pg-header-bg: 29 47 84;
+  --pg-soft: 29 47 84;
+  --pg-section: 22 37 69;
+  --pg-sidebar-bg: 19 33 61;
+  --pg-hover: 26 42 75;
+  --pg-border: 37 57 98;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='admin-api'] {
+  --pg-bg: 235 244 247;
+  --pg-bg-2: 235 245 247;
+  --pg-grad-start: 225 239 243;
+  --pg-grad-end: 231 243 247;
+  --pg-header-bg: 225 241 244;
+  --pg-soft: 225 241 244;
+  --pg-section: 233 243 246;
+  --pg-sidebar-bg: 241 249 251;
+  --pg-hover: 230 243 246;
+  --pg-border: 185 211 220;
+  --pg-line: 66 132 147;
+  --pg: 55 108 124;
+  --pg-ink: 26 46 64;
+}
+.dark [data-page='admin-api'] {
+  --pg-bg: 24 40 73;
+  --pg-bg-2: 23 39 71;
+  --pg-grad-start: 33 54 98;
+  --pg-grad-end: 32 51 91;
+  --pg-header-bg: 29 47 86;
+  --pg-soft: 29 47 86;
+  --pg-section: 23 38 70;
+  --pg-sidebar-bg: 19 34 62;
+  --pg-hover: 27 43 76;
+  --pg-border: 38 57 99;
+  --pg-line: 96 121 173;
+  --pg: 167 180 208;
+  --pg-ink: 223 226 233;
+}
+
+[data-page='not-found'] {
+  --pg-bg: 240 246 249;
+  --pg-bg-2: 240 246 249;
+  --pg-grad-start: 235 242 247;
+  --pg-grad-end: 240 247 250;
+  --pg-header-bg: 230 238 245;
+  --pg-soft: 230 238 245;
+  --pg-section: 239 245 249;
+  --pg-sidebar-bg: 245 250 253;
+  --pg-hover: 237 244 248;
+  --pg-border: 190 208 222;
+  --pg-line: 68 106 146;
+  --pg: 66 103 143;
+  --pg-ink: 26 41 64;
+}
+.dark [data-page='not-found'] {
+  --pg-bg: 22 37 69;
+  --pg-bg-2: 22 37 68;
+  --pg-grad-start: 32 53 95;
+  --pg-grad-end: 30 49 89;
+  --pg-header-bg: 27 43 80;
+  --pg-soft: 27 43 80;
+  --pg-section: 22 37 67;
+  --pg-sidebar-bg: 19 32 61;
+  --pg-hover: 25 41 72;
+  --pg-border: 35 54 93;
+  --pg-line: 96 121 173;
+  --pg: 171 179 199;
+  --pg-ink: 223 226 233;
+}
+
+/* Helpers so components consume page roles instead of colour literals. */
+.page-text { color: rgb(var(--pg)); }
+.page-ink { color: rgb(var(--pg-ink)); }
+.page-bg { background-color: rgb(var(--pg-soft)); }
+.page-tile { background-color: rgb(var(--pg-soft)); color: rgb(var(--pg)); }
+.page-bar { background-color: rgb(var(--pg)); }
+.page-border { border-color: rgb(var(--pg-line) / var(--pg-line-alpha)); }

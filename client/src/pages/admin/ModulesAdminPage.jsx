@@ -325,7 +325,7 @@ export default function ModulesAdminPage() {
             )}
 
             {modules.length > 0 && (
-              <ul className="divide-y divide-line rounded-card border border-line bg-surface shadow-card">
+              <ul className="admin-list rounded-card border border-line bg-surface shadow-card">
                 {modules.map((module, index) => (
                   <li key={module.id} className="p-3 sm:p-4">
                     {editingId === module.id ? (

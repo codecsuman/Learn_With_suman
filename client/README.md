@@ -13,7 +13,7 @@ This document describes the **frontend structure**, the **CSS architecture** and
 | UI runtime | React 18 (`react`, `react-dom`) |
 | Build tool | Vite 5 (`@vitejs/plugin-react`) |
 | Routing | React Router 6 (`react-router-dom`) |
-| Styling | Tailwind CSS 3 + a global stylesheet split into six imported files (`src/styles/`) |
+| Styling | Tailwind CSS 3 + a layered global stylesheet tree (`src/styles/`) |
 | HTTP | Axios (`src/api/client.js`) |
 | Icons | `lucide-react` |
 | Rich text | TipTap 2 (admin editor only, lazy-loaded) |
@@ -23,7 +23,7 @@ This document describes the **frontend structure**, the **CSS architecture** and
 
 There are **no CSS modules, styled-components or per-component stylesheets**. Every
 component is styled with Tailwind utility classes; shared visual patterns live in
-`src/styles/*.css` as small semantic classes.
+`src/styles/**/*.css` as small semantic classes.
 
 ---
 
@@ -132,19 +132,35 @@ client/
    ├─ routes/
    │  └─ AppRoutes.jsx          # every route in one place
    ├─ styles/
-   │  ├─ index.css             # imports only
-   │  ├─ tokens.css            # every colour token, light and dark
+   │  ├─ index.css             # imports only (order below)
+   │  ├─ tokens.css            # semantic, topic, syntax and component tokens
    │  ├─ base.css              # Tailwind layers + global element styles
-   │  ├─ components.css        # shared surfaces, reader chrome, TipTap editor
-   │  ├─ prose.css             # rendered lesson typography
-   │  ├─ code.css              # code shell, copy button, syntax tokens
-   │  ├─ topics.css            # [data-topic] / [data-module] context mapping
-   │  └─ pages.css             # page-wise pastel palette + [data-page] mapping
+   │  ├─ themes/
+   │  │  ├─ palette.css        # L1–L4 / D1–D4 primitives + neutral anchors
+   │  │  ├─ light.css          # global light theme tokens
+   │  │  └─ dark.css           # global dark theme tokens
+   │  ├─ pages/
+   │  │  └─ identities.css     # [data-page] light/dark page environments
+   │  ├─ layouts/
+   │  │  └─ shell.css          # app shell, sidebar, mobile bars, auth, page header
+   │  ├─ components/
+   │  │  ├─ surfaces.css       # .surface-card, .section-label, .animate-rise
+   │  │  └─ forms.css          # control boundaries + native accent colours
+   │  ├─ learning/
+   │  │  ├─ reader.css         # reader progress, TOC, syllabus links, .skeleton
+   │  │  ├─ prose.css          # rendered lesson typography
+   │  │  ├─ code.css           # code shell, copy button, syntax tokens
+   │  │  └─ topics.css         # [data-topic] / [data-module] context mapping
+   │  └─ admin/
+   │     ├─ editor.css         # .tiptap editor styles
+   │     └─ admin.css          # admin strip, admin lists, editor page surfaces
    └─ utilities/
       ├─ apiMessages.js        # user-facing error copy
       ├─ enhanceAnswer.js      # post-process rendered answers (code shells, tables)
       ├─ format.js            # dates, counts and labels
+      ├─ highlightCode.js     # lazy highlight.js + sanitised span output
       ├─ moduleTypes.js       # five module type labels/hints
+      ├─ themeStorage.js      # shared lms-theme read/write helpers
       └─ useApiResource.js    # loading / error / empty / data hook
 ```
 
@@ -296,15 +312,27 @@ and the `api/*` modules; components never call `fetch` directly.
 
 ```text
 src/styles/index.css        (imports only)
-   ├─ tokens.css            → :root / .dark design tokens (RGB triplets)
+   ├─ themes/palette.css    → L1–L4 / D1–D4 primitives + neutral anchors
+   ├─ themes/light.css      → global light theme tokens
+   ├─ themes/dark.css       → global dark theme tokens
+   ├─ tokens.css            → semantic, topic, syntax and component tokens
    ├─ base.css              → @tailwind base / components / utilities
    │                          + @layer base global element styles
-   ├─ components.css        → shared surfaces, reader chrome, TipTap editor
-   ├─ prose.css             → .prose-answer lesson typography
-   ├─ code.css              → code shell, copy button, syntax tokens
-   ├─ topics.css            → [data-topic] / [data-module] context mapping
-   └─ pages.css             → page-wise pastel palette + [data-page] mapping
+   ├─ pages/identities.css   → [data-page] light + dark page environments
+   ├─ layouts/shell.css     → app shell, sidebar, mobile header/nav, auth, PageHeader
+   ├─ components/surfaces.css → @layer components: cards, labels, rise animation
+   ├─ components/forms.css  → control-boundary colours + native accent colours
+   ├─ learning/reader.css   → @layer components: progress, TOC, syllabus, .skeleton
+   ├─ learning/prose.css    → .prose-answer lesson typography
+   ├─ learning/code.css     → code shell, copy button, syntax tokens
+   ├─ learning/topics.css   → [data-topic] / [data-module] context mapping
+   ├─ admin/editor.css      → @layer components: .tiptap editor styles
+   └─ admin/admin.css       → admin strip, admin list rows and editor surfaces
 ```
+
+Import order matters: primitive palette → global light/dark → semantic tokens → base
+→ page identities → shell → components → learning → admin. Component classes sit
+inside `@layer components` so Tailwind utility classes always override them.
 
 Vite inlines the imports before PostCSS runs, so the single `@tailwind`
 directive set in `base.css` still covers every file.
@@ -313,23 +341,40 @@ directive set in `base.css` still covers every file.
 - `tailwind.config.js` scans `index.html` and `src/**/*.{js,jsx}`.
 - Dark mode is **class-based** (`darkMode: 'class'`), toggled on `<html>`.
 - The whole app ships one CSS file; the production build outputs a single hashed
-  `dist/assets/index-*.css` (≈38 kB / ≈8 kB gzip at the time of writing).
+  `dist/assets/index-*.css`.
 
 ### 9.2 Design-token system
 
-Colours are declared once as **space-separated RGB triplets** in `tokens.css` (page identities live in `pages.css`), then
-mapped into Tailwind so both themes share one set of utility class names:
+The colour system has **five layers**, each with one job:
+
+1. **Primitives** (`themes/palette.css`) — the supplied families `L1–L4` and `D1–D4`
+   plus neutral anchors derived from their hue. Raw values only; never used directly by
+   components.
+2. **Global theme** (`themes/light.css`, `themes/dark.css`) — app background, card
+   surface, secondary surface, border, control boundary, text, muted text, brand accent
+   and semantic status tones for each theme.
+3. **Page identity** (`pages/identities.css`) — `--pg-*` values per `[data-page]` route
+   for light and dark. This is the only layer that changes when the route changes.
+4. **Semantic** (`tokens.css`) — code surfaces, topic/module families, status,
+   difficulty, callouts and syntax highlighting. These never depend on the current page.
+5. **Component** (`tokens.css` + component sheets) — only genuinely shared component
+   values such as `--border-control`, `--pg-line-alpha`, `--ctx-line-alpha`, editor
+   selection and code-copy translucency.
+
+Colours are declared as **space-separated RGB triplets**, then mapped into Tailwind so
+both themes share one set of utility class names:
 
 ```css
-:root {
-  --bg: 246 247 251;
-  /* ... */
-}
+/* themes/palette.css */
+--l2: 83 168 182;
 
-.dark {
-  --bg: 8 14 20;
-  /* ... */
-}
+/* themes/light.css */
+--bg: var(--l-paper);
+--accent: 13 116 105;
+
+/* pages/identities.css */
+[data-page='home'] { --pg-bg: 234 244 246; }
+.dark [data-page='home'] { --pg-bg: 24 40 74; }
 ```
 
 ```js
@@ -341,7 +386,9 @@ colors: {
 ```
 
 The `<alpha-value>` placeholder is what makes opacity modifiers such as
-`bg-surface/95`, `border-accent/30` or `text-ink/80` work.
+`bg-surface/95`, `border-accent/30` or `text-ink/80` work. Page blocks are limited to
+`--pg*` declarations by the test suite, so page identity can never overwrite brand,
+status or syntax tokens.
 
 ### 9.3 Colour palette
 
@@ -349,40 +396,56 @@ The `<alpha-value>` placeholder is what makes opacity modifiers such as
 
 | Tailwind class | CSS variable | Light RGB → hex | Dark RGB → hex | Typical use |
 | --- | --- | --- | --- | --- |
-| `bg-bg` | `--bg` | `246 247 251` → `#F6F7FB` | `8 14 20` → `#080E14` | Page background |
-| `bg-surface` | `--surface` | `255 255 255` → `#FFFFFF` | `15 24 32` → `#0F1820` | Cards, sidebar, header |
-| `bg-surface-2` | `--surface-2` | `241 244 249` → `#F1F4F9` | `24 37 48` → `#182530` | Hover, stripes, inline code |
-| `border-line` | `--border` | `224 230 238` → `#E0E6EE` | `36 53 66` → `#243542` | Borders, dividers, scrollbar |
-| `text-ink` | `--text` | `15 23 42` → `#0F172A` | `228 238 244` → `#E4EEF4` | Primary text |
-| `text-muted` | `--muted` | `96 112 134` → `#607086` | `145 166 180` → `#91A6B4` | Secondary text |
+| `bg-bg` | `--bg` | `247 250 252` → `#F7FAFC` | `17 29 55` → `#111D37` | App fallback background |
+| `bg-surface` | `--surface` | `252 254 255` → `#FCFEFF` | `31 52 96` → `#1F3460` | Cards, dialogs, elevated panels |
+| `bg-surface-2` | `--surface-2` | `238 244 248` → `#EEF4F8` | `40 62 109` → `#283E6D` | Hover, stripes, inline code, tracks |
+| `border-line` | `--border` | `205 219 228` → `#CDDBE4` | `62 87 139` → `#3E578B` | Decorative borders, dividers |
+| `border-control` | `--border-control` | `115 133 153` → `#738599` | `133 151 183` → `#8597B7` | Inputs, selects, textareas, outlined buttons |
+| `text-ink` | `--text` | `15 23 42` → `#0F172A` | `239 240 244` → `#EFF0F4` | Primary text |
+| `text-muted` | `--muted` | `78 93 112` → `#4E5D70` | `173 186 210` → `#ADBAD2` | Secondary text |
 | `accent` | `--accent` | `13 116 105` → `#0D7469` | `45 212 191` → `#2DD4BF` | Primary actions, links, focus |
-| `accent-soft` | `--accent-soft` | `232 248 244` → `#E8F8F4` | `11 58 55` → `#0B3A37` | Tinted backgrounds |
-| `danger` | `--danger` | `220 38 38` → `#DC2626` | `248 113 113` → `#F87171` | Destructive actions |
-| `success` | `--success` | `22 163 74` → `#16A34A` | `74 222 128` → `#4ADE80` | Success states |
+| `accent-soft` | `--accent-soft` | `232 248 244` → `#E8F8F4` | `11 58 55` → `#0B3A37` | Tinted brand backgrounds |
+| `danger` | `--danger` | `185 28 28` → `#B91C1C` | `252 165 165` → `#FCA5A5` | Destructive actions, errors |
+| `success` | `--success` | `22 101 52` → `#166534` | `74 222 128` → `#4ADE80` | Success states, published, done |
+| `warning` | `--warning` | `146 64 14` → `#92400E` | `251 191 36` → `#FBBF24` | Warnings, draft status, stale previews |
+| `warning-soft` | `--warning-soft` | `255 251 235` → `#FFFBEB` | `56 42 7` → `#382A07` | Warning banner surface |
+| `favorite` | `--favorite` | `146 64 14` → `#92400E` | `251 191 36` → `#FBBF24` | Favourite stars and active controls |
+| `on-accent` | `--on-accent` | `255 255 255` → `#FFFFFF` | `9 19 36` → `#091324` | Text/icon on solid `accent` fills |
+| `on-danger` | `--on-danger` | `255 255 255` → `#FFFFFF` | `9 19 36` → `#091324` | Text/icon on solid `danger` fills |
+| `overlay` | `--overlay` | `15 23 42` → `#0F172A` | `9 18 38` → `#091226` | Modal and drawer backdrops (`/45`, `/50`) |
 
-#### Code tokens (CSS-only, not exposed to Tailwind)
+**Contrast notes:** the automated theme test computes WCAG contrast from the actual
+RGB tokens, including alpha blends for translucent surfaces and text. Body text is
+checked at **7:1**, normal text and semantic tones at **4.5:1**, and control boundaries,
+focus/identity marks and other non-text UI at **3:1**. Dark `on-accent` and `on-danger`
+use deep navy ink because white on the dark-mode fills fails contrast. `warning` is also
+the source of `--status-draft` and `--diff-medium`.
+
+#### CSS-only tokens (not exposed to Tailwind)
 
 | Variable | Light | Dark | Use |
 | --- | --- | --- | --- |
 | `--code-bg` | `15 23 42` → `#0F172A` | `6 12 18` → `#060C12` | Code block background (always dark) |
-| `--code-text` | `226 232 240` → `#E2E8F0` | `226 232 240` → `#E2E8F0` | Code text |
-| `--code-muted` | `148 163 184` → `#94A3B8` | `130 150 166` → `#8296A6` | Language label, copy button |
+| `--code-text` | `226 232 240` → `#E2E8F0` | `226 232 240` → `#E2E8F0` | Code text and copy button label |
+| `--code-muted` | `148 163 184` → `#94A3B8` | `130 150 166` → `#8296A6` | Language label |
+| `--code-success` | `134 239 172` → `#86EFAC` | `134 239 172` → `#86EFAC` | Code copy success state |
+| `--code-copy-bg` / `--code-copy-border` | white at 0.08 / 0.18 | white at 0.08 / 0.18 | Copy button idle |
+| `--code-copy-bg-hover` / `--code-copy-border-hover` | white at 0.16 / 0.35 | white at 0.16 / 0.35 | Copy button hover |
+| `--atmosphere` | `121 194 208` → `#79C2D0` (L3) | `65 95 157` → `#415F9D` (D3) | Fallback `body` radial gradient (page shells replace it) |
+| `--shadow-color` | `15 23 42` → `#0F172A` | `8 16 33` → `#081021` | `shadow-card`, `shadow-lift`, code shadow |
+| `--pg-line-alpha` / `--ctx-line-alpha` | `0.42` / `0.35` | `0.55` / `0.45` | Identity/context border opacity |
 
-#### Hardcoded accents outside the token set
+#### Colour rules
 
-These are deliberately literal and appear in a few places:
-
-| Location | Value | Why |
-| --- | --- | --- |
-| `body` background gradient | `accent` at 7 % + amber `rgb(245 158 11)` at 5 % | Subtle page atmosphere |
-| Card shadows (`tailwind.config.js`) | `rgb(15 23 42 / …)` | Neutral slate shadow |
-| Code block shadow | `rgb(2 6 23 / 0.8)` | Depth under dark code |
-| Code copy button | white 8 % background, white 18 % border; hover 16 % / 35 % | Readable on dark code |
-| Code copy success | `rgb(134 239 172)` | Copied confirmation |
-| Reader progress fill | gradient `accent` → `rgb(20 184 166)` | Reading progress |
-| Mobile drawer backdrop | `bg-slate-950/45` | Dimmed overlay |
-| `ContentStatusBadge` draft | `orange-100/800`, dark `orange-950/200` | Status distinction |
-| `ContentStatusBadge` published | `blue-100/800`, dark `blue-950/200` | Status distinction |
+- No hex or RGB literals in JSX (`*.jsx`) and no colour literals in hand-written CSS outside the
+  token layers (`themes/palette.css`, `themes/light.css`, `themes/dark.css`,
+  `tokens.css`, `pages/identities.css`). Every colour is a space-separated RGB triplet,
+  so Tailwind opacity modifiers (`bg-surface/95`, `text-ink/80`, `border-danger/30`)
+  work identically in both themes.
+- Primary buttons use `bg-accent text-on-accent`; destructive buttons use
+  `bg-danger text-on-danger`. Backdrops use `bg-overlay/45` or `bg-overlay/50`.
+- Brand teal (`accent`) owns actions, links and focus rings; page environments are identity only;
+  `danger`, `success`, `warning` and `favorite` are never recoloured by the page identity.
 
 #### Module palette (12 colours)
 
@@ -432,22 +495,53 @@ A `[data-topic]` or `[data-module]` wrapper re-points three context tokens: `--c
 
 #### Page palette
 
-Each route has one pastel identity, applied by the layout as a `data-page` attribute (route map in
-`src/config/pages.js`, values in `src/styles/pages.css`). Learner pages: Home teal, Courses violet,
-Search blue, Prompts fuchsia, Favorites amber, Revision orange, Progress emerald, Practice rose, Sign in
-indigo. Studio: Content Manager cyan, Question editor pink, Import gold. Admin: Dashboard indigo, Skills
-lime, Modules/Questions sky, Backup stone, API status mint, Not found stone.
+Each route has one page identity, applied by its layout as a single `data-page`
+attribute. `src/config/pages.js` owns the route map and palette intent;
+`src/styles/pages/identities.css` owns the exact light and dark RGB values. A page never
+checks the route or chooses a colour in a component.
 
-Four tokens per page: `--pg` (solid), `--pg-soft` (pastel background), `--pg-line` (border) and `--pg-ink`
-(text on pastel). Brand teal still owns primary buttons, links and focus rings; module colours still win
-inside lessons; semantic status/difficulty colours are never replaced.
+| Area | Pages | Light intent | Dark intent |
+| --- | --- | --- | --- |
+| Learner | Home | L2 / L4 | D4 foundation + D3 elevation |
+|  | Courses | L1 / L4 | D4 + D3 |
+|  | Search | L2 / L4 | D4 + D3 |
+|  | Prompts | L2 / L3 | D4 + D3 |
+|  | Favorites | L3 / L4 | Deep navy, separated cards |
+|  | Revision | L1 / L2 (low saturation) | Focused navy |
+|  | Sign in | L1 / L2 gradient | Balanced navy gradient |
+|  | Skill | L2 / L3 | Lighter navy |
+|  | Module | L1 / L3 | Layered navy |
+|  | Question | L1 / L4 | Deep soft navy |
+|  | Lesson reader | L2 / L4, near-neutral reading area | Deep soft navy |
+| Admin / studio | Dashboard | L1 / L4 | Structured deep navy |
+|  | Content Manager | L2 / L4 | Layered navy rows |
+|  | Skills | L1 / L3 | Controlled admin variation |
+|  | Modules | L2 / L3 | Layered navy |
+|  | Questions | L1 / L4 | Structured navy |
+|  | Question editor | L1 / L4, minimal decoration | Minimal navy |
+|  | Import | L2 / L4 | Subtle variation |
+|  | Backup | L1 / L4 | Subtle variation |
+|  | API status | L2 / L3 | Subtle variation (status colours preserved) |
+|  | Not found | L1 / L4 | Muted navy |
+
+Every identity defines the page environment tokens `--pg-bg`, `--pg-bg-2`,
+`--pg-grad-start`, `--pg-grad-end`, `--pg-header-bg`, `--pg-soft`, `--pg-section`,
+`--pg-sidebar-bg`, `--pg-hover`, `--pg-border`, `--pg-line`, `--pg` and `--pg-ink`
+(plus `--pg-line-alpha` at the root). The shell uses them for its full-page background,
+header, sidebar/drawer, navigation, footer and page borders.
+
+Brand teal still owns primary buttons, links and focus rings; module colours still win
+inside lessons; semantic status/difficulty colours are never replaced. Code blocks keep
+their own always-dark surfaces and VS Code-style syntax colours in both themes.
 
 #### Status, difficulty, callout and syntax tokens
 
+Status and difficulty tones alias the semantic base tokens so they can never drift:
+
 | Group | Tokens |
 | --- | --- |
-| Status | `--status-published` (green), `--status-pending` (grey), `--status-draft` (amber), `--status-reference` (slate) |
-| Difficulty | `--diff-easy` (green), `--diff-medium` (amber), `--diff-hard` (red) |
+| Status | `--status-published` = `--success`, `--status-pending` = `--muted`, `--status-draft` = `--warning`, `--status-reference` (slate) |
+| Difficulty | `--diff-easy` = `--success`, `--diff-medium` = `--warning`, `--diff-hard` = `--danger` |
 | Callouts | `--callout-note`, `--callout-tip`, `--callout-warn`, `--callout-interview`, `--callout-complexity` (plus matching `-soft` backgrounds) |
 | Syntax | `--syn-keyword`, `--syn-string`, `--syn-number`, `--syn-comment`, `--syn-function`, `--syn-type`, `--syn-annotation`, `--syn-punct` |
 
@@ -474,8 +568,8 @@ Rendered-answer scale (`.prose-answer`):
 | Token | Value |
 | --- | --- |
 | `rounded-card` | `1rem` |
-| `shadow-card` | `0 1px 2px rgb(15 23 42 / 0.04), 0 6px 20px -14px rgb(15 23 42 / 0.14)` |
-| `shadow-lift` | `0 18px 40px -24px rgb(15 23 42 / 0.35)` |
+| `shadow-card` | `0 1px 2px rgb(var(--shadow-color) / 0.04), 0 6px 20px -14px rgb(var(--shadow-color) / 0.14)` |
+| `shadow-lift` | `0 18px 40px -24px rgb(var(--shadow-color) / 0.35)` |
 | `max-w-prose` | `74ch` |
 | `max-w-reader` | `78ch` |
 
@@ -486,8 +580,9 @@ inline code, `rounded-full` for badges and progress bars.
 ### 9.6 Global base styles (`@layer base`)
 
 - `html`: `text-size-adjust: 100%`, smooth scrolling.
-- `body`: `bg-bg text-ink antialiased`, sans font, fixed radial-gradient background,
-  minimum height `100vh`.
+- `body`: `bg-bg text-ink antialiased`, sans font, fixed fallback gradient
+  (`--atmosphere` at 10 % over a `--bg` → `--surface-2` linear wash), minimum height
+  `100vh`. Routed screens replace this with their page identity through `.app-shell`.
 - `:focus-visible`: 2 px `accent` outline with 2 px offset and 6 px radius.
 - `::selection`: `accent` at 25 %.
 - Scrollbars: thin, `border`-coloured thumb, rounded; hover uses `muted` at 50 %.
@@ -497,23 +592,37 @@ inline code, `rounded-full` for badges and progress bars.
 
 ### 9.7 Reusable component classes
 
-| Class | Purpose |
-| --- | --- |
-| `.skip-link` | Off-screen "Skip to content" link; slides in on focus |
-| `.surface-card` | 1 px `--border`, 1 rem radius, `--surface` background, `shadow-card` |
-| `.surface-card-hover` | 160 ms border/shadow/transform transition; hover lifts 2 px with accent border and `shadow-lift` |
-| `.section-label` | 0.7 rem bold uppercase tracked label in `--muted` |
-| `.animate-rise` | 320 ms `rise-in` (opacity + 6 px translate) |
-| `.prose-answer` | Full lesson typography: headings, lists, links, blockquotes, code, tables, images, rules |
-| `.table-scroll` | Horizontal scroll wrapper for wide tables |
-| `.code-shell` | Relative wrapper around a code block |
-| `.code-lang` | Absolute language label in the top-left of a code block |
-| `.code-copy` | Absolute Copy button in the top-right; `[data-state='copied']` turns green |
-| `.reader-progress-track` / `.reader-progress-fill` | 3 px reading-progress bar with accent gradient |
-| `.toc-link` | Indented table-of-contents link with left border and depth-3 variant |
-| `.syllabus-link` | Rounded syllabus row; hover uses `--surface-2`; `[aria-current='page']` uses `accent-soft`/`accent` |
-| `.skeleton` | Pulsing `surface-2` placeholder (disabled under reduced motion) |
-| `.tiptap` | Editor typography reusing `.prose-answer`; removes the reader width cap, adds placeholder, table and cell-selection styles |
+| Class | Sheet | Purpose |
+| --- | --- | --- |
+| `.app-shell` | `layouts/shell.css` | Full-page identity background + gradient; owns every routed screen |
+| `.app-sidebar` / `.app-drawer-panel` | `layouts/shell.css` | Page-tinted sidebar and mobile drawer surface with identity border |
+| `.app-mobile-header` / `.app-mobile-nav` | `layouts/shell.css` | Sticky mobile header and bottom tab surfaces (`--pg-header-bg`, `--pg-border`) |
+| `.page-header` | `layouts/shell.css` | PageHeader band: identity border, header tint and subtle gradient |
+| `.auth-page` / `.auth-card` | `layouts/shell.css` | Standalone sign-in gradient and separated surface card |
+| `.admin-strip` | `admin/admin.css` | Admin/studio mode strip; page header gradient and ink |
+| `.admin-list` | `admin/admin.css` | Admin rows: page-tinted separators and quiet hover |
+| `.skip-link` | `base.css` | Off-screen "Skip to content" link; slides in on focus; `--accent` / `--on-accent` |
+| `.surface-card` | `components/surfaces.css` | 1 px `--border`, 1 rem radius, `--surface` background, `shadow-card` |
+| `.surface-card-hover` | `components/surfaces.css` | 160 ms border/shadow/transform transition; hover lifts 2 px with accent border and `shadow-lift` |
+| `.section-label` | `components/surfaces.css` | 0.7 rem bold uppercase tracked label in `--muted` |
+| `.animate-rise` | `components/surfaces.css` | 320 ms `rise-in` (opacity + 6 px translate); keyframes outside `@layer` |
+| `.prose-answer` | `learning/prose.css` | Full lesson typography: headings, lists, links, blockquotes, code, tables, images, rules |
+| `.table-scroll` | `learning/prose.css` | Horizontal scroll wrapper for wide tables |
+| `.code-shell` | `learning/code.css` | Relative wrapper around a code block |
+| `.code-lang` | `learning/code.css` | Absolute language label in the top-left of a code block |
+| `.code-copy` | `learning/code.css` | Absolute Copy button in the top-right; `[data-state='copied']` uses `--code-success` |
+| `.reader-progress-track` / `.reader-progress-fill` | `learning/reader.css` | 3 px reading-progress bar; fill is a `--ctx` gradient |
+| `.toc-link` | `learning/reader.css` | Indented table-of-contents link with left border and depth-3 variant |
+| `.syllabus-link` | `learning/reader.css` | Rounded syllabus row; hover uses `--surface-2` and `--text`; `[aria-current='page']` uses `ctx-soft` / `ctx` |
+| `.skeleton` | `learning/reader.css` | Pulsing `surface-2` placeholder (disabled under reduced motion) |
+| `.tiptap` | `admin/editor.css` | Editor typography reusing `.prose-answer`; removes the reader width cap, adds placeholder, table and cell-selection styles |
+
+`components/forms.css` also raises the border of text inputs, selects, textareas and
+outlined buttons to `--border-control`; focused controls keep their accent/danger
+focus utilities because `:focus` is excluded.
+
+Every component class lives inside `@layer components`, so Tailwind utilities in the markup
+always win. Reduced-motion rules cover `.animate-rise`, `.skeleton` and global transitions.
 
 Answer rendering is sanitised on the server before it reaches the client; the CSS only
 styles the resulting markup.
@@ -521,10 +630,11 @@ styles the resulting markup.
 ### 9.8 Theme switching
 
 1. `index.html` runs a tiny inline script **before first paint**: it reads
-   `localStorage['lms-theme']`, falls back to `prefers-color-scheme`, adds `dark` to
-   `<html>` and sets `color-scheme`.
-2. `ThemeContext` keeps the same value in React state, toggles the class on
-   `document.documentElement`, updates `color-scheme` and persists the choice.
+   `localStorage['lms-theme']`, accepts only `light`/`dark`, otherwise falls back to
+   `prefers-color-scheme`, toggles `dark` on `<html>` and sets `color-scheme`.
+2. `ThemeContext` uses `utilities/themeStorage.js` for the same key and preference
+   order, toggles the class on `document.documentElement`, updates `color-scheme` and
+   persists the choice. Invalid or unavailable storage never locks the theme.
 3. `ThemeToggle` exposes a labelled button (full-width in sidebars, compact icon in
    headers).
 
@@ -539,7 +649,9 @@ theme on load.
   `aria-hidden` and their buttons carry `aria-label`.
 - The shells manage focus on route change, trap nothing incorrectly, close the drawer
   on Escape, and lock body scroll only while the drawer is open.
-- Colour contrast relies on the light/dark token pairs rather than ad-hoc colours.
+- Colour contrast is verified from the rendered token values (including alpha
+  blends) by the node test suite: text 4.5:1, large text/UI 3:1, page and control
+  boundaries included.
 
 ---
 
@@ -549,7 +661,7 @@ Tailwind's default breakpoints apply:
 
 | Breakpoint | Width | What changes |
 | --- | --- | --- |
-| (base) | 0 px+ | Single column, mobile header, drawer navigation; layout verified down to 360 px |
+| (base) | 0 px+ | Single column, mobile header, drawer navigation; browser checks cover 320, 360, 390, 768, 1024, 1366, 1440 and 1920 px in both themes |
 | `sm` | 640 px | Larger page padding, headers switch from stacked to inline |
 | `md` | 768 px | Wider grids and tables |
 | `lg` | 1024 px | Fixed 256 px sidebar appears; mobile header/drawer disappear; content padded left |
@@ -580,15 +692,15 @@ From `docs/agents.md`:
 
 | Goal | Files |
 | --- | --- |
-| Add a colour token | `src/styles/tokens.css` (`:root` + `.dark`) and `tailwind.config.js` |
-| Change light/dark palette | `src/styles/tokens.css` only |
-| Add a module colour mapping | `src/styles/topics.css` + `src/config/modulePalette.js` |
-| Add a topic family | `src/config/topics.js` + `src/styles/topics.css` |
-| Add/change a page colour | `src/config/pages.js` + `src/styles/pages.css` |
+| Add a colour token | `src/styles/tokens.css` (semantic/component) or `themes/light.css` + `themes/dark.css` (global), then `tailwind.config.js` if it needs a utility |
+| Change light/dark palette | `src/styles/themes/palette.css` (supplied primitives) and `themes/light.css` / `themes/dark.css` |
+| Add a module colour mapping | `src/styles/learning/topics.css` + `src/config/modulePalette.js` |
+| Add a topic family | `src/config/topics.js` + `src/styles/learning/topics.css` |
+| Add/change a page identity | `src/config/pages.js` (route + palette intent) + `src/styles/pages/identities.css` |
 | Change radius/shadow/width scale | `tailwind.config.js` |
-| Restyle rendered lessons | `src/styles/prose.css` |
-| Add a page | `src/pages/…` + a route in `src/routes/AppRoutes.jsx` |
-| Add a learner nav item | `src/components/Sidebar.jsx` |
+| Restyle rendered lessons | `src/styles/learning/prose.css` |
+| Add a page | `src/pages/…` + a route in `src/routes/AppRoutes.jsx` + a identity in `config/pages.js` |
+| Add a learner nav item | `src/components/Sidebar.jsx` (and the mobile tab list in `src/layouts/AppShell.jsx`) |
 | Add an admin nav item | `NAV_GROUPS` in `src/layouts/AdminShell.jsx` |
 | Add an API call | The matching module in `src/api/`, then `useApiResource` in the page |
-| Change theme persistence | `src/context/ThemeContext.jsx` + the pre-paint script in `index.html` |
+| Change theme persistence | `src/utilities/themeStorage.js` + `src/context/ThemeContext.jsx` + the pre-paint script in `index.html` |

@@ -114,12 +114,12 @@ export default function AdminDashboardPage() {
                 {data.recentQuestions.length === 0 ? (
                   <p className="px-4 py-6 text-sm text-muted">No questions exist yet.</p>
                 ) : (
-                  <ul className="divide-y divide-line">
+                  <ul className="admin-list">
                     {data.recentQuestions.map((question) => (
                       <li key={question.id}>
                         <Link
                           to={`/questions/${question.id}`}
-                          className="group flex items-center gap-3 px-4 py-3 transition hover:bg-surface-2"
+                          className="group flex items-center gap-3 px-4 py-3 transition"
                         >
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-ink group-hover:text-accent">

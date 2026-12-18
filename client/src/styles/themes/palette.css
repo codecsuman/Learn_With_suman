@@ -1,0 +1,37 @@
+/* ---------------------------------------------------------------------------
+   Layer 1 — primitive palette
+   The supplied L1–L4 (light) and D1–D4 (dark) colours, plus neutral anchors
+   generated from their hue. These are raw RGB triplets only: never reference
+   page roles here and never use var(--l*) directly in components.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Supplied light palette */
+  --l1: 85 133 181; /* #5585b5 */
+  --l2: 83 168 182; /* #53a8b6 */
+  --l3: 121 194 208; /* #79c2d0 */
+  --l4: 187 228 233; /* #bbe4e9 */
+
+  /* Supplied dark palette */
+  --d1: 239 240 244; /* #eff0f4 */
+  --d2: 211 214 219; /* #d3d6db */
+  --d3: 65 95 157; /* #415f9d */
+  --d4: 35 59 110; /* #233b6e */
+
+  /* Neutral anchors: palette hue mixed into a cool paper / deep navy base.
+     Precomputed so Tailwind can keep using space-separated RGB triplets. */
+  --l-paper: 247 250 252;
+  --l-surface: 252 254 255;
+  --l-border: 205 219 228;
+  --l-text: 15 23 42;
+  --l-muted: 78 93 112;
+  --l-control-border: 115 133 153;
+
+  --d-deep: 15 26 49;
+  --d-night: 17 29 55;
+  --d-surface: 31 52 96;
+  --d-surface-2: 40 62 109;
+  --d-border: 62 87 139;
+  --d-control-border: 133 151 183;
+  --d-muted: 173 186 210;
+}

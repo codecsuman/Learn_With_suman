@@ -53,7 +53,7 @@ function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-4">
       <Link to="/admin" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg px-1">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-white shadow-sm">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent shadow-sm">
           <ShieldCheck size={19} aria-hidden="true" />
         </span>
         <span className="min-w-0">
@@ -71,37 +71,41 @@ function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
               {group.label}
             </p>
             <nav aria-label={`${group.label} navigation`} className="space-y-0.5">
-              {group.items.map(({ to, label, icon: Icon, end }) => {
-                const page = pageForPath(to);
-                return (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    end={end}
-                    onClick={onNavigate}
-                    data-page={page.key}
-                    className={({ isActive }) =>
-                      [
-                        'flex items-center gap-2.5 rounded-lg border-l-2 px-2.5 py-2 text-sm transition',
-                        isActive
-                          ? 'page-bg page-ink border-pg font-semibold'
-                          : 'border-transparent text-ink/70 hover:bg-surface-2 hover:text-ink',
-                      ].join(' ')
-                    }
-                  >
-                    <span className="page-tile grid h-6 w-6 shrink-0 place-items-center rounded-md">
-                      <Icon size={14} aria-hidden="true" />
-                    </span>
-                    <span>{label}</span>
-                  </NavLink>
-                );
-              })}
+              {group.items.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    [
+                      'group flex items-center gap-2.5 rounded-lg border-l-2 px-2.5 py-2 text-sm transition',
+                      isActive
+                        ? 'page-bg page-ink border-pg font-semibold'
+                        : 'border-transparent text-ink/80 hover:bg-pg-hover hover:text-ink',
+                    ].join(' ')
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-md ${
+                          isActive ? 'page-tile' : 'bg-surface-2 text-muted group-hover:text-ink'
+                        }`}
+                      >
+                        <Icon size={14} aria-hidden="true" />
+                      </span>
+                      <span>{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
             </nav>
           </div>
         ))}
       </div>
 
-      <div className="mt-auto space-y-2 border-t border-line pt-4">
+      <div className="app-shell-divider mt-auto space-y-2 border-t pt-4">
         <div className="px-2 pb-1">
           <p className="truncate text-xs font-medium text-ink">{owner?.displayName || owner?.username}</p>
           <p className="text-xs text-muted">Signed in as owner</p>
@@ -110,7 +114,7 @@ function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
         <Link
           to="/"
           onClick={onNavigate}
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted transition hover:bg-surface-2 hover:text-ink"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted transition hover:bg-pg-hover hover:text-ink"
         >
           <ArrowUpRight size={14} aria-hidden="true" />
           View as learner
@@ -169,12 +173,12 @@ export default function AdminShell() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-ink" data-page={page.key}>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line bg-surface/95 backdrop-blur lg:block">
+    <div className="app-shell admin-shell min-h-screen text-ink" data-page={page.key}>
+      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 border-r backdrop-blur lg:block">
         <AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} />
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur lg:hidden">
+      <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
@@ -185,7 +189,7 @@ export default function AdminShell() {
           <Menu size={20} aria-hidden="true" />
         </button>
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-accent text-white">
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-accent text-on-accent">
             <BookOpen size={15} aria-hidden="true" />
           </span>
           Admin
@@ -199,12 +203,12 @@ export default function AdminShell() {
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 cursor-default bg-slate-950/45"
+            className="absolute inset-0 cursor-default bg-overlay/45"
             aria-label="Close admin navigation"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface shadow-lift">
-            <div className="flex items-center justify-between border-b border-line px-3 py-2">
+          <div className="app-drawer-panel absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-lift">
+            <div className="app-drawer-header flex items-center justify-between px-3 py-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted">Admin</span>
               <button
                 type="button"
@@ -230,12 +234,12 @@ export default function AdminShell() {
       <div className="lg:pl-64">
         <div className="admin-strip flex items-center justify-between px-4 py-1 text-[10px] font-bold uppercase tracking-[0.14em] sm:px-6 lg:px-8">
           <span>{page.studio ? 'Studio' : 'Admin'}</span>
-          <span className="font-medium normal-case tracking-normal opacity-70">{page.label}</span>
+          <span className="font-medium normal-case tracking-normal text-pg-ink/80">{page.label}</span>
         </div>
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main className="app-main mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <Outlet />
         </main>
-        <footer className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-8 text-xs text-muted sm:px-6 lg:px-8">
+        <footer className="app-footer mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-8 text-xs text-muted sm:px-6 lg:px-8">
           <span>Admin changes write directly to your local MongoDB.</span>
           <span>Code content files are edited in your editor under server/content/courses.</span>
         </footer>

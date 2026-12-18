@@ -1,0 +1,38 @@
+/* ---------------------------------------------------------------------------
+   Layer 2 — global light theme tokens
+   Default semantic colours for the app, brand teal actions, and status tones.
+   Page identities override only the page atmosphere tokens in pages/identities.css.
+   --------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces and text */
+  --bg: var(--l-paper);
+  --surface: var(--l-surface);
+  --surface-2: 238 244 248;
+  --border: var(--l-border);
+  --text: var(--l-text);
+  --muted: var(--l-muted);
+
+  /* Interactive controls need a boundary of at least 3:1 against every surface. */
+  --border-control: var(--l-control-border);
+
+  /* Brand actions and links — intentionally independent of page identities. */
+  --accent: 13 116 105;
+  --accent-soft: 232 248 244;
+  --on-accent: 255 255 255;
+
+  /* Semantic status colours — never derived from a page palette. */
+  --danger: 185 28 28;
+  --success: 22 101 52;
+  --warning: 146 64 14;
+  --warning-soft: 255 251 235;
+  --favorite: 146 64 14;
+  --on-danger: 255 255 255;
+
+  /* Backdrop and fallback atmosphere (page shells replace the atmosphere). */
+  --overlay: 15 23 42;
+  --atmosphere: var(--l3);
+  --shadow-color: 15 23 42;
+}

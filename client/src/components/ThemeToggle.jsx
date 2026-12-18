@@ -13,7 +13,7 @@ export default function ThemeToggle({ compact = false }) {
         onClick={toggleTheme}
         aria-label={label}
         title={label}
-        className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-muted transition hover:text-ink"
+        className="grid h-9 w-9 place-items-center rounded-lg border border-control bg-surface text-muted transition hover:text-ink"
       >
         {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
       </button>

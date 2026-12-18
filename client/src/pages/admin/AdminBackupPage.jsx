@@ -236,7 +236,7 @@ export default function AdminBackupPage() {
 
               {preview.valid && (
                 <>
-                  <div className="flex items-start gap-2 rounded-lg border border-amber-300/50 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                  <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-xs text-warning">
                     <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
                     <p>
                       This replaces every skill, module, question and study state currently in the library.

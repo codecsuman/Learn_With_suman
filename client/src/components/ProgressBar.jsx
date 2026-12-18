@@ -9,7 +9,7 @@ export default function ProgressBar({ done = 0, total = 0, percent = 0, label, c
           <span className="text-muted">{label}</span>
           <span className="tabular-nums text-muted">
             {done}/{total}
-            {total > 0 && <span className="ml-1 text-ink/70">{safePercent}%</span>}
+            {total > 0 && <span className="ml-1 text-muted">{safePercent}%</span>}
           </span>
         </div>
       )}

@@ -19,7 +19,7 @@ export default function ExportMenu({ scope, id, label = 'Export' }) {
         aria-label={label ? `${label} ${scope}` : `Export ${scope}`}
         aria-disabled={disabled || undefined}
         className={[
-          'inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition',
+          'inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-control bg-surface px-3 text-sm font-medium text-ink transition',
           'hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
           '[&::-webkit-details-marker]:hidden',
           disabled ? 'pointer-events-none opacity-50' : '',

@@ -113,7 +113,7 @@ export default function StudyControls({ questionId, showRevision = false }) {
           'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
           favorite
-            ? 'border-amber-400/60 bg-amber-400/10 text-amber-700 dark:text-amber-300'
+            ? 'border-favorite/50 bg-favorite/10 text-favorite'
             : 'border-line bg-surface text-ink hover:bg-surface-2',
         ].join(' ')}
       >

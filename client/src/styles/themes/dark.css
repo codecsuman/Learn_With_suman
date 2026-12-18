@@ -1,0 +1,38 @@
+/* ---------------------------------------------------------------------------
+   Layer 2 — global dark theme tokens
+   Navy surfaces generated from D4/D3, readable D1/D2 text, and the same brand
+   teal actions and semantic status families as light mode.
+   --------------------------------------------------------------------------- */
+
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces and text */
+  --bg: var(--d-night);
+  --surface: var(--d-surface);
+  --surface-2: var(--d-surface-2);
+  --border: var(--d-border);
+  --text: var(--d1);
+  --muted: var(--d-muted);
+
+  /* Interactive controls keep a 3:1 boundary against dark surfaces. */
+  --border-control: var(--d-control-border);
+
+  /* Brand actions and links — intentionally independent of page identities. */
+  --accent: 45 212 191;
+  --accent-soft: 11 58 55;
+  --on-accent: 9 19 36;
+
+  /* Semantic status colours — never derived from a page palette. */
+  --danger: 252 165 165;
+  --success: 74 222 128;
+  --warning: 251 191 36;
+  --warning-soft: 56 42 7;
+  --favorite: 251 191 36;
+  --on-danger: 9 19 36;
+
+  /* Backdrop and fallback atmosphere (page shells replace the atmosphere). */
+  --overlay: 9 18 38;
+  --atmosphere: var(--d3);
+  --shadow-color: 8 16 33;
+}
