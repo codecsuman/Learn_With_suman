@@ -1,3 +1,4 @@
+import { EMPTY_LIST } from '../utilities/contentTree.js';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -42,15 +43,12 @@ export default function HomePage() {
   const contentResource = useApiResource(listContent, []);
   const { progress } = useStudy();
 
-  const content = contentResource.data ?? [];
+  const content = contentResource.data ?? EMPTY_LIST;
   const courses = useMemo(
     () => content.filter((entity) => entity.kind === 'skill'),
     [content],
   );
   const moduleCount = content.filter((entity) => entity.kind === 'module').length;
-  const topicCount = content.filter(
-    (entity) => entity.kind === 'article' && entity.role !== 'reference',
-  ).length;
   const publishedTopicCount = content.filter(
     (entity) =>
       entity.kind === 'article' &&
@@ -89,12 +87,6 @@ export default function HomePage() {
           </>
         }
       />
-
-      {(loading || contentResource.loading) && courses.length === 0 && skills.length === 0 && (
-        <div className="mt-8">
-          <CardGridSkeleton count={4} />
-        </div>
-      )}
 
       {!loading && error && skills.length === 0 && (
         <div className="mt-8">
@@ -153,6 +145,12 @@ export default function HomePage() {
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
+
+            {contentResource.loading && courses.length === 0 && (
+              <div className="mt-4">
+                <CardGridSkeleton count={4} />
+              </div>
+            )}
 
             {contentResource.error && (
               <div className="mt-4">
@@ -234,6 +232,8 @@ export default function HomePage() {
             )}
           </section>
 
+          {/* Sections below the course list wait for it to settle, so late data cannot shift painted content (CLS). */}
+          {!contentResource.loading && (
           <section className="mt-10">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
@@ -274,8 +274,9 @@ export default function HomePage() {
               ))}
             </ul>
           </section>
+          )}
 
-          {skills.length > 0 && (
+          {!contentResource.loading && skills.length > 0 && (
             <section className="mt-10">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
@@ -332,12 +333,6 @@ export default function HomePage() {
                 })}
               </ul>
             </section>
-          )}
-
-          {contentResource.loading && content.length === 0 && (
-            <div className="mt-8">
-              <CardGridSkeleton count={2} />
-            </div>
           )}
         </>
       )}

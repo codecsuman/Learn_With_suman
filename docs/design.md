@@ -104,6 +104,26 @@ page-derived. Code blocks keep independent dark surfaces and their own dark synt
 (`#111315` background, `#191c20` header, `#34383e` border, `#e3e6eb` text) in dark mode;
 light code styling is unchanged.
 
+### 2.2 Theme verification and QA limits
+
+The client test suite (`npm --prefix client test`, 34 tests) enforces the design rules:
+
+- `lightThemeFreeze.test.js` + `tests/fixtures/lightTheme.snapshot.json` freeze the supplied
+  `L1–L4` / reference `D1–D4` primitives, global light tokens, the pre-paint `lms-theme` contract and
+  all light `[data-page]` blocks. New light-only tokens must equal an existing light colour.
+- `pageThemes.test.js` verifies dark charcoal/teal/semantic/code primitives, complete 16-token dark
+  page blocks, unique learner palettes, shared admin foundation, luminance hierarchy, the
+  blue-channel safeguard and computed WCAG contrast from RGB values (including alpha blends).
+- JS/JSX and stylesheet hygiene tests reject hardcoded colour literals and new `!important`
+  declarations, and preserve Tailwind's `<alpha-value>` mapping.
+- `highlightCode.test.js` covers syntax-highlight classes, escaping and language coverage;
+  `pages.test.js` and `themeStorage.test.js` cover route identities and theme persistence.
+
+Browser tooling now exists: Playwright (with axe) and Lighthouse run against local Chrome. Automated
+tests prove token math, compilation and Chromium rendering; the full responsive matrix passes in both
+themes at 320–3840 px. Firefox/WebKit, physical devices, screen readers and hover/focus feel remain
+unverified.
+
 ## 3. Typography
 
 - UI/body: `Inter, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif`.
@@ -141,8 +161,8 @@ Desktop ≥1024px                          Mobile <1024px
 | `Sidebar` | navigation + skill list | loading, error |
 | `PageHeader` | title, subtitle, actions slot | — |
 | `Card` | rounded surface, restrained shadow | hover (if link) |
-| `Button` | variants `primary/secondary/ghost/danger`, sizes `sm/md` | disabled, loading |
-| `Badge` | type/tag pill | — |
+| `Button` | variants `primary/module/secondary/ghost/danger/danger-outline`, sizes `sm/md` | disabled, loading; dark hover/pressed/outline states |
+| `Badge` | type/tag pill with semantic tones | dark soft-background overrides |
 | `EmptyState` | icon, title, hint, optional action | — |
 | `ErrorState` | message + **Retry** | — |
 | `Skeleton` | shimmer blocks for lists | — |
@@ -151,7 +171,7 @@ Desktop ≥1024px                          Mobile <1024px
 | `RichTextEditor` | TipTap answer editor + toolbar + Paste Markdown dialog | disabled, empty |
 | `RowControls` | accessible up/down/edit/delete buttons per row | disabled at list ends |
 | `Breadcrumbs` | `nav aria-label="Breadcrumb"` | — |
-| `ThemeToggle` | light/dark/system cycle | — |
+| `ThemeToggle` | full or compact light/dark switch; initial choice falls back to system preference | — |
 
 Rounded corners: `16px` cards (`rounded-card`), `8px` buttons/inputs, `9999px` pills. Shadows: subtle card
 shadow and a lifted hover shadow. Gradients are limited to the page background wash and active/reader
@@ -172,7 +192,10 @@ accents; no heavy glassmorphism.
 ## 6b. Admin content screens (Phase 3)
 
 - `AdminShell` is the same visual language as the learner shell: fixed sidebar on desktop, drawer on mobile,
-  one item per screen that actually exists (Dashboard, Skills, Modules, Questions).
+  grouped navigation with one item per screen that actually exists (Dashboard, Content Manager, Skills,
+  Modules, Questions, Import, Backup, API status; the question editor is reached from Questions or its
+  own route). Admin/studio pages share one charcoal foundation and vary only the identity colour; the
+  standalone sign-in page uses its own charcoal gradient family.
 - List screens use a simple bordered list (not a data grid): name/title, metadata line, counts, then
   `RowControls`. Create/edit forms sit on the same page, above the list, so there is no route churn.
 - Filters on Modules and Questions live in the URL query string, so a refresh or a link keeps the same
@@ -220,4 +243,7 @@ Never expose stack traces or raw MongoDB errors to the UI.
 - [x] Focus visible on all interactive elements.
 - [x] `aria-live="polite"` for save/status messages.
 - [x] Colour is never the only signal (icons + text for done/favourite/error).
-- [ ] Full screen-reader pass on all admin flows (Phase 14).
+- [x] Automated RGB/WCAG contrast checks across light/dark tokens, controls, statuses, buttons and code.
+- [ ] Full screen-reader and real-browser visual pass on learner/admin flows (Phase 14; still unverified).
+- [ ] Real-device dark-theme QA at 390/768/1024/1440 px after the charcoal redesign (Chromium automated
+  coverage passes; physical devices, Firefox/WebKit and screen readers unverified).

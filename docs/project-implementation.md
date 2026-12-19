@@ -1,7 +1,7 @@
 # Project Implementation Plan — Personal MERN LMS
 
-Execution order, deliverables and exit criteria for all 14 phases. Each phase ends with a report and a
-`PROGRESS.md` update.
+Execution order, deliverables and exit criteria for all 14 phases, followed by the post-14 extension
+workstreams. Each phase ends with a report and a `PROGRESS.md` update.
 
 ## Phase 0 — Documentation and scaffolding (this step)
 
@@ -194,10 +194,26 @@ read-only API check on the real `lms` database (`0.14.0`); README completed with
 dependencies, backup/recovery and MongoDB/port troubleshooting. No ESLint config exists, so syntax check +
 build + tests served as the lint-equivalent gate.
 
-**Exit criteria** — no regressions: full suite 143/143 passing and build passing; documentation covers
-prerequisites, setup, env vars, owner creation, startup, tests, import examples, export dependencies,
-backup/recovery, MongoDB and port troubleshooting. ✅ Manual browser checks B19–B49 remain pending because no
-desktop browser was connected.
+**Exit criteria** — no regressions: full suite 143/143 passing and build passing at handoff (current
+suite: 187 server + 34 client + 42 Playwright tests); documentation covers prerequisites, setup, env vars,
+owner creation, startup, tests, import examples, export dependencies, backup/recovery, MongoDB and port
+troubleshooting. ✅ B19–B49 manual walkthroughs are still pending on real devices; the Chromium Playwright
+matrix covers the responsive routes automatically.
+
+---
+
+## Post-14 extension workstreams (implemented; manual browser QA pending)
+
+| Workstream | Delivered | Exit / evidence |
+| --- | --- | --- |
+| Hybrid file courses + Content Manager | Java course registry (6 parts, 61 modules, 1316 Markdown files: 1204 published learning articles + 112 references), unified content APIs, owner draft/report endpoints, course reader/syllabus, `/admin/content` tracker/validation, generated Java structure docs | `content:validate` 1384 entities / 0 errors; `content.phase16.test.js` (9), `contentMetadata` (3), `javaSkeleton` (6), `javaMaterialImport` (4), `javaAuthoredCompletion` (2), `trackerTopics` (2), `moduleColors` (3) pass; browser walkthrough pending |
+| Hybrid content study + backup | `ContentStudyState` for permanent `file:<id>` content IDs, owner done/favourite/note/revision endpoints, merged search/progress/favorites/revision, optional `contentStudyStates` backup round trip | `contentStudy.phase17.test.js` 6/6 pass; browser study flow pending |
+| Syntax highlighting | Lazy `highlight.js` utility, sanitised highlighting spans, dark code palette, language coverage and copy safety | `client/tests/highlightCode.test.js` 4/4 pass; manual classroom browser/copy QA pending |
+| Admin API status | Owner-only `/api/admin/system` + `/admin/api` page reporting runtime/db/content health | `adminSystem.test.js` 2/2 pass; UI walkthrough pending |
+| Charcoal dark theme | Five-layer token architecture, frozen light snapshot, centralized dark primitives, 16-token dark page blocks, shared admin foundation, dark code palette, contrast/luminance/blue-channel tests | Client suite 34/34 pass; build passes; Playwright + axe cover Chromium in both themes at 320–3840 px, while physical devices, Firefox/WebKit and screen readers remain pending |
+| Responsive/performance extension | Native dialog drawers with focus containment, short-height dialogs, safe areas, touch sizing, local code/table scrolling, lazy routes, shared request pool, stale-response guards, leaner content reads | 38 responsive + 4 workflow Playwright tests pass; Lighthouse lab performance 100/100/100, CLS 0.000, main JS 535.91 → 294.36 kB |
+| Owner credentials/display name | Configured owner document and `OWNER_DISPLAY_NAME`, generic `owner:create`, sign-in hint only; production login verified | `owner:create` no-op for existing username; local/production login `/api/auth/login` + `/api/auth/me` verified; Render dashboard `OWNER_*` should be updated for future runs; secrets excluded from docs |
+| Deployment + CI | Vercel/Render/Atlas docs, Docker Compose/nginx, PM2, GHCR publish workflow; CI now validates content, runs server tests, client tests and client build | Workflows updated; hosted health/login verified; README/Vercel redeploy for latest frontend still to be done manually; production browser QA pending |
 
 ---
 
@@ -205,11 +221,11 @@ desktop browser was connected.
 
 | Stream | Where it lands |
 | --- | --- |
-| Accessibility | every phase; audit in 14 |
-| Validation | server first from Phase 3 |
+| Accessibility | every phase; automated RGB contrast tests; manual screen-reader/browser pass pending |
+| Validation | server first from Phase 3; content registry validator + owner-only previews |
 | Error states | every fetch, from Phase 1 |
-| Tests | grows per phase; `server/tests/` + manual matrix |
-| Docs | updated with each contract change |
+| Tests | server `node:test` + client theme tests (`client/tests/`) + content validation + manual browser matrix |
+| Docs | updated with each contract change; frontend pages/design and content guides kept in sync |
 
 ## Risk register
 
@@ -217,7 +233,9 @@ desktop browser was connected.
 | --- | --- |
 | Data loss from a bad script | backup before writes; tests on `lms_test`; restore rehearsal in Phase 7 |
 | Sanitisation bypass | server-side allow-list + DOMPurify on render |
-| Session loss mid-edit | keep editor state, re-auth prompt (Phase 2/3) |
+| Session loss mid-edit | keep editor state, re-auth prompt (Phase 2/3); known limit: unsaved text lost on 401 redirect |
+| Committed credential in example/history | example files hold placeholders only; rotate any exposed credential, remove it from the file and check Git history if needed |
+| Visual regression from theme changes | frozen light snapshot, dark palette/contrast tests and the Playwright responsive matrix (320–3840 px, both themes) |
 | Export clipping | page-break rules, continuation slides, manual visual check |
 | Port conflicts | documented `netstat`/`Get-NetTCPConnection` troubleshooting |
 | Token/session limits of the AI agent | `PROGRESS.md` is the durable handoff artefact |

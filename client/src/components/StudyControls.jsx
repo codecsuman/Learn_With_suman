@@ -22,15 +22,16 @@ export default function StudyControls({ questionId, showRevision = false }) {
       return undefined;
     }
     const controller = new AbortController();
+    let active = true;
     setLoading(true);
     setError(null);
     loadState(questionId, controller.signal)
-      .then((data) => setStudy(data.study))
+      .then((data) => { if (active) setStudy(data.study); })
       .catch((requestError) => {
-        if (requestError?.name !== 'CanceledError') setError(requestError);
+        if (active && requestError?.name !== 'CanceledError' && requestError?.name !== 'AbortError') setError(requestError);
       })
-      .finally(() => setLoading(false));
-    return () => controller.abort();
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; controller.abort(); };
   }, [questionId, signedIn, loadState]);
 
   if (!signedIn) return null;

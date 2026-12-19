@@ -107,6 +107,8 @@ export function enhanceAnswer(root) {
     shell.className = 'code-shell';
     pre.replaceWith(shell);
     shell.appendChild(pre);
+    pre.tabIndex = 0;
+    pre.setAttribute('aria-label', 'Code example, scroll horizontally for long lines');
 
     const code = pre.querySelector('code');
     const language = detectLanguage(code);
@@ -135,6 +137,7 @@ export function enhanceAnswer(root) {
         button.textContent = 'Copy failed';
       }
       const timer = setTimeout(() => {
+        timers.delete(timer);
         button.textContent = 'Copy';
         delete button.dataset.state;
       }, 1600);
@@ -163,6 +166,9 @@ export function enhanceAnswer(root) {
     if (table.parentElement?.classList.contains('table-scroll')) return;
     const wrapper = document.createElement('div');
     wrapper.className = 'table-scroll';
+    wrapper.tabIndex = 0;
+    wrapper.setAttribute('role', 'region');
+    wrapper.setAttribute('aria-label', 'Learning table, scroll horizontally for more columns');
     table.replaceWith(wrapper);
     wrapper.appendChild(table);
     cleanups.push(() => {

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import Button from './Button.jsx';
+import Modal from './Modal.jsx';
 /**
  * One confirmation dialog for every destructive admin action.
  * `requireText` forces the user to type the record title (used for questions).
@@ -17,47 +18,16 @@ export default function ConfirmDialog({
   onCancel,
 }) {
   const [typed, setTyped] = useState('');
-  const inputRef = useRef(null);
-
   useEffect(() => {
-    if (!open) {
-      setTyped('');
-      return undefined;
-    }
-
-    if (requireText) inputRef.current?.focus();
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !busy) onCancel();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [open, requireText, busy, onCancel]);
+    if (!open) setTyped('');
+  }, [open]);
 
   if (!open) return null;
 
   const matches = !requireText || typed.trim() === requireText.trim();
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center px-4">
-      <button
-        type="button"
-        aria-label="Cancel and close"
-        className="absolute inset-0 cursor-default bg-overlay/50"
-        onClick={() => !busy && onCancel()}
-      />
-
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        className="relative w-full max-w-md rounded-card border border-line bg-surface p-5 shadow-lift"
-      >
+    <Modal open={open} onClose={onCancel} dismissible={!busy} labelledBy="confirm-title" className="max-w-md rounded-card border border-line bg-surface p-5 shadow-lift">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-danger/10 text-danger">
             <AlertTriangle size={17} aria-hidden="true" />
@@ -77,7 +47,7 @@ export default function ConfirmDialog({
             </label>
             <input
               id="confirm-text"
-              ref={inputRef}
+              autoFocus
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               disabled={busy}
@@ -93,7 +63,7 @@ export default function ConfirmDialog({
           </p>
         )}
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="secondary"
@@ -121,7 +91,6 @@ export default function ConfirmDialog({
             )}
           </Button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -8,9 +8,9 @@ import ErrorState from '../../components/ErrorState.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { RowControls } from '../../components/admin/RowControls.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
-import { listSkills } from '../../api/lms.js';
+
 import { createSkill, deleteSkill, reorderSkills, updateSkill } from '../../api/admin.js';
-import { useApiResource } from '../../utilities/useApiResource.js';
+import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { plural } from '../../utilities/format.js';
 
@@ -18,10 +18,7 @@ const inputClass =
   'mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60';
 
 export default function SkillsAdminPage() {
-  const { data, loading, error, reload } = useApiResource(
-    (signal) => listSkills(signal),
-    [],
-  );
+  const { skills: data, loading, error, reload } = useSkills();
   const skills = data ?? [];
 
   const [creating, setCreating] = useState(false);

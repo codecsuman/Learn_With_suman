@@ -12,7 +12,7 @@ export function SkillsProvider({ children }) {
   const { data, error, loading, reload } = useApiResource((signal) => listSkills(signal), []);
 
   const value = useMemo(
-    () => ({ skills: data ?? [], error, loading, reload }),
+    () => ({ skills: data ?? [], data: data ?? [], error, loading, reload }),
     [data, error, loading, reload],
   );
 

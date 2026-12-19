@@ -2,8 +2,13 @@
 
 > Working name: **Learn With Suman** (folder `Learn_With_Suman`)
 > Owner/operator: a single person who is both admin and learner.
-> Status: Phases 1–2 implemented (read-only API, React read UI, owner sign-in, protected admin dashboard).
-> See `../PROGRESS.md`.
+> Status: **all 14 phases implemented**, plus post-14 hybrid file courses/content study, code syntax
+> highlighting, Content Manager/API status, production deployment (Vercel + Render + Atlas/Docker/PM2)
+> and the charcoal dark-theme redesign with frozen light mode. Current automated verification: **187
+> server tests / 37 suites**, **34 client tests**, **1384 content entities / 0 validation errors**, and a
+> passing client production build (**1837 modules**). Playwright + axe cover Chromium in both themes at
+> 320–3840 px; physical devices, Firefox/WebKit, screen readers and the older B19–B49 walkthroughs
+> remain unverified. See `../PROGRESS.md` and `testing-and-qa-debugging.md`.
 
 ## 1. Problem statement
 
@@ -21,21 +26,24 @@ search, and cannot be downloaded in a study-friendly format. I need a personal l
 
 ### In scope
 - Local Express API (`127.0.0.1:5000`) and local Vite React app (`127.0.0.1:5173`).
-- One MongoDB database as the single source of truth.
-- One owner account for all write operations; public read access on the local machine.
-- 14 phases listed in `feature-development.md`.
+- One MongoDB database (local or MongoDB Atlas in production) plus the file-backed Markdown/JSON course
+  registry under `server/content/courses/`.
+- One owner account for all write operations; public read access for published content (local or hosted).
+- The 14 phases listed in `feature-development.md`, plus the post-14 extensions: hybrid courses/content
+  study, syntax highlighting, admin API status, charcoal dark theme with frozen light mode, and
+  production deployment scripts/CI (Vercel + Render + Atlas, Docker Compose, nginx, PM2, GitHub Actions).
 
 ### Out of scope (deliberate)
 - Multi-user registration, roles, classrooms, notifications, email.
-- Cloud hosting, CI/CD, containerisation, paid AI integrations.
-- Real-time collaboration.
+- Paid AI integrations or AI-generated answers, third-party auth providers.
+- Real-time collaboration or social/sharing features.
 
 ## 3. Actors
 
 | Actor | Capabilities |
 | --- | --- |
-| Guest (anyone who can reach `localhost`) | Read skills, modules, questions, search, export, read-only learner UI |
-| Owner (single account) | Everything a guest can do, plus admin CRUD, ordering, import, backup/restore, private study data (progress, favourites, notes, revision) |
+| Guest (anyone who can reach the app) | Read published database library and file courses, search, prompts, export, read-only learner UI; never sees pending/draft content or private study state |
+| Owner (single account) | Everything a guest can do, plus admin CRUD, ordering, import, Content Manager/report, admin API status, backup/restore, private study data (progress, favourites, notes, revision) for both database and file-course content |
 | Owner in learner mode | Same session, learner UI; no sign-out required |
 
 ## 4. Core user journeys
@@ -77,6 +85,10 @@ never silently overwrites existing content.
 | FR-16 | Bulk import from JSON / Markdown / pasted text | 12 |
 | FR-17 | Prompt library rendering and copy | 13 |
 | FR-18 | Release checks, accessibility, docs, handoff | 14 |
+| FR-19 | Hybrid file-backed Java/DSA course registry, unified content reads, owner-only drafts/reports, course reader and Content Manager | post-14 |
+| FR-20 | Owner study state for file articles (done/favourite/notes/revision), merged search/progress/favourites/revision, and optional backup/restore of content study states | post-14 |
+| FR-21 | Syntax highlighting for fenced code blocks via lazy highlight.js with sanitised output, dark code palette and Copy preserving original text | post-14 |
+| FR-22 | Owner-only admin system status endpoint/screen, five-layer theme tokens with frozen light mode and validated charcoal dark page palettes/contrast | post-14 |
 
 ## 6. Non-functional requirements
 
@@ -85,18 +97,31 @@ never silently overwrites existing content.
 - **Data safety:** no drop/reset/reseed of the real database. Tests use a separate `lms_test` database.
   Backups before destructive admin operations.
 - **Validation:** server-side validation is authoritative; the client mirrors it for UX only.
-- **Security:** secrets only in `server/.env`; cookies `HttpOnly`, `SameSite=Lax`; writes checked for
-  allowed origin; HTML sanitised before storage and again before render.
-- **Accessibility:** keyboard navigable, visible focus rings, labelled controls, 4.5:1 text contrast,
-  `prefers-reduced-motion` respected.
+- **Security:** secrets only in ignored env files or the deployment host's environment store (example
+  files hold placeholders only); cookies `HttpOnly`, `SameSite=Lax`, `Secure` in production HTTPS; writes
+  checked for allowed origin; HTML sanitised before storage and again before render; if a credential is
+  ever exposed, rotate it.
+- **Accessibility:** keyboard navigable, visible focus rings, labelled controls, 4.5:1 text contrast
+  (7:1 for body/lesson text, 3:1 for large text/icons/UI boundaries, verified from actual RGB tokens in
+  tests), `prefers-reduced-motion` respected. Manual browser/screen-reader verification is still required.
+- **Visual discipline:** light mode tokens are frozen by a snapshot test; dark mode uses centralized
+  `--dc-*`/`--dk-*` primitives, 16-token per-page `--pg*` blocks, distinct learner charcoal families, a
+  shared admin foundation, a dark code palette, luminance hierarchy and a blue-channel safeguard. No
+  hardcoded colour literals in JS/JSX and no new `!important`; Tailwind `<alpha-value>` is preserved and
+  the `lms-theme` pre-paint contract is kept.
 - **Performance:** question list under 200 ms locally; debounced search; no N+1 queries on list endpoints
-  (counts via aggregation).
-- **Portability:** Windows 10 + PowerShell, Node 20+, local MongoDB 6+.
+  (counts via aggregation); code highlighting languages are lazy-loaded; the admin TipTap editor is a
+  lazy chunk.
+- **Portability:** Windows 10 + PowerShell for local development, Node 20+, local MongoDB 6+; production
+  supports Vercel + Render + Atlas or Docker/nginx/PM2.
 
 ## 7. Data model summary
 
-`Skill` → `Module` (skillId) → `Question` (moduleId) → `StudyState` (ownerId + questionId, unique).
-A question's skill is derived through its module. Ordering is `order` then `_id`. See `database.md`.
+`Owner` ← `StudyState` (ownerId + questionId, unique) → `Question` (moduleId) → `Module` (skillId) →
+`Skill`, plus `ContentStudyState` (ownerId + permanent file contentId, unique) for file-course articles.
+A question's skill is derived through its module. Ordering is `order` then `_id`. File courses use the
+registry hierarchy course → part → module → article/reference with globally unique `file:<id>` IDs.
+See `database.md` and `content-schema.md`.
 
 ## 8. Acceptance criteria for Phase 1
 
@@ -138,6 +163,25 @@ A question's skill is derived through its module. Ordering is `order` then `_id`
 5. The skill filter narrows results and survives a refresh through the URL; with more than 50 matches the
    page reports the real total.
 6. Empty, loading, error+Retry and no-match states are present; search requires no owner session.
+
+## 8d. Acceptance criteria for post-14 extensions (implemented, browser QA pending)
+
+1. `npm --prefix server run content:validate` reports 1384 entities and 0 errors; the Java course has
+   6 parts, 61 modules, 1316 Markdown files (1204 published learning articles, 112 source references) and
+   0 pending topics.
+2. Public content reads expose published content only; unpublished detail/report endpoints require the
+   owner session and never leak pending/draft bodies.
+3. Owner content study state is isolated per owner and field; merging with database question study
+   state/search/progress excludes references and pending/draft articles; backup export/validate/restore
+   accepts optional `contentStudyStates` while older backups remain valid.
+4. Fenced code blocks highlight expected languages through the lazy highlighter, escape HTML, fall back
+   safely for unknown/plaintext languages and keep Copy output unchanged; dark code tokens stay
+   independent of page identity and light code styling is unchanged.
+5. Client theme tests pass: frozen light snapshot, no hardcoded JS/JSX colour literals, no new
+   `!important`, exact dark primitives, 16-token dark page blocks, distinct learner palettes, shared admin
+   foundation, luminance hierarchy, blue-channel safeguard, WCAG contrast and `lms-theme` persistence.
+6. The automated server/client suites, content validation and production build pass. Real-browser visual
+   QA remains an explicit manual acceptance item until performed.
 
 ## 9. Definition of done (per phase)
 

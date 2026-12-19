@@ -1,5 +1,7 @@
 # Content schema v1
 
+**Current registry snapshot (2026-12-19):** `npm --prefix server run content:validate` reports **1384 entities / 0 errors** — 68 JSON containers + 1316 Markdown files (**1204 published learning articles**, **112 source references**, **0 pending topics**). The schema below still supports `pending`/`draft` for future owner-previewed additions, but none remain in the current course. Credits/studies for file articles are stored in `ContentStudyState` (`contentstudystates`) keyed by `(ownerId, file contentId)`; see [content architecture](content-architecture.md) and [content testing](content-testing.md).
+
 Articles now support authoritative `contentStatus`: `pending`, `draft`, `published`. If present it must agree with `published`; pending/draft mean false and published means true. Pending bodies must be empty; published bodies must contain meaningful sanitized content. Legacy metadata without contentStatus infers published or draft from its existing boolean.
 
 New owner-only reads: `/api/content/owner` (unpublished unified metadata), `/api/content/owner/:id` (private draft detail), and `/api/content/report` now includes registry-derived preparation counts and per-scope summaries. Public endpoints retain published-only behavior; owner preview navigation skips pending/draft siblings.

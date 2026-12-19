@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { EMPTY_LIST } from '../../utilities/contentTree.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -72,6 +73,9 @@ function StatTile({ label, value, tone = 'default' }) {
 
 export default function ContentManagerPage() {
   const resource = useApiResource(contentReport);
+  const copyTimer = useRef(null);
+  const guideTimer = useRef(null);
+  useEffect(() => () => { clearTimeout(copyTimer.current); clearTimeout(guideTimer.current); }, []);
   const [status, setStatus] = useState('all');
   const [partId, setPartId] = useState('');
   const [moduleId, setModuleId] = useState('');
@@ -81,7 +85,7 @@ export default function ContentManagerPage() {
   const [copied, setCopied] = useState('');
   const [guideCopied, setGuideCopied] = useState(false);
 
-  const entities = resource.data?.entities ?? [];
+  const entities = resource.data?.entities ?? EMPTY_LIST;
   const tracker = resource.data?.tracker;
   const errors = resource.data?.errors ?? [];
 
@@ -171,7 +175,8 @@ export default function ContentManagerPage() {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(key);
-      window.setTimeout(() => setCopied((current) => (current === key ? '' : current)), 1600);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopied((current) => (current === key ? '' : current)), 1600);
     } catch {
       setCopied('error');
     }
@@ -183,7 +188,8 @@ export default function ContentManagerPage() {
         AUTHORING_COMMANDS.map((entry) => `# ${entry.label}\n${entry.command}`).join('\n\n'),
       );
       setGuideCopied(true);
-      window.setTimeout(() => setGuideCopied(false), 1600);
+      clearTimeout(guideTimer.current);
+      guideTimer.current = window.setTimeout(() => setGuideCopied(false), 1600);
     } catch {
       setGuideCopied(false);
     }
@@ -342,7 +348,7 @@ export default function ContentManagerPage() {
                         {copied === entry.label ? 'Copied' : 'Copy'}
                       </button>
                     </div>
-                    <code className="mt-1.5 block overflow-x-auto whitespace-pre font-mono text-[11px] leading-relaxed text-ink">
+                    <code tabIndex={0} aria-label="Authoring command" className="mt-1.5 block overflow-x-auto whitespace-pre font-mono text-[11px] leading-relaxed text-ink">
                       {entry.command}
                     </code>
                   </li>

@@ -93,7 +93,7 @@ export default function SkillPage() {
 
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="truncate font-medium text-ink group-hover:text-accent">{module.title}</span>
+                    <span className="break-words font-medium text-ink group-hover:text-accent">{module.title}</span>
                     <TypeBadge type={module.type} />
                   </span>
                   <span className="mt-0.5 block text-xs text-muted">

@@ -169,7 +169,7 @@ export default function ArticleReader({ article, all, courseId }) {
         )}
       </nav>
 
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="grid gap-8 2xl:grid-cols-[minmax(0,1fr)_220px]">
         <div className="min-w-0">
           <header className="border-b border-line pb-6">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
@@ -263,7 +263,7 @@ export default function ArticleReader({ article, all, courseId }) {
           ) : (
             <>
               {prepared.toc.length > 1 && (
-                <details className="mt-6 rounded-xl border border-line bg-surface p-4 xl:hidden">
+                <details className="mt-6 rounded-xl border border-line bg-surface p-4 2xl:hidden">
                   <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
                     <List size={15} className="ctx-text" aria-hidden="true" />
                     On this page
@@ -342,7 +342,7 @@ export default function ArticleReader({ article, all, courseId }) {
           </nav>
         </div>
 
-        <aside className="hidden xl:block">
+        <aside className="hidden 2xl:block">
           {prepared.toc.length > 0 && (
             <div className="sticky top-8 max-h-[calc(100vh-4rem)] overflow-y-auto border-l border-line pl-4">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">

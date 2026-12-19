@@ -36,3 +36,8 @@ desktop.ini
 
 # test artefacts
 coverage/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+artifacts/

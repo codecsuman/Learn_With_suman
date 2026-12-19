@@ -1,14 +1,23 @@
 # Authentication and Security — Personal MERN LMS
 
-Threat model: the app runs on one Windows machine, on loopback, for one owner. The realistic risks are
-(a) accidental public exposure of the port, (b) another local user/process writing data, (c) malicious HTML
-pasted from a chat, (d) losing content, (e) secrets leaking into Git. Security work targets those.
+Threat model: the app runs locally on loopback and in hosted production (Vercel client + Render API +
+MongoDB Atlas), for one owner. The realistic risks are (a) accidental public exposure or misconfigured
+hosting/CORS, (b) another local user/process writing data, (c) malicious HTML pasted from a chat, (d)
+losing content, (e) secrets leaking into Git/history, example files, chat or logs. Security work targets
+those.
 
 ## 1. Authentication model (Phase 2)
 
-- **One owner account.** Created locally, no registration endpoint.
-  `npm --prefix server run owner:create` reads `OWNER_USERNAME` / `OWNER_PASSWORD` from `server/.env`,
-  hashes with `bcrypt` (cost 12), upserts `owners`, and never logs the password.
+- **One owner account.** Created locally or via host environment, no registration endpoint.
+  `npm --prefix server run owner:create` reads `OWNER_USERNAME` / `OWNER_PASSWORD` / optional
+  `OWNER_DISPLAY_NAME` from the environment (ignored `server/.env`, `server/.env.production`, or host
+  variables), normalises the username (trimmed, NFKC, lower-case), hashes the password with `bcrypt`
+  (cost 12), creates the owner only if that normalised username does not exist, never logs the password,
+  and requires `-- --force` to reset the password/display name for the same username. Changing the env
+  username does not rename an existing owner document; keep exactly one owner and back up before changes.
+  Sign-in validates against the database owner document and normalises the submitted username; the admin
+  login username placeholder (for example `Suman`) is only a UI hint, never validation or a secret.
+  `GET /api/auth/me` returns the owner's `displayName`.
 - **Session = JWT in an HttpOnly cookie.**
   | Attribute | Value | Reason |
   | --- | --- | --- |
@@ -19,7 +28,8 @@ pasted from a chat, (d) losing content, (e) secrets leaking into Git. Security w
   | `Secure` | false on `http://127.0.0.1`, true if `NODE_ENV=production` + HTTPS | local HTTP |
   | `Max-Age` | `SESSION_TTL_HOURS * 3600` (12 h default) | expiring session |
 - **JWT claims:** `sub` (owner id), `iat`, `exp`, `iss: "learn-with-suman"`. Signed with `JWT_SECRET`
-  (≥ 48 random bytes). Secret exists only in `server/.env`.
+  (at least 32 characters required; 48 random bytes / hex recommended). The secret exists only in ignored
+  env files or the hosting dashboard's secret environment store, never in Git or `VITE_*`.
 - **No refresh tokens, no local storage, no tokens in URLs.** The browser holds an opaque cookie.
 
 ## 2. Endpoints
@@ -27,7 +37,7 @@ pasted from a chat, (d) losing content, (e) secrets leaking into Git. Security w
 | Method | Path | Auth | Behaviour |
 | --- | --- | --- | --- |
 | POST | `/api/auth/login` | public, rate-limited | `{username,password}` → sets cookie, returns `{owner}`; wrong credentials → `401` generic message; same timing for unknown user (dummy hash compare) |
-| GET | `/api/auth/me` | cookie | `{owner}` or `401 UNAUTHORIZED` |
+| GET | `/api/auth/me` | cookie | `{owner: {id, username, displayName, lastLoginAt}}` or `401 UNAUTHORIZED` |
 | POST | `/api/auth/logout` | cookie | clears cookie, `204` |
 
 Failed login attempts are limited to 10 per 15 minutes per IP by a small in-memory limiter
@@ -39,12 +49,17 @@ the quota; a successful sign-in clears the counter for that IP, and blocked requ
 
 - `requireOwner` middleware: reads cookie → verifies JWT → loads owner → attaches `req.owner`. Missing,
   expired, malformed or unknown-owner tokens all return `401 UNAUTHORIZED`. No route is "soft" protected.
-- Applied to: every content write (`POST/PATCH/DELETE` on skills, modules and questions), `/api/admin/*`,
-  and all `/api/backup/*` (including `GET /api/backup/export` and `POST .../validate`), `/api/import/*` and
-  `/api/study/*` routes.
-- Public reads (skills, modules, questions, search, exports) stay unauthenticated by design.
+- Applied to: every database content write (`POST/PATCH/DELETE` on skills, modules and questions),
+  `/api/admin/*` (including `/api/admin/system`), all `/api/backup/*` (including `GET /api/backup/export`
+  and `POST .../validate`), `/api/import/*`, all `/api/study/*` routes (including content study),
+  `/api/content/owner`, `/api/content/owner/:id` and `/api/content/report`.
+- Public reads (skills, modules, questions, search, prompts, exports, published `/api/content` and
+  `/api/content/:id`) stay unauthenticated by design. File courses have no generic HTTP file-write route;
+  they are authored on disk and published through the registry.
 - **Guests never receive** notes, favourites, progress or revision results. Those live in `studystates`
-  and are only returned through owner-scoped queries.
+  (database questions) and `contentstudystates` (file articles) and are only returned through
+  owner-scoped queries. Public content reads exclude pending/draft file articles and references are not
+  counted in progress/revision.
 
 ## 4. CSRF and origin checks
 
@@ -81,16 +96,29 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
 - `helmet` sets `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
   `Cross-Origin-Resource-Policy`. CSP is enabled in production builds only, because Vite dev needs inline
   styles/websockets.
+- Hosted production terminates HTTPS at Render/Vercel (or nginx in the container stack); cookies keep
+  `Secure` and `SameSite=Lax`, and `TRUST_PROXY=1` lets Express see the real client IP behind the proxy.
+  Allowed origins must be the exact deployed origin(s), with no wildcard.
 
 ## 7. Secrets handling
 
-- `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `server/backups/`, `*.log`, `dist/`,
-  `node_modules/`.
+- `.gitignore` excludes `.env`, `.env.production`, `.env.*` (except example files), `server/backups/`,
+  `*.log`, `dist/`, `node_modules/`. Only ignored `.env` / `.env.production` files or the host dashboard
+  store real values.
+- Example files (`server/.env.example`, `server/.env.production.example`, client examples) must contain
+  placeholders only and are reviewed before commits. A real MongoDB Atlas URI was previously committed in
+  the tracked production example; it has been removed from the working tree at the tip, but it still exists
+  in Git history (commit `80adeb8`). **Treat that credential as compromised: rotate the Atlas database user
+  password and allow-list, and remove/rotate any other credential ever exposed.** Removing text from the
+  tip does not erase history. Never copy the old URI or credentials into docs, chat or reports.
 - No secret is ever placed in `VITE_*` (those are public by definition).
 - `JWT_SECRET` generation:
   `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
-- Rotating `JWT_SECRET` invalidates all sessions — content is untouched.
-- Backups exclude `passwordHash`, `JWT_SECRET`, cookie values and any token.
+- Rotating `JWT_SECRET` invalidates all sessions — content is untouched. Rotate `OWNER_PASSWORD` with
+  `owner:create -- --force` for the same username after backing up the owner document; keep dashboard
+  `OWNER_*` values in sync for future `owner:create` runs.
+- Backups exclude `owners`, `passwordHash`, `JWT_SECRET`, cookie values and any token. They contain content,
+  database study state and optional file-article `contentStudyStates`; protect backup files accordingly.
 
 ## 8. Error and log hygiene
 
@@ -114,6 +142,9 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
 - `npm audit` reviewed at Phase 14; fixes must not break the lockfile contract.
 - No telemetry, no external CDNs, no remote fonts.
 - Uploads (none in Phase 1–13 beyond images in answers) are size-limited and type-checked.
+- Client syntax highlighting (`highlight.js`) is lazy-loaded, local and escapes source text; Copy reads
+  original text, and light/dark theme tests guard tokens/hygiene. No telemetry, CDN or AI provider was
+  added.
 
 ## 11. Phase 1 security status
 
@@ -142,6 +173,7 @@ What is live now:
 | Logout | server-side cookie clear, `204` |
 | Error leakage | `401` bodies never say whether the username exists; no stack traces in responses |
 | Config failure | missing/short `JWT_SECRET` → reads still work, sign-in returns `503 AUTH_NOT_CONFIGURED` |
+| Owner identity | single `owners` document with normalised unique `username`, cost-12 bcrypt `passwordHash` (`select:false`) and optional `displayName` from `OWNER_DISPLAY_NAME`; no public registration/rename endpoint |
 
 Known limits, deliberately accepted for a single-owner loopback app:
 
@@ -153,7 +185,10 @@ Known limits, deliberately accepted for a single-owner loopback app:
 
 Tests covering this: `server/tests/auth.phase2.test.js` (15 tests) — cookie flags, generic errors,
 origin rejection, rate limiting (including successful sign-ins clearing the failure quota), expiry,
-forged signature, deleted owner, protected admin route.
+forged signature, deleted owner, protected admin route. The owner display-name/username flow was also
+verified locally and against production with `/api/auth/login` + `/api/auth/me` on 2026-12-19 without
+recording credentials; the `owner:create` no-op behavior for an existing username was verified, and the
+full current server suite passes **187 tests / 37 suites**.
 
 ## 13. Phase 3 security status (implemented)
 
@@ -184,10 +219,25 @@ Search is intentionally public, like every other learner read:
 | Read only | `GET /api/search` has no write path and requires no session |
 | Input bounds | `q` trimmed and capped at 200 characters; repeated parameters rejected |
 | Injection safety | the Mongo prefilter regex is escaped; no user text is evaluated as a pattern |
-| Output safety | responses contain plain-text snippets only — never the stored answer HTML |
-| Scope | filters are object ids; unknown parents return `404`, malformed ids `400` |
-| Data isolation | owner study data (`studystates`) is not queried by search |
-| Existing controls | loopback binding, CORS allow-list and the global JSON/body limits still apply |
+| Output safety | responses contain plain-text snippets only — never the stored answer HTML; published file-article results use `source`/`href` and never expose private notes |
+| Scope | database filters are object ids; unknown parents return `404`, malformed ids `400`; file results are published-only (references may appear, pending/draft never do) |
+| Data isolation | owner study data (`studystates`, `contentstudystates`) is not read for search snippets |
+| Existing controls | loopback/proxy binding, CORS allow-list and the global JSON/body limits still apply |
 
 Tests covering this: `server/tests/search.phase4.test.js` (18 tests), including no-answer-HTML and
-markup-name checks.
+markup-name checks, plus `contentStudy.phase17.test.js` for merged search/study behavior.
+
+## 15. Post-14 extensions (implemented; manual browser QA pending)
+
+| Area | Control / status |
+| --- | --- |
+| Hybrid file courses | Java/DSA course content lives under `server/content/courses/` with no public write route; `/api/content` and `/api/content/:id` return published items only, while `/api/content/owner*` and `/api/content/report` require `requireOwner`. Validation currently reports **1384 entities / 0 errors** (1204 published learning articles, 112 references, 0 pending topics). |
+| Content study state | `ContentStudyState`/`contentstudystates` is keyed by `(ownerId, contentId)`, has unique index and owner-only field-scoped routes for published `file:` articles only. Merged progress/favorites/revision/search expose `source`/`href` and owner-scoped rollups; notes are never public. |
+| Backup/restore | Owner-only `/api/backup/*`; optional `contentStudyStates` in export/validate/restore preserves older backups and never exports `owners`/hashes/tokens. Safety snapshot is written before restore. |
+| Admin system status | `/api/admin/system` is owner-only and returns runtime/database/content summary; `/admin/api` is guarded by `RequireOwner`; no secrets are returned. |
+| Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives, `--pg*`-only page blocks, no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key preserved. Client suite **34/34** passes (palette/contrast/hygiene/highlighting/theme storage/tree/request pool). |
+| Verification limits | Playwright + axe + Lighthouse now run against Chromium/local Chrome: the responsive matrix passes at 320–3840 px in both themes and lab CLS is 0.000. Physical devices, Firefox/WebKit, screen readers, mobile keyboards/safe areas and the older B19–B49 manual walkthroughs remain unverified. Report automated tests separately from real-device checks. |
+
+Tests covering the post-14 work: `contentStudy.phase17.test.js` (6), `adminSystem.test.js` (2),
+`content.phase16.test.js` and related content/Java/registry suites, plus the 29 client tests in
+`client/tests/`.

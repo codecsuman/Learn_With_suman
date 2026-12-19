@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createRequestPool } from '../utilities/requestPool.js';
 import { useAuth } from './AuthContext.jsx';
 import {
   getProgress,
@@ -20,9 +21,19 @@ export function StudyProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [favoriteTick, setFavoriteTick] = useState(0);
+  const ownerId = owner?.id ?? null;
+  const currentOwner = useRef(ownerId);
+  currentOwner.current = ownerId;
+  const refreshGeneration = useRef(0);
+  const progressOwner = useRef(null);
+  const statePool = useMemo(() => createRequestPool((id, signal) => ownerId ? getStudyState(id, signal) : Promise.reject(new Error('Sign in to load study state.'))), [ownerId]);
+  useEffect(() => () => statePool.clear(), [statePool]);
 
   const refresh = useCallback(async (signal) => {
-    if (!owner) {
+    if (currentOwner.current !== ownerId) return null;
+    const generation = ++refreshGeneration.current;
+    const active = () => !signal?.aborted && currentOwner.current === ownerId && generation === refreshGeneration.current;
+    if (!ownerId) {
       setProgress(null);
       setError(null);
       return null;
@@ -30,17 +41,20 @@ export function StudyProvider({ children }) {
     setLoading(true);
     try {
       const data = await getProgress(signal);
+      if (!active()) return null;
+      progressOwner.current = ownerId;
       setProgress(data);
       setError(null);
       return data;
     } catch (requestError) {
+      if (!active()) return null;
       if (requestError?.code === 'ERR_CANCELED' || requestError?.name === 'CanceledError') return null;
       setError(requestError);
       return null;
     } finally {
-      setLoading(false);
+      if (active()) setLoading(false);
     }
-  }, [owner]);
+  }, [ownerId]);
 
   useEffect(() => {
     if (checking) return undefined;
@@ -84,11 +98,11 @@ export function StudyProvider({ children }) {
     [refresh],
   );
 
-  const loadState = useCallback((questionId, signal) => getStudyState(questionId, signal), []);
+  const loadState = useCallback((questionId, signal) => statePool.read(questionId, signal), [statePool]);
 
   const value = useMemo(
     () => ({
-      progress,
+      progress: progressOwner.current === ownerId ? progress : null,
       loading,
       error,
       refresh,
@@ -110,6 +124,7 @@ export function StudyProvider({ children }) {
       loadState,
       favoriteTick,
       owner,
+      ownerId,
     ],
   );
 

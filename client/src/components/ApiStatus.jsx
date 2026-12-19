@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { getHealth } from '../api/lms.js';
 
@@ -7,17 +7,23 @@ import { getHealth } from '../api/lms.js';
  * real database, not to mock data.
  */
 export default function ApiStatus() {
+  const pending = useRef(null);
   const [status, setStatus] = useState('checking');
   const [detail, setDetail] = useState('Checking the API…');
 
   const check = useCallback(async () => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setStatus('checking');
     setDetail('Checking the API…');
     try {
-      const health = await getHealth();
+      const health = await getHealth(controller.signal);
+      if (controller.signal.aborted) return;
       setStatus('ok');
       setDetail(`API connected · MongoDB "${health.db.name}" · v${health.version}`);
     } catch (error) {
+      if (controller.signal.aborted) return;
       setStatus('down');
       setDetail(error?.message ?? 'The API is not reachable.');
     }
@@ -26,7 +32,7 @@ export default function ApiStatus() {
   useEffect(() => {
     check();
     const timer = setInterval(check, 30000);
-    return () => clearInterval(timer);
+    return () => { clearInterval(timer); pending.current?.abort(); };
   }, [check]);
 
   const tone =

@@ -21,6 +21,7 @@ function CountGrid({ counts, label }) {
     ['Modules', counts.modules],
     ['Questions', counts.questions],
     ['Study states', counts.studyStates],
+    ...(counts.contentStudyStates === undefined ? [] : [['Article study states', counts.contentStudyStates]]),
   ];
   return (
     <div>

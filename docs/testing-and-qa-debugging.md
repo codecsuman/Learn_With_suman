@@ -1,17 +1,35 @@
 # Testing, QA and Debugging — Personal MERN LMS
 
-> **Current automated status (2026-12-18):** **181 tests in 19 files, 181 passed, 0 failed, 37 suites**
-> (~112 s) against `lms_test`, including `contentStudy.phase17.test.js` (6 tests for content study,
-> merged progress/favorites/revision/search and backup), the Java skeleton/import suites and
-> `content.phase16.test.js`. Client production build passed (1,821 modules). Manual browser checks
-> B19–B49 plus the newer course-reader/study/Content Manager walkthroughs remain unverified. Sections
-> below preserve earlier phase history.
+> **Current automated status (2026-12-19/20):**
+> - Server: **187 tests, 187 passed, 0 failed, 37 suites** (~160 s) against `lms_test` using
+>   `npm --prefix server test`.
+> - Client: **34 tests, 34 passed, 0 failed** across 7 files using `npm --prefix client test`
+>   (syntax highlighting, frozen light snapshot/hygiene guards, route page identities, dark/light
+>   palettes and WCAG contrast, theme storage, content tree, shared request pool).
+> - Content validation: **1384 entities, 0 errors** using
+>   `npm --prefix server run content:validate` (68 containers + 1316 articles/references; 1204
+>   published learning articles and 112 source references).
+> - Client production build: **passed, 1837 modules** (main JS 294.36 kB / gzip 93.88 kB; lazy editor
+>   437.14 kB / gzip 138.31 kB; CSS 84.85 kB / gzip 16.75 kB; no chunk-size warning).
+> - Browser: **42 Playwright tests passed** in Chromium (local Chrome) using
+>   `npm --prefix client run test:browser` against isolated `lms_browser_test` fixtures: 38 responsive
+>   checks (24 route examples × 17 widths 320–3840 px × both themes, plus drawer/dialog/code-table/axe
+>   checks) and 4 workflow regressions. Lighthouse lab runs (390×844, simulated mobile):
+>   performance **100/100/100**, accessibility **100**, LCP ~1.21 s, **CLS 0.000**, TBT ~13 ms.
+> - CI (`.github/workflows/ci.yml`) runs server content validation + server tests and client tests +
+>   client build.
+>
+> Still **unverified**: physical iOS/Android devices, Firefox/WebKit, screen readers, real mobile
+> keyboards/safe areas, and the older B19–B49 manual walkthroughs. Sections below preserve earlier
+> phase history.
 
 ## 1. Test layers
 
 | Layer | Tool | Where | Runs against |
 | --- | --- | --- | --- |
 | Unit / API integration | `node:test` + `supertest` | `server/tests/` | `lms_test` |
+| Client unit/theme checks | `node:test` (no browser) | `client/tests/` + `tests/fixtures/` | static/compiled fixture files |
+| Content integrity | content registry validator | `server/content/` | static file registry |
 | Build verification | `vite build` | `client/` | static |
 | Manual browser QA | Chrome/Edge | checklist below | real `lms` data |
 | Data integrity | `mongosh` queries | manual | `lms` (read-only) |
@@ -22,11 +40,19 @@
 ```powershell
 cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
-npm --prefix server test          # API tests (lms_test only)
+npm --prefix server test          # 185 API tests (lms_test only)
+npm --prefix client test          # 29 client theme/palette/highlight tests
+npm --prefix server run content:validate   # 1384 entities, 0 errors expected
 npm --prefix client run build     # production build must succeed
+npm run prod:check                # validate + server tests + client tests + build
 npm --prefix server run dev       # terminal A
 npm --prefix client run dev       # terminal B
 ```
+
+`npm run prod:check` is the full local release gate (it now includes the client tests). The root
+`content:validate` wrapper appends `--`; if forwarding options such as `--json`, call the server script
+directly after confirming its supported option format (plain
+`npm --prefix server run content:validate` is the verified check).
 
 ## 3. Test database rules
 
@@ -187,13 +213,14 @@ The browser automation tool was still disconnected, so these are **not** verifie
 | B32 | URL + Refresh | `?q=...&skillId=...` is updated (replace, not per keystroke back-stack entries) and a refresh reproduces the search |
 | B33 | 360 px + keyboard | Search form/result cards fit without horizontal scroll; Tab reaches input, filter, clear and result links |
 
-## 5h. Phases 5–14 automated tests (implemented)
+## 5h. Phases 5–14 automated tests (handoff snapshot)
 
-All new suites use `lms_test` only and run in one process
-(`node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/`). Latest full run (2026-12-17):
-**143 tests, 143 passed, 0 failed, 33 suites, ~126 s** (see section 5j for the release-run details). The client
-production build was also re-run and passed (1 807 modules; learner JS 437.65 kB / gzip 130.24 kB; lazy
-editor 437.48 kB / gzip 138.26 kB; CSS 29.38 kB / gzip 6.60 kB).
+These suites use `lms_test` only and run in one process
+(`node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/`). The Phase 5–14 handoff run
+(2026-12-17) reported **143 tests, 143 passed, 0 failed, 33 suites, ~126 s** (see section 5j for those
+details). That total is historical: the current suite is **187 tests / 37 suites** including the
+post-14 extension suites listed in section 5k. The handoff client build then emitted 1,807 modules and
+has since been rebuilt at 1,837 modules.
 
 | Phase | Suite | Tests | What is covered |
 | --- | --- | --- | --- |
@@ -260,9 +287,43 @@ B19–B33 from Phases 3–4 also remain unverified.
 | Live data safety | the real `lms` database was not modified — all automated writes went to `lms_test`; the live check made only unauthenticated GETs (no login, no writes) |
 | Docs completion | README covers prerequisites, quick start, owner creation, env table, API table, browser checks, import examples, export dependencies, backup/recovery, MongoDB/port troubleshooting and roadmap; phase/status docs updated |
 
-Still unverified (needs a connected desktop browser or manual pass): B19–B49, including responsive layout,
-dark mode, keyboard/focus behaviour, session expiry in the UI, missing-page panels, viewer opening of
-exported files, and the Phase 13 Copy prompt action in a real clipboard.
+Still unverified (requires physical devices or a manual pass): B19–B49, including real-device responsive
+layout, screen readers, keyboard behaviour on mobile, session expiry in the UI, missing-page panels,
+viewer opening of exported files, and the Phase 13 Copy prompt action in a real clipboard. The Chromium
+Playwright matrix now covers the responsive routes, keyboard dialogs and copy payload automatically.
+
+## 5k. Post-14 extensions and current verification (2026-12-19)
+
+These extensions were added after the original 14-phase handoff. Their suites are included in the
+current 187 server tests / 37 suites and the current 34 client tests.
+
+| Area | Suite(s) | Coverage |
+| --- | --- | --- |
+| Hybrid file courses + Content Manager | `content.phase16.test.js` (9), `contentMetadata.test.js` (3), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4), `javaAuthoredCompletion.test.js` (2), `trackerTopics.test.js` (2), `moduleColors.test.js` (3) | file registry schema/IDs/order, unified content reads, owner-only unpublished detail/report, Java six-part/61-module skeleton and import/completion manifests, tracker/topic/color metadata, content validation |
+| Hybrid content study + backup | `contentStudy.phase17.test.js` (6) | content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates` |
+| Admin system status | `adminSystem.test.js` (2) | owner-only `/api/admin/system` checks, runtime/db/content summary, public 401 behavior |
+| Answer sanitization | `answerSanitizer.test.js` (included in the current 37-suite total) | server-side allow-list/sanitization edge cases; render-time DOMPurify remains the second layer |
+| Dark theme, light freeze, highlight | `client/tests/highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `themeStorage.test.js`, `contentTree.test.js`, `requestPool.test.js` | 34 tests covering lazy highlight.js + escaping + language coverage, frozen light snapshot and CSS/JS hygiene guards, route→identity mapping, dark `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, unique learner/admin palettes, luminance hierarchy, blue-channel safeguard, computed WCAG contrast, `lms-theme` pre-paint/persistence contract, shared content-tree helpers and in-flight request deduplication |
+| Content inventory | `npm --prefix server run content:validate` | **1384 entities, 0 errors** (68 containers + 1316 articles/references; 1204 published learning articles, 112 references); see [content-testing.md](./content-testing.md) |
+
+### Route-level manual QA still pending
+
+Playwright + axe cover Chromium (local Chrome) across both themes and 320–3840 px, including the screens
+below; real devices, Firefox/WebKit and screen readers still require manual checks. After starting the
+server and client, manually check:
+
+| Area | Path / action | Expected |
+| --- | --- | --- |
+| Dark theme at widths | 390 / 768 / 1024 / 1440 px on Home, Courses, lesson reader, Search, Favorites, Revision, Prompts, sign-in, admin dashboard/Content Manager/backup/API status | No horizontal page scroll, readable charcoal surfaces, distinct learner families, shared admin foundation, visible focus, no flash of wrong theme on reload |
+| Theme toggle + persistence | Toggle on several routes, reload | `lms-theme` persists, pre-paint class matches, both themes preserve layout and semantic colours |
+| Syntax highlighting | Lesson/article with Java/Spring/JS/Python/SQL fences, unknown fence, plaintext | Expected token classes, escaped HTML, dark code palette, Copy copies original bytes/newlines |
+| Hybrid courses + study | `/courses/file%3Ajava`, open lesson reader, mark done/favorite, add note, revise, reload | 6 parts/61 modules, reader TOC/progress, study state persists for owner, public view hides private notes/pending/draft content |
+| Content Manager + API status | `/admin/content`, `/admin/api` as owner and signed out | Owner-only access, real counts/validation, pagination/filters, honest unauthorized redirect |
+| Owner sign-in | `/admin/login` with configured owner, sign out, wrong password | Correct display name in shell, generic error on failure, rate limit/cookie behavior, placeholder is only a hint |
+| Production | `/api/health` and site after Vercel/Render deploy | Health `ok`/db connected, current frontend bundle (including hint/theme), sign-in works |
+
+Browser/manual results must be recorded honestly in `PROGRESS.md`; do not mark these as passed from
+node tests or a successful build alone.
 
 ## 6. Debugging playbook
 
@@ -303,10 +364,10 @@ the data.
 
 ```
 Phase: N
-Automated: [ ] server tests  [ ] client build
+Automated: [ ] server tests  [ ] client tests  [ ] content:validate  [ ] client build
 Manual:    [ ] happy path    [ ] empty state  [ ] error + retry
-           [ ] refresh       [ ] restart      [ ] 360px       [ ] dark mode
-           [ ] keyboard      [ ] unauth write blocked
+           [ ] refresh       [ ] restart      [ ] 390/768/1024/1440px  [ ] light + dark mode
+           [ ] keyboard      [ ] unauth write blocked  [ ] screen reader spot-check
 Data:      [ ] counts match mongosh  [ ] no orphan records  [ ] backup taken (if writes)
 Verdict:   passed / partial / blocked  → PROGRESS.md updated
 ```

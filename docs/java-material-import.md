@@ -36,7 +36,7 @@ DSA Part 2 Modules 8–23 **Sliding Window, Prefix Sum, Linked Lists, Stack and 
 
 Current totals are **1316 Markdown files, 1384 registry entities, 1204 learning topics, 1204 published, 0 pending, 112 source references**; preparation is **1204 / 1204 = 100%**. The separately supplied module sources are archived as `docs/sources/core-java-module-2-control-flow.md`, `docs/sources/core-java-module-3-basic-java-programming-questions.md`, `docs/sources/core-java-module-4-pattern-programming.md`, `docs/sources/core-java-module-5-methods.md`, `docs/sources/core-java-module-6-object-oriented-programming.md`, `docs/sources/core-java-module-7-strings.md`, `docs/sources/core-java-module-8-exception-handling.md`, `docs/sources/core-java-module-9-collections-framework.md`, `docs/sources/core-java-module-10-modern-java-features.md`, `docs/sources/core-java-module-11-multithreading-and-concurrency.md`, `docs/sources/core-java-module-12-advanced-java-fundamentals.md`, `docs/sources/core-java-modules-7-9-placement-and-projects.md`, `docs/sources/core-java-modules-10-12-placement-and-syllabus.md`, `docs/sources/dsa-part-2-module-1-algorithm-fundamentals.md`, `docs/sources/dsa-part-2-module-2-arrays.md`, `docs/sources/dsa-part-2-module-3-strings.md`, `docs/sources/dsa-part-2-module-4-sorting-algorithms.md`, `docs/sources/dsa-part-2-module-5-binary-search.md`, `docs/sources/dsa-part-2-module-6-hashing.md`, `docs/sources/dsa-part-2-module-7-two-pointers.md`, `docs/sources/dsa-part-2-module-8-sliding-window.md`, `docs/sources/dsa-part-2-module-9-prefix-sum.md`, `docs/sources/dsa-part-2-module-10-linked-lists.md`, `docs/sources/dsa-part-2-module-11-stack-and-queue.md`, `docs/sources/dsa-part-2-module-12-recursion-and-backtracking.md`, `docs/sources/dsa-part-2-module-13-binary-trees.md`, `docs/sources/dsa-part-2-module-14-binary-search-trees.md`, `docs/sources/dsa-part-2-module-15-heap-and-priority-queue.md`, `docs/sources/dsa-part-2-module-16-greedy-algorithms.md`, `docs/sources/dsa-part-2-module-17-graphs.md`, `docs/sources/dsa-part-2-module-18-dynamic-programming.md`, `docs/sources/dsa-part-2-module-19-bit-manipulation.md`, `docs/sources/dsa-part-2-module-20-mathematics-and-number-theory.md`, `docs/sources/dsa-part-2-module-21-matrix.md`, `docs/sources/dsa-part-2-module-22-trie.md`, `docs/sources/dsa-part-2-module-23-advanced-data-structures.md`, `docs/sources/dsa-part-2-modules-8-23-overview.md`, `docs/sources/dsa-part-2-placement-and-checklists.md`, `docs/sources/dsa-part-2-modules-5-7-placement-and-interview.md` and `docs/sources/dsa-part-2-modules-8-23-placement-and-authoring.md`; their files are intentionally outside the original bulk-import manifest.
 
-Some detailed sections in the supplied source combine related concepts. Original outline occurrences retain separate titles and permanent IDs; their source spans may refer to the same supplied section. Repeated LC problems in different modules remain separate occurrences. Reviewed title aliases and explicit shared source sections match the original outline; no approximate title matching was used to publish uncertain answers. Unmatched outline items remain pending; unmatched detailed sections are retained as additional source-backed lessons.
+Some detailed sections in the supplied source combine related concepts. Original outline occurrences retain separate titles and permanent IDs; their source spans may refer to the same supplied section. Repeated LC problems in different modules remain separate occurrences. Reviewed title aliases and explicit shared source sections match the original outline; no approximate title matching was used to publish uncertain answers. All formerly unmatched outline items were completed by owner-authorized answers (0 pending); unmatched detailed sections are retained as additional source-backed lessons.
 
 ## Missing and limited source material
 
@@ -51,9 +51,9 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 ## Where to open the content
 
 - `/courses/file%3Ajava`: course, parts, modules and articles.
-- `/courses/file%3Ajava/articles/file%3Ajava-core-java-java-fundamentals-introduction-to-java`: published Introduction to Java lesson (the other 9 Fundamentals topics are pending).
+- `/courses/file%3Ajava/articles/file%3Ajava-core-java-java-fundamentals-introduction-to-java`: published Introduction to Java lesson; all 11 Java Fundamentals topics are published (0 pending).
 - `/courses/file%3Ajava/articles/file%3Ajava-core-java-control-flow-introduction-to-control-flow`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-basic-java-programming-questions-even-or-odd-number`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-pattern-programming-understanding-pattern-programming`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-methods-1-method-declaration-and-calling`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-object-oriented-programming-introduction-to-object-oriented-programming`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-strings-1-string-class`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-exception-handling-1-introduction-to-exception-handling`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-collections-framework-1-introduction-to-collections-framework`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-modern-java-features-1-lambda-expressions`, `/courses/file%3Ajava/articles/file%3Ajava-core-java-multithreading-and-concurrency-1-introduction-to-multithreading` and `/courses/file%3Ajava/articles/file%3Ajava-core-java-advanced-java-fundamentals-1-wrapper-classes`: first published lessons of Modules 2–12.
-- Sign in to view pending topics and draft source material, and to use Done/Favorite/notes/revision in the reader.
+- Sign in to view owner-only draft source material and to use Done/Favorite/notes/revision in the reader (stored in `ContentStudyState`; 0 learning topics are pending).
 - `/admin/content`: preparation totals, filters, IDs, Copy File Path and copyable authoring commands.
 - The sidebar supports title, group and LeetCode-number filtering, including Easy/Medium/Hard and DP subgroup labels.
 - Source references are grouped separately, excluded from preparation counts and separated from lesson navigation.
@@ -62,14 +62,14 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 
 | Part | Module | Published learning | Pending | References |
 | --- | --- | ---: | ---: | ---: |
-| 1 | Java Fundamentals | 1 | 9 | 0 |
+| 1 | Java Fundamentals | 11 | 0 | 0 |
 | 1 | Control Flow | 27 | 0 | 0 |
 | 1 | Basic Java Programming Questions | 27 | 0 | 0 |
 | 1 | Pattern Programming | 22 | 0 | 0 |
 | 1 | Methods | 14 | 0 | 0 |
 | 1 | Object-Oriented Programming | 26 | 0 | 0 |
 | 1 | Strings | 11 | 0 | 0 |
-| 1 | Exception Handling | 62 | 40 | 31 |
+| 1 | Exception Handling | 102 | 0 | 31 |
 | 1 | Collections Framework | 48 | 0 | 4 |
 | 1 | Modern Java Features | 28 | 0 | 3 |
 | 1 | Multithreading and Concurrency | 32 | 0 | 3 |
@@ -90,51 +90,53 @@ Java, SQL and Spring snippets are imported educational examples. They have not b
 | 2 | Binary Search Trees | 17 | 0 | 1 |
 | 2 | Heap and Priority Queue | 17 | 0 | 1 |
 | 2 | Greedy Algorithms | 20 | 0 | 1 |
-| 2 | Graphs | 38 | 1 | 1 |
+| 2 | Graphs | 39 | 0 | 1 |
 | 2 | Dynamic Programming | 51 | 0 | 1 |
 | 2 | Bit Manipulation | 19 | 0 | 1 |
 | 2 | Mathematics and Number Theory | 16 | 0 | 1 |
 | 2 | Matrix | 15 | 0 | 1 |
-| 2 | Trie | 10 | 1 | 1 |
+| 2 | Trie | 11 | 0 | 1 |
 | 2 | Advanced Data Structures | 23 | 0 | 2 |
 | 3 | Frequently Asked Java Interview Questions | 25 | 0 | 2 |
 | 3 | Interview Coding Practice | 12 | 0 | 1 |
 | 4 | Database Connectivity | 7 | 0 | 1 |
 | 4 | Java Backend Development | 17 | 0 | 1 |
 | 5 | DBMS | 7 | 0 | 1 |
-| 5 | SQL | 6 | 20 | 1 |
+| 5 | SQL | 26 | 0 | 1 |
 | 5 | Operating System | 6 | 0 | 1 |
 | 5 | Computer Networks | 5 | 0 | 1 |
 | 5 | Software Engineering | 5 | 0 | 1 |
 | 5 | System Design | 5 | 0 | 1 |
 | 5 | Low-Level Design | 4 | 0 | 1 |
 | 5 | Aptitude | 3 | 0 | 1 |
-| 6 | TCS NQT | 0 | 8 | 1 |
-| 6 | Infosys | 0 | 7 | 1 |
-| 6 | Wipro | 0 | 7 | 1 |
-| 6 | Cognizant | 0 | 7 | 1 |
-| 6 | Accenture | 0 | 7 | 1 |
-| 6 | Capgemini | 0 | 7 | 1 |
-| 6 | HCLTech | 0 | 7 | 1 |
-| 6 | LTIMindtree | 0 | 7 | 1 |
-| 6 | Deloitte | 0 | 7 | 1 |
-| 6 | Zoho | 0 | 7 | 1 |
-| 6 | Amazon | 0 | 8 | 1 |
-| 6 | Microsoft | 0 | 7 | 1 |
-| 6 | Adobe | 0 | 7 | 1 |
-| 6 | Oracle | 0 | 7 | 3 |
+| 6 | TCS NQT | 8 | 0 | 1 |
+| 6 | Infosys | 7 | 0 | 1 |
+| 6 | Wipro | 7 | 0 | 1 |
+| 6 | Cognizant | 7 | 0 | 1 |
+| 6 | Accenture | 7 | 0 | 1 |
+| 6 | Capgemini | 7 | 0 | 1 |
+| 6 | HCLTech | 7 | 0 | 1 |
+| 6 | LTIMindtree | 7 | 0 | 1 |
+| 6 | Deloitte | 7 | 0 | 1 |
+| 6 | Zoho | 7 | 0 | 1 |
+| 6 | Amazon | 8 | 0 | 1 |
+| 6 | Microsoft | 7 | 0 | 1 |
+| 6 | Adobe | 7 | 0 | 1 |
+| 6 | Oracle | 7 | 0 | 3 |
 
 ## Reproducible import and future answers
 
 `python server/scripts/import-java-material.py` performs an audit preview. `--apply` is a checksum-pinned initial import; it preflights destinations, refuses changed files or a conflicting manifest and never contacts MongoDB. It is not an update command for authored answers. Imported Markdown carries explicit IDs and source-line provenance; the manifest records original file/body/source hashes and outline source lines.
 
-For future answers, locate the existing pending entry in the tracker and provide the exact hierarchy plus its permanent ID or relative source path. Edit only that article, retain its ID and ordering, and publish only the supplied answer. Do not rerun the original import to overwrite authored edits. Update the per-file import audit/test expectations deliberately when intentionally revising imported content. Personal study data must remain untouched.
+For future corrections or genuinely new source-backed answers, locate the existing article in `/admin/content` and provide the exact hierarchy plus its permanent ID or relative source path. All planned lessons are currently published (0 pending), so there is no pending placeholder to fill; if a genuinely new topic is later requested, obtain/validate its source-backed metadata first rather than inventing it. Edit only the target article, retain its permanent ID and ordering, keep the body source-backed, and publish only ready content. Do not rerun the original import to overwrite authored edits. Update the per-file import audit/test expectations deliberately when intentionally revising imported content. Personal study data must remain untouched.
 
 The complete ID/path table is generated in `docs/java-course-structure.md`. `npm.cmd run content:java-report -- --write-doc` refreshes it from the registry.
 
 ## Verification
 
-**After completing all supplied answers (current):** dedicated Java tests **12/12 passed** (skeleton, import and authored-completion suites; expectations updated for 1204/1204/0/1316 totals, Modules 1–12, DSA Part 2 Modules 1–23 and 11 published Java Fundamentals topics), full server suite **179/179 passed** in 18 files/37 suites, `content:validate` reports **1384 entities, 0 errors**, `content:java-report -- --write-doc` regenerated `docs/java-course-structure.md` with all 1316 article rows, and the client production build passed (1,819 modules). Browser walkthroughs remain unverified.
+**Current verification (2026-12-19):** full server suite **187/187 passed** in 37 suites (~160 s), client suite **34/34 passed** (theme/palette/contrast/highlight/tree/request pool), `content:validate` reports **1384 entities, 0 errors** (1204 published learning articles, 0 pending, 112 references), `docs/java-course-structure.md` has all 1316 article rows, and the client production build passed (**1837 modules**). Playwright/axe pass in Chromium across both themes at 320–3840 px; Firefox/WebKit, physical devices and screen readers remain unverified. Dedicated Java tests at the completion batch were **12/12 passed** in 3 Java suites (now part of the 37-suite total).
+
+**Historical snapshot (after completing all supplied answers, before the dark redesign):** dedicated Java tests 12/12 passed, full server suite 179/179 passed in 37 suites, content validation 1384 entities / 0 errors, client build 1,819 modules.
 
 **Previous snapshot (after the DSA Part 2 Modules 5–7 supplement):** dedicated Java skeleton/import tests 10/10 passed (1077/906/171/1189 totals), full server suite 169/169 passed in 18 files/37 suites (~156 s), `content:validate` reported 1257 entities with 0 errors, `docs/java-course-structure.md` had all 1189 article rows, and the client production build passed (1,813 modules).
 

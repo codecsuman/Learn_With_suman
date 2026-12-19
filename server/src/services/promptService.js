@@ -25,7 +25,6 @@ const PARAGRAPH_TAGS = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 
 const LIST_TAGS = new Set(['ul', 'ol']);
 const LIST_ITEM_TAGS = new Set(['li']);
 const TABLE_TAGS = new Set(['table', 'thead', 'tbody', 'tfoot']);
-const PRE_PLACEHOLDER = /\u0000PRE(\d+)\u0000/g;
 
 const tagOf = (node) => (node.rawTagName || '').toLowerCase();
 
@@ -153,7 +152,9 @@ export function answerToCopyText(html = '') {
     .replace(/\n{3,}/g, '\n\n')
     .replace(/^\n+|\n+$/g, '');
 
-  text = text.replace(PRE_PLACEHOLDER, (_match, index) => preBlocks[Number(index)] ?? '');
+  for (const [index, block] of preBlocks.entries()) {
+    text = text.split(`\u0000PRE${index}\u0000`).join(block);
+  }
   return text.replace(/\n+$/, '');
 }
 

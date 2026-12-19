@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle.jsx';
+import Modal from '../components/Modal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { pageForPath } from '../config/pages.js';
 
@@ -152,18 +153,6 @@ export default function AdminShell() {
     setDrawerOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!drawerOpen) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setDrawerOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [drawerOpen]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -174,6 +163,7 @@ export default function AdminShell() {
 
   return (
     <div className="app-shell admin-shell min-h-screen text-ink" data-page={page.key}>
+      <a href="#admin-main" className="skip-link">Skip to content</a>
       <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 border-r backdrop-blur lg:block">
         <AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} />
       </aside>
@@ -184,6 +174,7 @@ export default function AdminShell() {
           onClick={() => setDrawerOpen(true)}
           aria-label="Open admin navigation"
           aria-expanded={drawerOpen}
+          aria-haspopup="dialog"
           className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-ink"
         >
           <Menu size={20} aria-hidden="true" />
@@ -199,44 +190,22 @@ export default function AdminShell() {
         </div>
       </header>
 
-      {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 cursor-default bg-overlay/45"
-            aria-label="Close admin navigation"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <div className="app-drawer-panel absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-lift">
-            <div className="app-drawer-header flex items-center justify-between px-3 py-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">Admin</span>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close admin navigation"
-                className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-ink"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1">
-              <AdminSidebar
-                owner={owner}
-                onLogout={handleLogout}
-                loggingOut={loggingOut}
-                onNavigate={() => setDrawerOpen(false)}
-              />
-            </div>
-          </div>
+      <Modal open={drawerOpen} onClose={() => setDrawerOpen(false)} labelledBy="admin-navigation-title" drawer className="app-drawer-panel shadow-lift">
+        <div className="app-drawer-header flex items-center justify-between px-3 py-2">
+          <h2 id="admin-navigation-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Admin navigation</h2>
+          <button type="button" autoFocus onClick={() => setDrawerOpen(false)} aria-label="Close admin navigation" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2">
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
-      )}
+        <div className="min-h-0 flex-1"><AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} onNavigate={() => setDrawerOpen(false)} /></div>
+      </Modal>
 
       <div className="lg:pl-64">
         <div className="admin-strip flex items-center justify-between px-4 py-1 text-[10px] font-bold uppercase tracking-[0.14em] sm:px-6 lg:px-8">
           <span>{page.studio ? 'Studio' : 'Admin'}</span>
           <span className="font-medium normal-case tracking-normal text-pg-ink/80">{page.label}</span>
         </div>
-        <main className="app-main mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main id="admin-main" tabIndex={-1} className="app-main mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <Outlet />
         </main>
         <footer className="app-footer mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-8 text-xs text-muted sm:px-6 lg:px-8">

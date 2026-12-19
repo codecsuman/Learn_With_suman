@@ -41,10 +41,6 @@ function safeHljsClasses(value) {
     .filter((name) => HLJS_CLASS.test(name) || HLJS_MODIFIER.test(name));
 }
 
-function hasHljsClass(node) {
-  return safeHljsClasses(node.getAttribute('class')).some((name) => HLJS_CLASS.test(name));
-}
-
 function filterCodeNode(node) {
   if (node.nodeType !== 1) return [node];
 

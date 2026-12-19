@@ -1,3 +1,4 @@
+import { EMPTY_LIST, byOrder, descendantsOf } from '../utilities/contentTree.js';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -11,7 +12,6 @@ import {
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import ErrorState from '../components/ErrorState.jsx';
 import AnswerRenderer from '../components/AnswerRenderer.jsx';
 import { buttonClasses } from '../components/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -30,18 +30,6 @@ function shuffleCopy(items) {
     [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
   }
   return copy;
-}
-
-const byOrder = (left, right) =>
-  (left.order ?? 0) - (right.order ?? 0) || String(left.id).localeCompare(String(right.id));
-
-function descendantsOf(id, children, visited = new Set()) {
-  if (visited.has(id)) return [];
-  const next = new Set(visited).add(id);
-  return (children.get(id) ?? []).flatMap((child) => [
-    child,
-    ...descendantsOf(child.id, children, next),
-  ]);
 }
 
 function ResultTile({ label, value, tone }) {
@@ -77,7 +65,7 @@ export default function RevisionPage() {
   const [notice, setNotice] = useState('');
 
   const contentResource = useApiResource(listContent, []);
-  const contentEntities = contentResource.data ?? [];
+  const contentEntities = contentResource.data ?? EMPTY_LIST;
   const contentChildren = useMemo(() => {
     const map = new Map();
     for (const entity of contentEntities) {

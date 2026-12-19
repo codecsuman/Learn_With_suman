@@ -7,9 +7,10 @@ import ErrorState from '../../components/ErrorState.jsx';
 import AnswerRenderer from '../../components/AnswerRenderer.jsx';
 import RichTextEditor from '../../components/RichTextEditor.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
-import { getQuestion, listModules, listSkills } from '../../api/lms.js';
+import { getQuestion, listModules } from '../../api/lms.js';
 import { createQuestion, updateQuestion } from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
+import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 
 const inputClass =
@@ -30,7 +31,7 @@ export default function QuestionEditorPage() {
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(questionId);
 
-  const skillsQuery = useApiResource((signal) => listSkills(signal), []);
+  const skillsQuery = useSkills();
   const modulesQuery = useApiResource((signal) => listModules({}, signal), []);
   const questionQuery = useApiResource(
     (signal) => (isEdit ? getQuestion(questionId, signal) : Promise.resolve(null)),
@@ -93,6 +94,7 @@ export default function QuestionEditorPage() {
 
 function QuestionEditorForm({ existing, skills, modules, defaultModuleId }) {
   const navigate = useNavigate();
+  const { reload: reloadSkills } = useSkills();
 
   const initialModuleId =
     existing?.module?.id ??
@@ -185,6 +187,7 @@ function QuestionEditorForm({ existing, skills, modules, defaultModuleId }) {
         setAnswer(data.question.answer);
       } else {
         const data = await createQuestion({ moduleId, ...payload });
+        reloadSkills();
         setDirty(false);
         // Move to the canonical edit URL so a refresh reopens the saved record.
         navigate(`/admin/questions/${data.question.id}/edit`, { replace: true });

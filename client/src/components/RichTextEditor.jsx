@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import Button from './Button.jsx';
+import Modal from './Modal.jsx';
 import { sanitizeAnswer } from './AnswerRenderer.jsx';
 
 function ToolButton({ label, active = false, disabled = false, onClick, children }) {
@@ -91,6 +92,9 @@ export default function RichTextEditor({ initialHtml = '', onChange, disabled = 
     content: initialHtml || '<p></p>',
     editorProps: {
       attributes: {
+        'aria-label': 'Answer content',
+        role: 'textbox',
+        'aria-multiline': 'true',
         class: 'prose-answer tiptap min-h-[280px] px-4 py-3 focus:outline-none',
       },
     },
@@ -242,15 +246,7 @@ export default function RichTextEditor({ initialHtml = '', onChange, disabled = 
         </div>
       )}
 
-      {markdownOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center px-4">
-          <button
-            type="button"
-            aria-label="Close Markdown dialog"
-            className="absolute inset-0 cursor-default bg-overlay/50"
-            onClick={() => setMarkdownOpen(false)}
-          />
-          <div role="dialog" aria-modal="true" aria-labelledby="markdown-title" className="relative w-full max-w-2xl rounded-card border border-line bg-surface p-5 shadow-lift">
+      <Modal open={markdownOpen} onClose={() => setMarkdownOpen(false)} labelledBy="markdown-title" className="max-w-2xl rounded-card border border-line bg-surface p-5 shadow-lift">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="markdown-title" className="text-base font-semibold text-ink">
@@ -271,6 +267,7 @@ export default function RichTextEditor({ initialHtml = '', onChange, disabled = 
             </div>
 
             <textarea
+              aria-label="Markdown content"
               value={markdownText}
               onChange={(event) => {
                 setMarkdownText(event.target.value);
@@ -289,7 +286,7 @@ export default function RichTextEditor({ initialHtml = '', onChange, disabled = 
               </p>
             )}
 
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="secondary" size="sm" onClick={() => setMarkdownOpen(false)}>
                 Cancel
               </Button>
@@ -297,9 +294,7 @@ export default function RichTextEditor({ initialHtml = '', onChange, disabled = 
                 Convert and insert
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

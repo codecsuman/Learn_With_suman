@@ -10,10 +10,11 @@
     "start:server": "npm --prefix server start",
     "seed:sample": "npm --prefix server run seed:sample",
     "test:server": "npm --prefix server test",
+    "test:client": "npm --prefix client test",
     "build:client": "npm --prefix client run build",
     "build": "npm --prefix client run build",
     "start": "npm --prefix server start",
-    "prod:check": "npm --prefix server run content:validate && npm --prefix server test && npm --prefix client run build",
+    "prod:check": "npm --prefix server run content:validate && npm --prefix server test && npm --prefix client test && npm --prefix client run build",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
     "content:create-skill": "npm --prefix server run content:create-skill --",
@@ -23,6 +24,8 @@
     "content:validate": "npm --prefix server run content:validate --",
     "content:report": "npm --prefix server run content:report --",
     "content:benchmark": "npm --prefix server run content:benchmark",
-    "content:java-report": "npm --prefix server run content:java-report --"
+    "content:java-report": "npm --prefix server run content:java-report --",
+    "lint": "node client/node_modules/eslint/bin/eslint.js client/src server/src",
+    "test:browser": "npm --prefix client run test:browser"
   }
 }

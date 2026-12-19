@@ -52,15 +52,9 @@ export async function loadExportContent(scope, id) {
     const question = await Question.findById(id).lean();
     if (!question) throw notFound('That question does not exist.');
 
-    const [module, skill] = await Promise.all([
-      Module.findById(question.moduleId).lean(),
-      Module.findById(question.moduleId)
-        .select('skillId')
-        .lean()
-        .then((found) => (found ? Skill.findById(found.skillId).select('name').lean() : null)),
-    ]);
-
+    const module = await Module.findById(question.moduleId).lean();
     if (!module) throw notFound('The module for that question no longer exists.');
+    const skill = await Skill.findById(module.skillId).select('name').lean();
 
     return {
       scope,

@@ -14,12 +14,12 @@ export default function Breadcrumbs({ items = [] }) {
             <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-1.5">
               {index > 0 && <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden="true" />}
               {item.to && !isLast ? (
-                <Link to={item.to} className="truncate rounded transition hover:text-ink hover:underline">
+                <Link to={item.to} className="break-words rounded transition hover:text-ink hover:underline">
                   {item.label}
                 </Link>
               ) : (
                 <span
-                  className={`truncate ${isLast ? 'font-medium text-ink' : ''}`}
+                  className={`break-words ${isLast ? 'font-medium text-ink' : ''}`}
                   aria-current={isLast ? 'page' : undefined}
                 >
                   {item.label}

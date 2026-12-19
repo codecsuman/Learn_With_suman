@@ -20,10 +20,22 @@ export async function getContentById(id, { owner = false } = {}) {
   let all;
   if (id.startsWith('file:')) {
     await contentRegistry.refresh();
-    all = contentRegistry.list({ owner, bodies: true });
-  } else all = await getContent({ owner, bodies: true });
+    all = contentRegistry.list({ owner });
+  } else all = await getContent({ owner });
   const entity = all.find(e => e.id === id);
   if (!entity) throw notFound('Content not found.');
+  // Load only the selected body. Siblings and containers need metadata alone.
+  if (entity.kind === 'article') {
+    if (entity.source === 'file') {
+      const stored = contentRegistry.entities.get(id);
+      entity.answerHtml = stored.answerHtml;
+      entity.plainText = stored.plainText;
+    } else {
+      const question = await Question.findById(id).select('answer').lean();
+      if (!question) throw notFound('Content not found.');
+      entity.answerHtml = question.answer;
+    }
+  }
   const siblings = all.filter(e => e.parentRef === entity.parentRef && e.kind === entity.kind && (e.role === 'reference') === (entity.role === 'reference') && (e.source !== 'file' || contentRegistry.published(contentRegistry.entities.get(e.id))));
   const index = siblings.findIndex(e => e.id === id);
   return { ...entity, previousId: index >= 0 ? siblings[index-1]?.id ?? null : null, nextId: index >= 0 ? siblings[index+1]?.id ?? null : null };

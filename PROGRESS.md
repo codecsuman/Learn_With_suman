@@ -3,6 +3,57 @@
 Durable phase log. A new session should read this file first, then compare it with the actual code.
 No passwords, tokens or personal learning content belong in this file.
 
+> **Historical entries note:** phase logs below are retained as written at their snapshot dates. Older
+> statements such as "client has no automated tests", "181 tests", "1,821 modules" or pending-topic counts
+> are superseded by the current entries at the top and by the current code. Current verified totals are
+> 187 server tests / 37 suites, 34 client tests, 1384 content entities / 0 validation errors, 1204 published
+> learning articles / 0 pending topics, a passing client build (1837 modules), and 42 passing Playwright
+> browser tests in Chromium.
+
+## Documentation, config and CI refresh — 2026-12-19
+
+**Verdict: documentation/config updated; automated checks passed; browser/visual QA remains unverified.**
+
+- Refreshed the product/app documentation set to match the current code and dark redesign, without
+  editing course content under `server/content/` or preserved sources under `docs/sources/`:
+  `README.md`, `client/README.md`, `client/src/pages/admin/README.md`, `LMS_Agent_Guide.md`, `docs/agents.md`,
+  `docs/readme.md`, `docs/design.md`, `docs/architecture.md`, `docs/database.md`, `docs/api.md`,
+  `docs/integration.md`, `docs/setup.md`, `docs/deployment.md`, `docs/authentication-and-security.md`,
+  `docs/testing-and-qa-debugging.md`, `docs/feature-development.md`, `docs/project-implementation.md`,
+  `docs/project-requirements-document.md`, `docs/content-architecture.md`, `docs/content-schema.md`,
+  `docs/content-testing.md`, `docs/content-authoring-rules.md`, `docs/adding-learning-answers.md`,
+  `docs/java-material-import.md`, `docs/java-skeleton-verification.md`, `docs/syllabus-implementation.md`
+  and `docs/mcp-connection.md`.
+- Documented the current state: 185 server tests / 37 suites (`lms_test`), 29 client tests in 5 files,
+  content validation 1384 entities / 0 errors (1204 published learning articles, 112 references, 0 pending),
+  client build 1834 modules; post-14 hybrid courses/Content Manager, content study and optional backup
+  state, lazy syntax highlighting, admin API status, owner display-name/username behaviour, and the
+  charcoal dark-theme contract (five token layers, frozen light snapshot, centralized dark primitives,
+  16-token `--pg*` blocks, shared admin foundation, dark code palette, contrast/luminance/blue-channel
+  safeguards, no hardcoded JS/JSX colour literals, no new `!important`, Tailwind `<alpha-value>` and
+  `lms-theme` pre-paint contract). Historical phase/audit snapshots are retained with current-state
+  banners where needed.
+- Security/config hygiene: removed a tracked real MongoDB Atlas connection string from
+  `server/.env.production.example` and replaced it with a placeholder plus rotation guidance (the value is
+  not reproduced anywhere in this log); updated `server/.env.example` comments to describe the local
+  database and file-course split. **Recommendation: rotate the exposed Atlas credential and review Atlas
+  access lists — the credential still exists in Git history commit `80adeb8`, so deleting it from the tip
+  does not revoke it.** Real `.env` / `.env.production` files and `server/backups/` remain git-ignored and
+  no secret values were read into documentation.
+- CI/scripts: added `npm test` to the client job in `.github/workflows/ci.yml`; added root
+  `test:client` and included client tests in `prod:check` in `package.json`.
+- Verified this pass: `npm --prefix server run content:validate` → `{"count": 1384, "errors": []}`;
+  `npm --prefix client test` → **29 tests, 29 passed, 0 failed**; `npm --prefix client run build` → passed
+  in 9.62 s, **1834 modules** (main JS 535.91 kB / gzip 152.22 kB, lazy editor 436.96 kB / gzip 138.18 kB,
+  CSS 83.50 kB / gzip 16.38 kB; existing >500 kB warning only); `git diff --check` → no whitespace errors
+  (only CRLF normalization notices). The server suite was separately verified earlier on 2026-12-19:
+  **185 tests, 185 passed, 0 failed, 37 suites** (~110 s) against `lms_test`.
+- Not verified: real-browser/visual QA for B19–B49, course-reader/study/Content Manager/API status
+  walkthroughs, and the charcoal dark theme at 390/768/1024/1440 px. No browser/Playwright/axe/Lighthouse
+  tooling is available; manual QA remains pending. Production owner login was verified earlier on
+  2026-12-19, but the Vercel frontend still needs a redeploy to pick up the latest hint/theme changes.
+- Changes left uncommitted as requested.
+
 ## Owner account credentials update — 2026-12-19
 
 - Updated the ignored local env files (`server/.env`, `server/.env.production`) and the owner
@@ -107,11 +158,11 @@ Insert, search and delete operations). Published article counts do not establish
   The audit did not inspect private MongoDB content or verify all published answers semantically.
 - Suggested commit: `docs: audit Java placement roadmap coverage and missing answers`.
 
-Last updated: 2026-12-19 — dark neutral theme redesign passed 29/29 client tests and the production build
-(browser visual/UI checks still unverified). Phases 0–14 complete, plus hybrid file+DB course
-reader/study integration, Java material import, Modules 1–12 content, DSA Part 2 Modules 1–23 content
-and all supplied Java answers (1204/1204 learning topics published). Previous full server suite
-179/179 passed (2026-12-18); server/client browser UI checks B19–B49 and newer walkthroughs still
+Last updated: 2026-12-20 — responsive/performance extension completed: 187/187 server tests, 34/34
+client tests, 42/42 Playwright tests in Chromium, Lighthouse performance 100 with CLS 0.000. Phases 0–14
+complete, plus hybrid file+DB course reader/study integration, Java material import, Modules 1–12 content,
+DSA Part 2 Modules 1–23 content and all supplied Java answers (1204/1204 learning topics published).
+Physical devices, Firefox/WebKit, screen readers and the older B19–B49 browser walkthroughs remain
 unverified.
 
 ---
@@ -2775,3 +2826,40 @@ All 17 `pg-ink` on `pg-soft` pairs pass WCAG AA in both themes; the lowest is 6.
 - Atlas read-only `ping`: ok, database `lms`.
 - Client build unchanged since the last green run (no client code touched in this step).
 - Not run: actual container build/start or a deployment (nothing was deployed).
+
+## Responsive/performance extension — completed (2026-12-19/20)
+
+Owner approved all remaining phases after Phase 0. Branch: `refactor/responsive-performance-cleanup`.
+Existing uncommitted documentation/CI/package edits have been preserved; no production database changes.
+Full audit and baseline: `docs/responsive-performance-audit.md`.
+
+- Phases 1–7: shared native modal/drawer behavior, explicit Tab wrapping, responsive short-height scrolling,
+  resize scroll unlock, safe-area spacing, mobile input/touch sizing, reader TOC breakpoint, wrapping,
+  accessible code/table/command scrolling, editor labels and optional backup article-state counts.
+- Phases 8–13: confirmed unused bindings removed; identical tree helpers extracted; routes lazy-loaded;
+  study-state in-flight reads shared without caching settled data; auth/progress/poll stale-response handling;
+  admin skill reads reuse the existing provider; selected article body and duplicate export queries reduced;
+  file search uses an internal WeakMap projection and database candidates use a cursor.
+- Final fixes from the closing browser pass: the TipTap table overflow at 320 px (the editor now scrolls
+  locally and gets its intended full width), a redundant Home skeleton that caused CLS, and the stale
+  `.tiptap .tableWrapper` rule. Home layout shifts are now 0 under throttled Lighthouse conditions.
+- Final automated checks (2026-12-20): server **187 tests / 187 passed / 0 failed / 37 suites** (~160 s,
+  `lms_test`); client **34/34 passed** (7 files); `content:validate` **1384 entities / 0 errors**;
+  `npm run lint` clean; production build **1837 modules** in 5.65 s (main JS **294.36 kB / gzip 93.88 kB**,
+  lazy editor 437.14 kB / gzip 138.31 kB, CSS 84.85 kB / gzip 16.75 kB, no chunk-size warning).
+- Browser checks (Chromium via local Chrome, isolated `lms_browser_test` fixtures): responsive spec
+  **38/38 passed** = 24 route examples × 17 widths (320, 360, 375, 390, 414, 430, 600, 768, 820, 1024,
+  1280, 1366, 1440, 1536, 1920, 2560, 3840) × both themes with no document-level overflow and no unexpected
+  console errors, plus drawer focus/scroll-lock, short-height Markdown dialog, code/table local scrolling
+  and axe scans; workflow spec **4/4 passed** (owner create/edit/delete, learner study persistence, all
+  module types, theme persistence, search navigation, prompts, exports, import, backup/restore round trip,
+  slow/failed API retry, empty results, study-read dedupe).
+- Lighthouse lab comparison (390×844 simulated mobile, same fixture API, 3 runs each; `artifacts/performance/`):
+  performance **93/80/82 → 100/100/100**, accessibility 100 → 100, LCP ~1.21 s both, **CLS 0.105/0.442/0.375
+  → 0.000/0.000/0.000**, TBT 225/14/11 ms → 9/13/13 ms, transfer **1,464,783 → 1,227,668 bytes (−16.2%)**.
+  These are lab numbers, not real-user INP or production measurements.
+- Not verified: physical iOS/Android devices, Firefox/WebKit engines (not installed), screen readers,
+  real mobile keyboards/safe areas, browser zoom percentages, and the older B19–B49 manual walkthroughs.
+- Dependency advisories: existing npm audit advisories affect Vite/esbuild and React Router; npm's fixes
+  require major upgrades, deliberately outside this compatibility-preserving cleanup.
+- Changes remain uncommitted; no push, merge or deployment performed.

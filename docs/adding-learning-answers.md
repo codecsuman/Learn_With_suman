@@ -1,10 +1,10 @@
 # Adding learning answers
 
-**Current state:** the supplied learning text has now been imported. Select an existing pending topic from `/admin/content` and supply its exact permanent ID/path with your answer. Core Java Modules 1–12 have supplied material; the nine remaining Java Fundamentals topics are pending and empty. Do not regenerate imported files or duplicate an existing topic. See [import audit](java-material-import.md).
+**Current state:** all supplied learning text has been imported and the registry validates at **1384 entities / 0 errors** (6 parts, 61 modules, 1316 Markdown files: 1204 published learning articles and 112 source references; **0 pending topics**). This includes all 11 Java Fundamentals topics (10-topic roadmap + practice article) plus the Core Java and DSA supplements. Use `/admin/content` to locate an existing article by permanent ID/path when correcting or extending an answer; do not regenerate imported files or duplicate an existing topic. See [import audit](java-material-import.md).
 
-The six parts and 61 modules now contain the source-backed imported material. Locate an existing pending topic using the tracker and provide its permanent ID/path. Only the nine Java Fundamentals topics still lack supplied source material; provide those chapters or their explicit topic list before filling them. Earlier requests to wait for the topic roadmap have been superseded by the supplied learning-text import.
+The six parts and 61 modules contain the source-backed imported material. If a new source-backed correction or replacement is provided, find the existing article in the tracker and keep its permanent ID, parent relationship, slug and order; ask for clarification rather than guessing when a title appears in several modules.
 
-For your next existing pending topic, send:
+For a correction or new answer to an existing article, send:
 
 ```text
 Course: Java + DSA + Placement Preparation
@@ -25,4 +25,7 @@ When ready, set both `contentStatus: published` and `published: true`. Published
 
 The registry discovers saved changes on the next content request after its two-second refresh window. The frontend currently requires a page refresh or the owner's Reload and validate action; there is no push-based refresh.
 
-Adding an answer must not change personal study progress, unrelated topics or permanent IDs. If the topic file does not exist yet, finish the source-backed topic import first.
+Adding or correcting an answer must not change personal study progress, unrelated topics or permanent IDs.
+All planned learning topics are currently published; if a genuinely new topic is requested later, obtain
+and validate its source-backed topic metadata first rather than inventing it or manufacturing pending
+placeholders.

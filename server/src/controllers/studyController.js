@@ -334,16 +334,6 @@ function singleQuery(value, field) {
   return value;
 }
 
-function emptyRevisionPayload(scope, filters) {
-  return {
-    scope,
-    filters,
-    total: 0,
-    missedCount: 0,
-    cards: [],
-  };
-}
-
 /** PUT /api/study/:questionId/revision — only revision fields are touched. */
 export async function setRevision(req, res) {
   const questionId = assertQuestionId(req.params.questionId);

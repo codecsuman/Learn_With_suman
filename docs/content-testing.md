@@ -2,17 +2,19 @@
 
 ## Automated checks (current)
 
-- Full server suite (`npm --prefix server test`, 2026-12-18): **181 tests, 181 passed, 0 failed, 37 suites**, ~128 s against `lms_test`. Includes `content.phase16.test.js` (9), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4), `javaAuthoredCompletion.test.js` (2), `contentStudy.phase17.test.js` (6), `contentMetadata.test.js` (3), `moduleColors.test.js` (3), `trackerTopics.test.js` (2) and `adminSystem.test.js` (2).
+- Full server suite (`npm --prefix server test`, 2026-12-19): **187 tests, 187 passed, 0 failed, 37 suites**, ~160 s against `lms_test`. Includes `content.phase16.test.js` (9), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4), `javaAuthoredCompletion.test.js` (2), `contentStudy.phase17.test.js` (6), `contentMetadata.test.js` (3), `moduleColors.test.js` (3), `trackerTopics.test.js` (2), `adminSystem.test.js` (2) and `unifiedContentRead.test.js` (2).
+- Client suite (`npm --prefix client test`, 2026-12-19): **34 tests, 34 passed, 0 failed** across 7 files (`highlightCode`, `lightThemeFreeze`, `pages`, `pageThemes`, `themeStorage`, `contentTree`, `requestPool`). Playwright + axe now cover Chromium rendering (see below); Firefox/WebKit, physical devices and screen readers remain unverified.
 - `contentStudy.phase17.test.js` uses a temporary file fixture plus `lms_test` and covers: content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates`.
 - `npm.cmd run content:validate`: **1384 entities, 0 errors** (68 containers + 1316 articles/references; Java Fundamentals has 11 published topics: the 10-topic roadmap plus a module-wide practice article; Control Flow and Basic Java Programming Questions each have 27 published lessons; Pattern Programming has 22 published lessons; Methods has 14 published lessons; Object-Oriented Programming has 26 published lessons; Strings has 11 published lessons; Modules 8–12 retain their bulk-import files and add 14, 27, 15, 17 and 21 published supplement lessons respectively; DSA Part 2 Modules 1–7 retain their bulk-import files and add 9, 27, 18, 17, 17, 13 and 13 published supplement lessons respectively; DSA Part 2 Modules 8–23 retain their bulk-import files and add 126 published supplement lessons, with 7, 10, 10, 10, 9, 6, 6, 5, 6, 12, 12, 6, 6, 5, 3 and 13 in Sliding Window through Advanced Data Structures).
-- `npm.cmd run build:client`: production build passed (1,821 modules) after the course reader, hybrid study UI, theme overhaul, Content Manager redesign, the topic/module colour system and the page-wise pastel identities.
+- `npm --prefix client run build` (or `npm run build:client`): production build passed after the responsive/performance extension: **1837 modules**, main JS 294.36 kB / gzip 93.88 kB, lazy editor chunk 437.14 kB / gzip 138.31 kB, CSS 84.85 kB / gzip 16.75 kB (no chunk-size warning).
+- Browser suite (`npm --prefix client run test:browser`, Chromium via local Chrome, isolated `lms_browser_test` fixtures): **38 responsive tests passed** (24 route examples × 17 widths 320–3840 px × both themes, no document overflow, no unexpected console errors, axe scans) and **4 workflow tests passed** (owner create/edit/delete, learner study persistence, all module types, theme persistence, search navigation, prompts, exports, import, backup/restore round trip, slow/failed API retry, empty results, study-read dedupe).
 - Earlier export smoke on an imported article: DOCX/PPTX/PDF file signatures passed (not a desktop-viewer check).
 
 ## Manual browser checklist (pending)
 
 1. Create a disposable course, module and article with generators; publish all three.
 2. Browse `/courses`, select the course and open its article; check syllabus collapse, TOC anchors, reader progress bar and prev/next.
-3. Check code copying, tables, mobile layout, keyboard navigation and both themes (emerald/teal accent, subtle gradients).
+3. Check syntax highlighting, code copying, tables, mobile layout (390/768/1024/1440 px), keyboard navigation and both themes (frozen light mode vs charcoal dark palettes, teal accent, contrast).
 4. Change the article filename while retaining its ID; refresh and verify the link still opens.
 5. Signed in: mark a published article Done, Favorite, add a private note, mark it Review again; verify Home/Sidebar progress, `/favorites`, `/revision` and `/search` reflect the file article alongside database content, then verify non-owner/signed-out access stays blocked.
 6. Make metadata invalid; reload `/admin/content`, inspect errors and verify the prior valid content remains readable; test copy buttons and authoring command snippets.
@@ -21,7 +23,7 @@
 9. Backup/restore round trip with file study state included; confirm legacy backups without `contentStudyStates` still validate.
 10. Confirm original database content, admin CRUD and study flows still work.
 
-Browser checks and existing B19–B49 remain unverified. Full requested TC01–TC30 acceptance is not yet achieved.
+The older B19–B49 manual walkthroughs and real-device checks remain unverified; Playwright + axe cover the Chromium responsive matrix automatically. Full requested TC01–TC30 acceptance is not yet achieved.
 
 ## Performance report
 

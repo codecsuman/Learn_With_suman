@@ -51,9 +51,11 @@ npm --prefix client install
 Lockfiles (`package-lock.json`) are committed. `npm install` is preferred over `npm ci` for a first setup
 because it creates a lockfile if one is missing.
 
-Phase 3 dependencies are already in the manifests: `sanitize-html` on the server; TipTap 2, its table/
-link/image/placeholder extensions and `marked` on the client. Nothing is loaded from a CDN, so the two
-install commands above are all you need.
+All current dependencies are already in the manifests: `sanitize-html` and export/backup libraries on the
+server; React Router, Axios, TipTap 2 (admin editor, lazy-loaded), `marked`, `dompurify`, Lucide and lazy
+`highlight.js` on the client. Nothing is loaded from a CDN, so the two install commands above are all you
+need. The client test suite uses Node's built-in test runner (`npm --prefix client test`) with no extra
+package install.
 
 > npm 11+ may block package install scripts. If `vite` fails with "esbuild binary not found", run:
 > `npm --prefix client install-scripts approve esbuild` then `npm --prefix client install`.
@@ -98,7 +100,10 @@ VITE_API_URL=http://127.0.0.1:5000/api
 Only the API base URL belongs in the client environment. Never put secrets in `VITE_*` variables — they
 are shipped to the browser.
 
-Real `.env` files are git-ignored. `.env.example` files contain placeholders only.
+Real `.env`, `.env.production` and `.env.*` files are git-ignored. Both `server/.env.example` and
+`server/.env.production.example` (and the client examples) contain placeholders only; never paste a real
+MongoDB URI, password or token into an example file or documentation. If a credential is ever exposed,
+rotate it and remove it from the file — Git history may still retain old commits.
 
 ## 5. Run the apps (two terminals)
 
@@ -143,16 +148,26 @@ Then run:
 npm --prefix server run owner:create
 ```
 
-Expected: a log line `Owner "owner" created.` Running it again reports that the owner already exists and
-changes nothing. To reset the password later, edit `OWNER_PASSWORD` and run:
+Expected: a log line `Owner "owner" created.` (the username is normalised to lower-case and returned with
+the optional `OWNER_DISPLAY_NAME` by `/api/auth/me`). Running it again with the same username reports that
+the owner already exists and changes nothing. To reset the password or display name for that **same**
+normalised username, edit the env values and run:
 
 ```powershell
 npm --prefix server run owner:create -- --force
 ```
 
+`--force` updates the matching owner only; it does **not** rename an existing owner when you change
+`OWNER_USERNAME`. The app expects exactly one owner document, so back up first and update/remove the old
+owner deliberately if you ever change the username. Never record the real password in docs, chat or
+`PROGRESS.md`.
+
 The password is never printed and only the bcrypt hash is stored. Sign in at
-<http://127.0.0.1:5173/admin/login>. Remove `OWNER_PASSWORD` from `.env` afterwards if you prefer not to
-keep the plain text on disk — the account keeps working.
+<http://127.0.0.1:5173/admin/login>; the login placeholder reflects the configured deployment hint, but
+authentication always checks the database owner document, so any configured username works. Remove
+`OWNER_PASSWORD` from `.env` afterwards if you prefer not to keep the plain text on disk — the account
+keeps working; keep `OWNER_*` in the deployment dashboard in sync only if you plan to run `owner:create`
+there later.
 
 ## 6. Optional demo data
 
@@ -176,11 +191,19 @@ Invoke-RestMethod http://127.0.0.1:5000/api/skills | ConvertTo-Json -Depth 5
 
 ```powershell
 cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
-npm --prefix server test
-npm --prefix client run build
+npm --prefix server test                   # 187 tests / 37 suites, against lms_test
+npm --prefix client test                   # 34 client theme/palette/contrast/highlight/request-pool tests
+npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
+npm --prefix server run content:validate   # 1384 entities, 0 errors expected
+npm --prefix client run build              # production build (1837 modules currently)
+npm run prod:check                         # validate + server tests + client tests + build
 ```
 
-Tests run against `lms_test`. They refuse to run if the configured database name does not end in `_test`.
+Server tests run against `lms_test`. They refuse to run if the configured database name does not end in
+`_test`; never point tests at the real `lms` database. Client unit tests do not need a browser; the
+separate Playwright suite uses local Chrome (Chromium only) and Firefox/WebKit, physical devices and
+screen readers remain manual checklist items in
+[`testing-and-qa-debugging.md`](./testing-and-qa-debugging.md).
 
 ## 9. Troubleshooting
 
@@ -193,6 +216,8 @@ Tests run against `lms_test`. They refuse to run if the configured database name
 | CORS error in console | Origin not in `ALLOWED_ORIGINS` | add the exact origin, restart the API |
 | `db.state: "disconnected"` on `/api/health` | Mongo dropped after boot | restart MongoDB, then restart the API |
 | `npm ERR! EPERM` on Windows | file locked by a running dev server | stop the servers, retry |
+| Sign-in rejects the username after editing `OWNER_USERNAME` | Login reads the database owner document, not the env username; `owner:create` does not rename existing owners | keep the existing username, or back up and update/replace the owner document deliberately; use `-- --force` only to reset the same username |
+| `owner:create` says the owner already exists | A document with that normalised username exists | reuse it, or intentionally reset with `-- --force` after updating the env password/display name |
 
 ## 10. Uninstall / reset (destructive — read twice)
 

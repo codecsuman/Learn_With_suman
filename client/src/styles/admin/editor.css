@@ -3,9 +3,13 @@
    --------------------------------------------------------------------------- */
 
 @layer components {
-  .tiptap {
-    /* The lesson renderer caps line length; the editor should use the full width. */
+  .prose-answer.tiptap {
+    /* The lesson renderer caps line length; the editor should use the full width.
+       Two classes are needed to win over .prose-answer's reader-width cap. */
     max-width: none;
+    /* TipTap 2 renders tables without a .tableWrapper here, so the editor itself
+       contains wide tables; keeps document-level horizontal overflow at 0. */
+    overflow-x: auto;
   }
 
   .tiptap:focus,

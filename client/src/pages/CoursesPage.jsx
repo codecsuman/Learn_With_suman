@@ -1,3 +1,4 @@
+import { byOrder, buildTree, descendantsOf } from '../utilities/contentTree.js';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -26,31 +27,6 @@ import { useStudy } from '../context/StudyContext.jsx';
 import { useApiResource } from '../utilities/useApiResource.js';
 import { plural } from '../utilities/format.js';
 
-const byOrder = (left, right) =>
-  (left.order ?? 0) - (right.order ?? 0) || String(left.id).localeCompare(String(right.id));
-
-function buildTree(entities) {
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
-  const children = new Map();
-  for (const entity of entities) {
-    if (!entity.parentRef) continue;
-    const list = children.get(entity.parentRef) ?? [];
-    list.push(entity);
-    children.set(entity.parentRef, list);
-  }
-  for (const list of children.values()) list.sort(byOrder);
-  return { byId, children };
-}
-
-function descendantsOf(id, children, visited = new Set()) {
-  if (visited.has(id)) return [];
-  const next = new Set(visited).add(id);
-  return (children.get(id) ?? []).flatMap((child) => [
-    child,
-    ...descendantsOf(child.id, children, next),
-  ]);
-}
-
 function courseHref(entity, courseId) {
   return entity.source === 'file'
     ? `/courses/${encodeURIComponent(courseId)}/articles/${encodeURIComponent(entity.id)}`
@@ -74,7 +50,7 @@ function SourceTag({ source }) {
 
 function Catalog({ all, progress, loading, error, reload }) {
   const [query, setQuery] = useState('');
-  const { byId, children } = useMemo(() => buildTree(all), [all]);
+  const { children } = useMemo(() => buildTree(all), [all]);
 
   const progressById = useMemo(() => {
     const map = new Map();
@@ -508,13 +484,14 @@ function CourseOverview({ course, all, progress, owner }) {
 
 export default function CoursesPage() {
   const { courseId, articleId } = useParams();
-  const { owner } = useAuth();
+  const { owner, checking } = useAuth();
   const { progress } = useStudy();
-  const resource = useApiResource(owner ? listOwnerContent : listContent, [Boolean(owner)]);
+  const resource = useApiResource(owner ? listOwnerContent : listContent, [Boolean(owner)], { enabled: !checking });
   const selected = useApiResource(
     (signal) =>
       articleId ? (owner ? readOwnerContent : readContent)(articleId, signal) : Promise.resolve(null),
     [articleId, Boolean(owner)],
+    { enabled: !checking },
   );
 
   const all = resource.data ?? [];
@@ -557,6 +534,7 @@ export default function CoursesPage() {
         <EmptyState
           icon={BookOpen}
           title="Course not found"
+          headingLevel={1}
           description="That course does not exist or is not published yet."
         />
       </div>

@@ -19,7 +19,7 @@
 ![Node](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?style=flat-square&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-185_passing-success?style=flat-square&logo=checkmarx&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-214_passing-success?style=flat-square&logo=checkmarx&logoColor=white)
 ![License](https://img.shields.io/badge/License-Personal-orange?style=flat-square)
 
 </div>
@@ -52,9 +52,14 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 
 | 📚 Parts | 🧩 Modules | 🎯 Learning Topics | 📄 Markdown Files | ✅ Tests |
 |:---:|:---:|:---:|:---:|:---:|
-| **6** | **61** | **1204** | **1316** | **185** |
+| **6** | **61** | **1204** | **1316** | **214** |
 
 </div>
+
+Automated verification currently covers **187 server tests** (37 suites, `lms_test`) and **34 client
+tests** (theme, palette, accessibility/contrast, syntax highlighting, request pool). Playwright + axe
+cover Chromium at 320–3840 px in both themes; physical devices, Firefox/WebKit and screen readers
+remain unverified.
 
 ---
 
@@ -64,10 +69,11 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 - 🗂️ **Skill → Module → Question** hierarchy with breadcrumbs and prev/next buttons
 - 🎨 **5 module types:** `qa`, `notes`, `cheatsheet`, `roadmap`, `prompt`
 - 🧼 Clean answer rendering: headings, tables, lists, images and code blocks with a **Copy** button
+- 💻 **Syntax highlighting** for fenced code (Java, Spring, JavaScript, Python, SQL and more) with a dark code palette
 - 🔎 **Global search** across database answers and course articles
 - 💬 **Prompt library** with tag filters and exact copy
 - 🌙 **Light / Dark theme**, mobile friendly, keyboard friendly
-- 🎨 **Page-aware palette** — unchanged L1–L4 light identities and distinct charcoal dark families per learner page, a shared charcoal admin foundation, one centralized route map, and preserved semantic/teal/syntax colours
+- 🎨 **Page-aware palette** — light mode is frozen by a snapshot test; dark mode uses distinct charcoal families per learner page, a shared charcoal admin foundation, a centralized route map and a validated WCAG contrast target
 
 ### 📘 Hybrid Courses (File + Database)
 - ☕ **Java + DSA + Placement Preparation** course: 6 parts, 61 modules
@@ -93,12 +99,12 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 | Layer | Technology |
 |---|---|
 | 🎨 Frontend | React 18, Vite 5, React Router 6, Axios, Tailwind CSS 3 |
-| ✍️ Editor | TipTap 2, DOMPurify, Marked, Lucide Icons |
+| ✍️ Editor | TipTap 2, DOMPurify, Marked, highlight.js, Lucide Icons |
 | ⚙️ Backend | Node.js 20+, Express 4, Mongoose 8, Helmet, CORS |
 | 🔐 Auth | JWT (HttpOnly cookie), bcryptjs |
 | 🗄️ Database | MongoDB (local) / MongoDB Atlas (production) |
 | 📤 Exports | puppeteer-core, pdfkit, docx, pptxgenjs |
-| 🧪 Testing | Node `node:test`, supertest |
+| 🧪 Testing | Node `node:test`, supertest, Vite production build |
 | ☁️ Hosting | Vercel (frontend) + Render (backend) + Atlas (database) |
 
 ---
@@ -161,10 +167,15 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 Paste the result as `JWT_SECRET` in `server/.env`.
 
 ### 5️⃣ Create the owner account (one time)
-Set `OWNER_USERNAME` and `OWNER_PASSWORD` in `server/.env`, then run:
+Set `OWNER_USERNAME`, `OWNER_PASSWORD` and optionally `OWNER_DISPLAY_NAME` in `server/.env`, then run:
 ```bash
 npm --prefix server run owner:create
 ```
+`OWNER_USERNAME` is stored normalised (for example `Suman` → `suman`). The script creates the owner if
+the username is new, refuses to overwrite an existing one unless `--force` is passed, and never prints the
+password. Sign-in authenticates against the database owner document; the admin login placeholder is only
+a hint. To reset the password for the same username, use
+`npm --prefix server run owner:create -- --force`.
 
 ### 6️⃣ Run the app (two terminals)
 ```bash
@@ -189,13 +200,15 @@ Open 👉 **http://127.0.0.1:5173**
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `5000` | API port |
 | `MONGODB_URI` | `your-mongodb-uri` | Database connection |
-| `ALLOWED_ORIGINS` | `https://client-five-tawny-26.vercel.app` | CORS allow-list (with `https://`) |
-| `JWT_SECRET` | `32+ random characters` | Session signing key |
+| `MONGODB_URI_TEST` | `mongodb://127.0.0.1:27017/lms_test` | Isolated test database; name must end with `_test` |
+| `ALLOWED_ORIGINS` | `https://client-five-tawny-26.vercel.app` | CORS allow-list (with `https://`, comma-separated) |
+| `JWT_SECRET` | `48+ random hex characters` | Session signing key |
 | `SESSION_TTL_HOURS` | `12` | Login session length |
 | `COOKIE_SECURE` | `true` | Secure cookies in production |
-| `TRUST_PROXY` | `1` | Needed behind Render |
-| `OWNER_USERNAME` | `owner` | Used once by `owner:create` |
+| `TRUST_PROXY` | `1` | Needed behind Render/nginx |
+| `OWNER_USERNAME` | `your-owner-name` | Used once by `owner:create` |
 | `OWNER_PASSWORD` | `your-strong-password` | Used once by `owner:create` |
+| `OWNER_DISPLAY_NAME` | `Your Name` | Optional display name returned by `/api/auth/me` |
 
 ### 🎨 Frontend (`client/.env`)
 
@@ -213,28 +226,44 @@ Open 👉 **http://127.0.0.1:5173**
 ### 🟣 Backend on Render
 1. Create a **Web Service** from your GitHub repo.
 2. Root directory: `server` · Build: `npm install` · Start: `npm start`
-3. Add all backend environment variables.
-4. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0`.
+3. Add all backend environment variables (including `MONGODB_URI`, `JWT_SECRET`, `ALLOWED_ORIGINS`,
+   `TRUST_PROXY=1`, `COOKIE_SECURE=true`, `SESSION_TTL_HOURS`; keep `OWNER_*` in the dashboard too if you
+   plan to run `owner:create` there later — login itself uses the database owner document).
+4. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` (or restrict to the backend egress address).
 
 ### 🔺 Frontend on Vercel
 1. Import the repo, set root directory to `client`.
 2. Framework: **Vite** · Build: `npm run build` · Output: `dist`
 3. Add `VITE_API_URL` = `https://learn-with-suman.onrender.com/api`
-4. **Redeploy** after every change to a `VITE_` variable.
+4. **Redeploy** after every change to a `VITE_` variable or frontend code.
 
 ### ✅ Final check
-- Open `/api/health` on your backend. It should say `ok`.
+- Open `/api/health` on your backend. It should say `ok` with `db.state = connected`.
 - Open the Vercel site and confirm the library loads.
+- If you rotated the owner username in the database, update the Render dashboard `OWNER_*` variables for
+  future `owner:create` runs; running `owner:create` with a new username creates a new owner document
+  instead of renaming the existing one. Back up first. Never put real secrets in Git or chat.
+
+See [`docs/deployment.md`](docs/deployment.md) for Docker, PM2, Atlas, HTTPS and hosted-deployment notes.
 
 ---
 
 ## 🧪 Tests & Checks
 
 ```bash
-npm --prefix server test                   # 185 tests
+npm --prefix server test                   # 187 server tests (37 suites, lms_test)
+npm --prefix client test                   # 34 client tests (theme, palette, contrast, highlighting, request pool)
+npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix client run build              # production build
 npm --prefix server run content:validate   # 1384 entities, 0 errors
+npm run prod:check                         # validate + server tests + client tests + build
 ```
+
+The latest recorded production build emitted **1837 modules** (main JS 294.36 kB / gzip 93.88 kB; lazy
+editor chunk 437.14 kB / gzip 138.31 kB; CSS 84.85 kB / gzip 16.75 kB) with no chunk-size warning. These
+are automated checks; the Playwright matrix covers Chromium at 320–3840 px in both themes, while
+real-device/Firefox/WebKit/screen-reader QA remains manual and is tracked in
+[`docs/testing-and-qa-debugging.md`](docs/testing-and-qa-debugging.md).
 
 ---
 
@@ -243,22 +272,26 @@ npm --prefix server run content:validate   # 1384 entities, 0 errors
 ```text
 Learn_With_Suman/
 ├─ client/                 # React + Vite frontend
-│  └─ src/
-│     ├─ api/              # Axios client and API functions
-│     ├─ components/       # Readers, editor, study controls
-│     ├─ pages/            # Home, Courses, Search, Revision, Admin...
-│     └─ context/          # Theme, Auth, Study state
+│  ├─ src/
+│  │  ├─ api/              # Axios client and API functions
+│  │  ├─ components/       # Readers, editor, study controls, shared UI
+│  │  ├─ pages/            # Home, Courses, Search, Revision, Admin...
+│  │  ├─ styles/           # Token layers, page identities, dark theme, feature CSS
+│  │  ├─ context/          # Theme, Auth, Study state
+│  │  └─ config/           # Route identities, topics, palettes, statuses
+│  └─ tests/               # 29 client theme/palette/contrast/highlight tests + fixtures
 ├─ server/                 # Express backend
 │  ├─ content/courses/     # File-based Java course (Markdown + JSON)
-│  ├─ scripts/             # owner:create, seed, content tools
+│  ├─ scripts/             # owner:create, seed, content tools and reports
 │  ├─ src/
-│  │  ├─ routes/           # API routes
+│  │  ├─ routes/           # API routes (auth, content, study, backup, exports...)
 │  │  ├─ controllers/      # Request handling
-│  │  ├─ services/         # Business logic, exports, backup
-│  │  ├─ models/           # Mongoose models
+│  │  ├─ services/         # Business logic, unified content, exports, backup
+│  │  ├─ models/           # Mongoose models + content study state
 │  │  └─ middleware/       # Auth, origin check, rate limit
-│  └─ tests/               # 181 automated tests
-├─ docs/                   # Full documentation
+│  └─ tests/               # 187 server tests (37 suites)
+├─ docs/                   # Full documentation (start at docs/readme.md)
+├─ package.json            # Convenience scripts (prod:check, content tools)
 └─ README.md
 ```
 
@@ -285,6 +318,7 @@ Learn_With_Suman/
 - [x] Java + DSA course with 1204 topics
 - [x] Live deployment (Vercel + Render + Atlas)
 - [x] Syntax highlighting for code blocks
+- [x] Charcoal dark theme with frozen light mode and contrast/palette tests
 - [ ] Math and diagram support
 - [ ] File watcher for instant content refresh
 - [ ] Full-part and mixed-source exports
@@ -306,7 +340,14 @@ Learn_With_Suman/
 
 ## 📚 Documentation
 
-Full guides are inside the [`docs/`](./docs) folder: architecture, API, database, security, setup, deployment and testing.
+Full guides are inside the [`docs/`](./docs) folder; start with [`docs/readme.md`](docs/readme.md) for the reading order.
+
+- **Frontend:** [`client/README.md`](client/README.md), [`client/src/pages/README.md`](client/src/pages/README.md), [`client/src/pages/admin/README.md`](client/src/pages/admin/README.md)
+- **Design and theme:** [`docs/design.md`](docs/design.md) — charcoal dark palettes, frozen light tokens, contrast targets and QA limits
+- **Architecture and contracts:** [`docs/architecture.md`](docs/architecture.md), [`docs/api.md`](docs/api.md), [`docs/database.md`](docs/database.md), [`docs/integration.md`](docs/integration.md)
+- **Setup, deployment and security:** [`docs/setup.md`](docs/setup.md), [`docs/deployment.md`](docs/deployment.md), [`docs/authentication-and-security.md`](docs/authentication-and-security.md)
+- **Testing and content:** [`docs/testing-and-qa-debugging.md`](docs/testing-and-qa-debugging.md), [`docs/content-architecture.md`](docs/content-architecture.md), [`docs/content-testing.md`](docs/content-testing.md)
+- **Project log:** [`PROGRESS.md`](PROGRESS.md) and [`LMS_Agent_Guide.md`](LMS_Agent_Guide.md)
 
 ---
 

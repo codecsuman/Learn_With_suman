@@ -1,4 +1,4 @@
-# Feature Development — 14 Phases
+# Feature Development — 14 Phases + Post-14 Extensions
 
 Status legend: ✅ done · 🟡 partial · ⬜ not started
 
@@ -19,9 +19,31 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started
 | 13 | Prompt library | ✅ | 6 |
 | 14 | Release checks and handoff | ✅ | all |
 
-All 14 phases are implemented and covered by automated tests against `lms_test` (143 tests total). Manual
-browser UI checks for Phases 3–14 are still **unverified** because no desktop browser was connected; see
-`PROGRESS.md` and `testing-and-qa-debugging.md` (B19–B49).
+All 14 core phases are implemented and covered by automated tests against `lms_test`. The Phase 14
+handoff ran **143 server tests**; the current repository has **187 server tests in 37 suites** plus
+**34 client tests in 7 files**, with `content:validate` at **1384 entities / 0 errors** and a passing
+client production build (**1837 modules**). Playwright + axe cover Chromium at 320–3840 px in both
+themes (42 tests), but physical devices, Firefox/WebKit, screen readers and the older B19–B49 manual
+walkthroughs remain **unverified**; see `PROGRESS.md` and `testing-and-qa-debugging.md`.
+
+The per-phase sections below retain the original phase scope. Post-14 extensions are summarised next.
+
+## Post-14 extensions (implemented)
+
+| Area | Status | What shipped / evidence |
+| --- | --- | --- |
+| Hybrid file-course registry | ✅ | `server/content/courses/java/` holds 1 course, 6 parts, 61 modules and 1316 Markdown files (1204 published learning articles, 112 references; 0 pending topics); unified `/api/content` reads, owner-only draft detail/report, Content Manager, syllabus/article reader and generated course-structure docs. `content.phase16.test.js`, `contentMetadata.test.js`, `javaSkeleton.test.js`, `javaMaterialImport.test.js`, `javaAuthoredCompletion.test.js`, `trackerTopics.test.js`, `moduleColors.test.js` cover the contract. Playwright covers the reader route in Chromium; real-device checks remain unverified. |
+| Hybrid content study | ✅ | Owner-only done/favourite/note/revision state for file article IDs via `ContentStudyState`, merged progress/favorites/revision/search with database questions, and backward-compatible optional `contentStudyStates` in backup export/validate/restore. Covered by `contentStudy.phase17.test.js` (6 tests). |
+| Code syntax highlighting | ✅ | Lazy `highlight.js` pipeline (`highlightCode.js`) for fenced Java/Spring/JS/Python/SQL etc., sanitised spans, dark compute/theme code palette, caching and unknown/plaintext handling. Client `highlightCode.test.js` (4 tests); manual visual/copy-check in browser pending. |
+| Admin system status | ✅ | Owner-only `/api/admin/system` + `/admin/api` status screen showing runtime/database/content checks; `adminSystem.test.js` (2 tests); UI walkthrough unverified. |
+| Charcoal dark theme redesign | ✅ automated; real-device QA unverified | Five-layer token system, light mode frozen by snapshot, centralized `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, distinct learner charcoal families, shared admin foundation, dark code palette, luminance hierarchy, blue-channel safeguard and computed WCAG contrast checks. **34 client tests** pass; Playwright + axe cover Chromium in both themes at 320–3840 px. Physical devices, Firefox/WebKit and screen readers remain unverified. |
+| Owner credentials / display name | ✅ | Ignored env files and owner documents updated to the configured username and `OWNER_DISPLAY_NAME` (`Suman Jhanp`); login hint updated in ignored/current client code, `owner:create` stays generic and no-op when the same normalized username already exists. Login verifies against the database owner document; `/api/auth/me` returns `displayName`. Secrets are not stored in docs or `PROGRESS.md`; update Render dashboard `OWNER_*` variables before future `owner:create` runs. |
+
+Production hosting (Vercel + Render + MongoDB Atlas), Docker/PM2 scripts and GitHub CI are also in place
+outside the 14 phase rows. CI runs content validation, server tests, client tests and client build. The
+latest live login was verified against production with the configured owner; the Vercel frontend still
+needs a redeploy to pick up the latest hint/theme changes. Production browser checks on real devices
+remain unverified (local Chromium automation passes).
 
 ---
 
@@ -51,9 +73,11 @@ browser UI checks for Phases 3–14 are still **unverified** because no desktop 
 
 Shipped:
 
-- `owners` collection; `npm --prefix server run owner:create` reads `OWNER_USERNAME` / `OWNER_PASSWORD`
-  from `server/.env`, writes a bcrypt cost-12 hash, never echoes the password, and refuses to overwrite an
-  existing owner without `-- --force`.
+- `owners` collection; `npm --prefix server run owner:create` reads `OWNER_USERNAME` / `OWNER_PASSWORD` /
+  optional `OWNER_DISPLAY_NAME` from the environment (`server/.env`, or env-file variables in
+  deployment), writes a bcrypt cost-12 hash, never echoes the password, and refuses to overwrite an
+  existing owner without `-- --force`. It matches the normalised username and does not rename an existing
+  owner document; keep exactly one owner and back up before credential changes.
 - Login/me/logout endpoints; 12 h JWT in the `lms_session` HttpOnly, SameSite=Lax cookie.
 - `requireOwner` on `/api/admin/*` and on every future write; `requireTrustedOrigin` on non-GET requests;
   10 attempts / 15 min login rate limit; generic credential errors; `lastLoginAt` tracking.
@@ -269,9 +293,10 @@ Deliberately not shipped:
 - End-to-end release suite `release.phase14.test.js` (4 tests) on a clean `lms_test`: the J1 acceptance
   journey, study workflow + note privacy + all export formats, Markdown import preview/commit/retry,
   backup validate/restore round trip with safety snapshot, API surface and delete guards.
-- Static checks: `node --check` on all 76 server JS files; production `vite build`; no `console.log`/TODO/
-  FIXME/debugger in server or client source; no stray temp files.
-- Live read-only check against the real `lms` database: `/api/health` version `0.14.0`, `/api`,
+- Static checks at handoff: `node --check` on all 76 server JS files; production `vite build`; no
+  `console.log`/TODO/FIXME/debugger in server or client source; no stray temp files. (Historical counts;
+  current code has more server files/tests and the current environment version is `0.15.0`.)
+- Live read-only check at handoff against the real `lms` database: `/api/health` version `0.14.0`, `/api`,
   `/api/skills`, `/api/prompts`, `/api/search`, and `401` on protected study/backup routes. No writes to
   `lms`; the live data was not modified.
 - README completed: prerequisites, quick start, owner creation, env table, API table, prompt-library check,
@@ -282,7 +307,8 @@ Deliberately not shipped:
 - No ESLint config exists in either package; `node --check` plus `vite build` and the full test suite were
   used as the static/lint-equivalent checks.
 - Manual browser checks (responsive, dark mode, keyboard, session expiry, missing pages, B19–B49) remain
-  unverified until a desktop browser is connected or a person runs the checklist.
+  unverified until a desktop browser is connected or a person runs the checklist. The post-14 charcoal
+  redesign and hybrid content/study screens likewise still need a manual browser pass.
 
 ---
 

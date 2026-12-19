@@ -7,7 +7,7 @@ const fieldErrors = (error) =>
     Object.entries(error.errors ?? {}).map(([field, detail]) => [field, detail.message]),
   );
 
-// eslint-disable-next-line no-unused-vars -- Express identifies error handlers by arity.
+// Express identifies error handlers by arity, so retain the fourth parameter.
 export function errorHandler(error, req, res, _next) {
   const requestId = req.id ?? null;
 

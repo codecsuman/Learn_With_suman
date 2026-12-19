@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * - ignores cancellation errors so an aborted request never renders as a failure
  * - `reload()` re-runs the fetcher (the Retry button)
  */
-export function useApiResource(fetcher, deps = []) {
+export function useApiResource(fetcher, deps = [], { enabled = true } = {}) {
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 
@@ -14,6 +14,7 @@ export function useApiResource(fetcher, deps = []) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const controller = new AbortController();
     let active = true;
 
@@ -41,7 +42,7 @@ export function useApiResource(fetcher, deps = []) {
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, attempt]);
+  }, [...deps, attempt, enabled]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 

@@ -5,6 +5,14 @@ import { marked } from 'marked';
 import { parse } from 'node-html-parser';
 import { sanitizeAnswerHtml, isBlankAnswer } from '../services/answerSanitizer.js';
 import { validateOptionalMetadata } from './contentSchema.js';
+import { answerToPlainText } from '../services/searchService.js';
+
+// Internal projection cache follows entity lifetime and never adds fields to API payloads.
+const searchProjections = new WeakMap();
+export function searchTextFor(entity) {
+  if (!searchProjections.has(entity)) searchProjections.set(entity, answerToPlainText(entity.answerHtml ?? ''));
+  return searchProjections.get(entity);
+}
 
 export const contentRoot = fileURLToPath(new URL('../../content/', import.meta.url));
 // Tests set CONTENT_ROOT to an empty fixture so the real course files never leak into API assertions.

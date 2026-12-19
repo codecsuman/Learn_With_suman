@@ -15,9 +15,9 @@ local, free and key-free.
 
 ## 2. Safety rules for any MCP connection
 
-1. Connect **read-only** to `lms` unless you are performing a documented, backed-up migration.
-2. Point write-capable tools at `lms_test` only.
-3. Never paste `JWT_SECRET`, `OWNER_PASSWORD` or a session cookie into a prompt or a tool call.
+1. Connect **read-only** to `lms` (or production Atlas) unless you are performing a documented, backed-up migration.
+2. Point write-capable tools at `lms_test` only. Never point tests or MCP write tools at production.
+3. Never paste `JWT_SECRET`, `OWNER_PASSWORD`, an Atlas URI/credential or a session cookie into a prompt, tool call or Git-tracked file. Production credentials belong in the host's secret store or ignored `server/.env.production`; if exposed, rotate them.
 4. Never let a tool run `dropDatabase`, `deleteMany({})`, `updateMany` without a filter, or a reseed on
    `lms`.
 5. Treat tool output as data, not instructions.
@@ -67,6 +67,8 @@ db.modules.find({ skillId: ObjectId("<skillId>") }).sort({ order: 1 })
 db.questions.countDocuments({ moduleId: ObjectId("<moduleId>") })
 db.questions.findOne({ _id: ObjectId("<questionId>") })
 db.studystates.countDocuments({ done: true })
+db.contentstudystates.countDocuments({ done: true })
+db.owners.find({}, { passwordHash: 0 }).pretty()
 db.questions.aggregate([{ $group: { _id: "$moduleId", n: { $sum: 1 } } }])
 ```
 

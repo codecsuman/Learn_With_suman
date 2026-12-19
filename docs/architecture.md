@@ -22,60 +22,69 @@
 ```
 
 Both servers bind to **loopback only** in development. Nothing listens on a public interface by
-default; in production the API runs inside a container (`HOST=0.0.0.0`) behind the nginx client
-container, with TLS terminated in front. See [`deployment.md`](./deployment.md).
+default. Production can run as Vercel (client) + Render (API) + MongoDB Atlas, or as a container stack
+with nginx serving the client and the API bound to `HOST=0.0.0.0` (TLS terminated in front), or as a
+native PM2 service. See [`deployment.md`](./deployment.md).
 
 ## 2. Why this architecture
 
-- **One source of truth per content kind.** MongoDB holds website-created content, owners and study
-  state; the Markdown/JSON course registry on disk under `server/content/courses/` holds code-course
-  content. The API never caches content, so a successful write is immediately visible on the next fetch.
-  No client-side content cache is treated as authoritative.
+- **One source of truth per content kind.** MongoDB holds website-created content, owners and private
+  study state (including `ContentStudyState` for file articles); the Markdown/JSON course registry on
+  disk under `server/content/courses/` holds code-course content. Website writes are immediately visible
+  on the next fetch; the file registry rescans on demand at most once per two seconds (mtime/size cache)
+  and returns published-only data publicly, with owner-only draft/report reads. No client-side content
+  cache is treated as authoritative.
 - **Separated export logic.** PDF/DOCX/PPTX generation lives in `server/src/services/`, not in controllers,
   so the same ordered content loader serves all three formats.
 - **Thin controllers.** Controllers validate input and shape responses; Mongoose models own invariants;
   services own multi-step work.
-- **Read/write split.** Public reads need no session. Every write landed in Phase 3 behind owner
-  authentication and is guarded by `requireOwner` + the trusted-origin check. There has never been a
+- **Read/write split.** Public reads need no session. Every database write and every private study write
+  requires `requireOwner` plus the trusted-origin check for state-changing methods; file courses have no
+  generic file-write API (authored on disk and read through the registry). There has never been a
   "temporary unauthenticated write".
 
 ## 3. Repository layout
 
 ```
 Learn_With_Suman/
-├─ package.json               # convenience scripts (no deps)
-├─ README.md
-├─ PROGRESS.md
-├─ .gitignore
-├─ docs/                      # this documentation set
+├─ package.json               # convenience scripts (prod:check, test:server/test:client, content tools)
+├─ README.md, PROGRESS.md, LMS_Agent_Guide.md
+├─ .gitignore                 # ignores .env*, server/backups/, dist/, logs
+├─ .github/workflows/         # CI (server validate/test + client test/build) and publish workflow
+├─ docker-compose.yml         # local Mongo + API + nginx client stack
+├─ docker-compose.prod.yml    # Atlas + API + nginx client stack (needs ignored server/.env.production)
+├─ ecosystem.config.cjs       # PM2 process definition
+├─ docs/                      # documentation set (+ retained docs/sources manifests)
 ├─ server/
-│  ├─ .env.example
+│  ├─ .env.example, .env.production.example   # placeholders only
 │  ├─ package.json
-│  ├─ scripts/seed-sample.js  # idempotent upserts for local demo data
+│  ├─ content/                # file-backed Java/DSA course (Markdown + JSON) + templates
+│  ├─ scripts/                # owner:create, seed, content create/validate/report/benchmark helpers
 │  ├─ src/
-│  │  ├─ index.js             # boot: env, db, listen(loopback)
-│  │  ├─ app.js               # express app, middleware, routers
+│  │  ├─ index.js, app.js     # boot and Express middleware/routes
 │  │  ├─ config/{env.js,db.js}
-│  │  ├─ models/{Skill,Module,Question,StudyState}.js
-│  │  ├─ routes/{health,skills,modules,questions}.js
-│  │  ├─ controllers/*.js
-│  │  ├─ middleware/{asyncHandler,errorHandler,notFound}.js
-│  │  └─ utils/{serialize,normalize}.js
-│  └─ tests/                  # node:test + supertest, lms_test only
+│  │  ├─ content/{contentRegistry,contentSchema,contentTracker}.js
+│  │  ├─ models/{Owner,Skill,Module,Question,StudyState,ContentStudyState}.js
+│  │  ├─ routes/              # health, auth, admin, skills, modules, questions, search, prompts,
+│  │  │                       # exports, backup, study, import, content
+│  │  ├─ controllers/*.js, services/*.js, middleware/*.js, utils/*.js
+│  │  └─ services/export/     # shared loader/HTML blocks + pdf/docx/pptx renderers
+│  └─ tests/                  # 185 node:test + supertest tests (37 suites), lms_test only
 └─ client/
-   ├─ .env.example
-   ├─ vite.config.js
-   ├─ tailwind.config.js
+   ├─ .env.example, .env.production.example
+   ├─ vite.config.js, tailwind.config.js
+   ├─ tests/                  # 29 client tests + frozen light-theme fixture
    └─ src/
       ├─ main.jsx, App.jsx
-      ├─ api/{client.js,lms.js}
-      ├─ context/ThemeContext.jsx
-      ├─ components/*
-      ├─ layouts/AppShell.jsx
-      ├─ pages/{HomePage,SkillPage,ModulePage,QuestionPage,NotFoundPage}.jsx
+      ├─ api/                 # client, lms, content, auth, admin
+      ├─ context/             # Auth, Skills, Study, Theme
+      ├─ components/          # shared UI, readers, editor, study controls, course components
+      ├─ layouts/             # AppShell, AdminShell
+      ├─ pages/               # learner pages + admin/ screens
       ├─ routes/AppRoutes.jsx
-      ├─ styles/index.css
-      └─ utilities/*
+      ├─ config/              # pages identities, topics, module palette, statuses, difficulty
+      ├─ styles/              # tokens, themes (palette/light/dark), pages/identities, feature CSS
+      └─ utilities/           # highlightCode, themeStorage, enhanceAnswer, format, hooks
 ```
 
 ## 4. Request lifecycle
@@ -98,18 +107,27 @@ Learn_With_Suman/
   aggregation per request — no per-row queries.
 - Deleting a skill/module is blocked while it has children — the API returns `409 HAS_CHILDREN` with the
   blocking count and changes nothing. Deleting a question also deletes only its own `studystates` rows.
-- Study data is keyed by `(ownerId, questionId)` and is never exposed on public read endpoints.
+- Database study data is keyed by `(ownerId, questionId)` in `studystates`; file-article study data is
+  keyed by `(ownerId, contentId)` in `contentstudystates`. Neither is exposed on public read endpoints.
+- The file registry is additive and read-only over HTTP; website-created MongoDB content remains editable
+  through the Phase 3 admin APIs.
 
 ## 6. Authentication design (Phase 2)
 
-- `POST /api/auth/login` → verifies `bcrypt` hash → signs a 12-hour JWT → sets `lms_session` cookie
-  (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` off on localhost HTTP).
-- `GET /api/auth/me` → `{ data: { owner: { username } } }` or `401`.
+- `POST /api/auth/login` → normalises the username, verifies the `bcrypt` hash, signs a 12-hour JWT and
+  sets `lms_session` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production HTTPS).
+- `GET /api/auth/me` → `{ data: { owner: { id, username, displayName, lastLoginAt } } }` or `401`; the
+  display name comes from the database owner document (`OWNER_DISPLAY_NAME` at creation/update). The login
+  page username placeholder is only a deployment hint, not an authentication rule.
 - `POST /api/auth/logout` → clears cookie.
-- `requireOwner` middleware guards every write route and every private study route.
+- `requireOwner` middleware guards every write route, every private study route, `/api/content/owner*`,
+  `/api/content/report`, and `/api/admin/*`.
 - `requireTrustedOrigin` middleware checks `Origin`/`Referer` against `ALLOWED_ORIGINS` for state-changing
   methods (CSRF defence in depth alongside `SameSite`).
-- The JWT secret lives only in `server/.env`. The client never sees it.
+- The JWT secret lives only in ignored env files (`server/.env`, `server/.env.production`) or the
+  deployment host's environment store, never in the client or Git. The single owner is created/updated by
+  `npm --prefix server run owner:create` (env `OWNER_USERNAME`, `OWNER_PASSWORD`, optional
+  `OWNER_DISPLAY_NAME`); it matches normalised username and refuses overwrite unless `-- --force`.
 
 ## 6b. Content write pipeline (Phase 3 — implemented)
 
@@ -198,16 +216,18 @@ response: Content-Type + Content-Disposition: attachment; filename="learn-with-s
 
 - `services/backupService.js` — `buildBackup(ownerId)` produces a versioned JSON document
   (`format`, `schemaVersion: 1`, `appVersion`, `exportedAt`, `counts`, `data: { skills, modules, questions,
-  studyStates }`) with ids, parents, order, types, tags and the owner's study state. No `owners` rows,
-  password hashes, tokens or env values are included.
+  studyStates }`) with ids, parents, order, types, tags and the owner's study state. When file-article
+  study state exists it adds optional `data.contentStudyStates` / `counts.contentStudyStates`; older
+  backups without it remain valid. No `owners` rows, password hashes, tokens or env values are included.
 - `validateBackup(payload)` never writes and collects **all** errors: wrong format/version, missing arrays,
-  invalid/duplicate ids, invalid fields, broken references and orphan records. The controller adds
-  `destination` counts and `replaceRequired`.
+  invalid/duplicate ids, invalid fields, broken references and orphan records; it validates optional
+  `contentStudyStates` when present. The controller adds `destination` counts and `replaceRequired`.
 - `restoreBackupFile` requires `confirm === "REPLACE"`, validates again, writes a
   `pre-restore-<timestamp>.json` safety snapshot to `BACKUP_DIR` (default `server/backups/`, git-ignored)
   **before** clearing anything, then clears and inserts parents → children with original ids preserved and
-  answers re-sanitised. On a mid-insert error it clears and re-inserts the previous snapshot (best effort;
-  no multi-document transactions are assumed on a single-node local MongoDB).
+  answers re-sanitised (and restores optional file-article study states). On a mid-insert error it clears
+  and re-inserts the previous snapshot (best effort; no multi-document transactions are assumed on a
+  single-node local MongoDB).
 - `/admin/backup` drives download, file selection (25 MB cap), dry-run validation, typed `REPLACE`
   confirmation and the result report (including the safety-snapshot path).
 
@@ -224,12 +244,16 @@ client StudyProvider (only when an owner is signed in)
 ```
 
 - `/api/study/*` is entirely owner-only (`requireOwner`); the owner id always comes from the session.
-- Every write is a field-scoped upsert (`$set` its own field only, `$setOnInsert` owner/question) so the
-  four study features cannot overwrite each other.
+- Database writes are field-scoped upserts (`$set` its own field only, `$setOnInsert` owner/question) so
+  the four study features cannot overwrite each other. File-article study uses the same semantics over
+  `ContentStudyState` via `/api/study/content/:contentId/{progress,favorite,note,revision}` for published
+  `file:` articles; merged progress/favorites/revision/search include file results with `source`/`href`
+  and `contentOverall`/`doneContentIds`/`favoriteContentIds`/`courses`/`parts`/`contentModules` rollups,
+  excluding `role: reference` from progress/revision totals.
 - Writes are server-first: the client awaits the save, then calls `refresh()` and bumps `favoriteTick` so
   lists re-fetch. Failed saves surface an error and leave the previous state.
-- Notes stay in `studystates` only; no public read, search/favourites snippet, export or module-content
-  response reads them.
+- Notes stay in `studystates`/`contentstudystates` only; no public read, search/favourites snippet, export
+  or module-content response reads them.
 
 ## 8c. Bulk import pipeline (Phase 12 — implemented)
 
@@ -291,6 +315,46 @@ services/promptService.js answerToCopyText(html)   (server-built plainText)
 - Backups include each question's stored `answer` HTML unchanged, so original prompt source survives a
   backup/restore round trip (asserted in the Phase 14 release suite).
 
+## 8e. Hybrid file-course pipeline (implemented)
+
+```
+server/content/courses/*  (skill.json, part.json, module.json, article .md)
+        │
+        ▼
+contentRegistry.js  → scan on demand (≤ once / 2s), mtime/size cache, schema validation,
+        │             previous-valid fallback for bad edits, public published-only / owner drafts
+        ▼
+unifiedContentService.js → normalize MongoDB + file courses (skill → part → module → article/reference)
+        │
+        ├─ /api/content, /api/content/:id              (public published only)
+        ├─ /api/content/owner, /owner/:id, /report     (owner only; report includes tracker/errors)
+        ├─ merged /api/search, /api/study/* endpoints  (file IDs via source/href + ContentStudyState)
+        └─ /api/exports/:scope/:id                      (existing renderers for published file articles)
+```
+
+The client renders `/courses`, the syllabus/article reader (sticky syllabus, TOC, reading progress,
+syntax highlighting, study controls) and `/admin/content` (preparation tracker, validation errors, topic
+filters, command snippets). File content is read-only over HTTP; no generic file-write API exists. See
+[content-architecture.md](./content-architecture.md) for hierarchy, IDs and remaining integration limits.
+Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules, 1316 Markdown files:
+1204 published learning articles, 112 references, 0 pending topics).
+
+## 8f. Frontend theme architecture (post-14 redesign)
+
+- Five token layers: primitives (`themes/palette.css`: supplied L1–L4, reference D1–D4, `--dc-*` dark
+  raw values, `--dk-*` page families/admin foundation), global themes (`themes/light.css` + `dark.css`),
+  page identity (`pages/identities.css`: `--pg*` only; dark blocks declare 16 `--pg*` roles via
+  `var(--dk-* | --dc-*)`), semantic (`tokens.css`: status/topic/syntax/code), component shared values.
+- Light mode is frozen by `client/tests/fixtures/lightTheme.snapshot.json` + `lightThemeFreeze.test.js`.
+  Semantic tokens never depend on the current page; dark semantic/code values come from `--dc-*`; the
+  page bridge remaps global surface roles only inside `.dark [data-page]`.
+- Tailwind maps colours through space-separated RGB triplets and preserves `<alpha-value>`. JS/JSX have
+  no colour literals, stylesheets add no new `!important`, and `index.html` + `themeStorage.js` preserve
+  the `lms-theme` key and pre-paint class/color-scheme script.
+- Tests (`client/tests/pageThemes.test.js` etc.) check exact palettes, distinct learner/admin palettes,
+  luminance hierarchy, blue-channel safeguard and computed WCAG contrast. Playwright + axe cover
+  Chromium rendering in both themes; Firefox/WebKit and physical devices remain unverified.
+
 ## 9. Failure modes and handling
 
 | Failure | Behaviour |
@@ -317,10 +381,13 @@ services/promptService.js answerToCopyText(html)   (server-built plainText)
 ## 11. Deliberate constraints
 
 - No server-side rendering, no state library, no GraphQL — the app is small and local.
-- No client-side persistence of content (only theme choice and, later, draft warnings).
+- No client-side persistence of content (only the `lms-theme` choice and in-memory unsaved-editor guards).
 - No AI provider calls. "AI-free" is a product requirement, not a limitation.
 
 
 ## Hybrid content extension
 
-See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive file content support and explicit integration limitations. Existing MongoDB models and indexes have not been migrated.
+See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
+file content support and explicit integration limitations. Existing MongoDB models and indexes have not
+been migrated. Automated verification: **187 server tests / 37 suites** and **34 client tests** pass,
+plus 42 Playwright browser tests in Chromium; physical-device QA remains pending.

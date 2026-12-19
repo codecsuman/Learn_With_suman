@@ -1,44 +1,33 @@
-import CoursesPage from '../pages/CoursesPage.jsx';
-import ContentManagerPage from '../pages/admin/ContentManagerPage.jsx';
-import ApiStatusPage from '../pages/admin/ApiStatusPage.jsx';
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import AppShell from '../layouts/AppShell.jsx';
 import AdminShell from '../layouts/AdminShell.jsx';
 import HomePage from '../pages/HomePage.jsx';
-import SkillPage from '../pages/SkillPage.jsx';
-import ModulePage from '../pages/ModulePage.jsx';
-import QuestionPage from '../pages/QuestionPage.jsx';
-import SearchPage from '../pages/SearchPage.jsx';
-import PromptLibraryPage from '../pages/PromptLibraryPage.jsx';
-import FavoritesPage from '../pages/FavoritesPage.jsx';
-import RevisionPage from '../pages/RevisionPage.jsx';
-import NotFoundPage from '../pages/NotFoundPage.jsx';
-import AdminLoginPage from '../pages/admin/AdminLoginPage.jsx';
-import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx';
-import SkillsAdminPage from '../pages/admin/SkillsAdminPage.jsx';
-import ModulesAdminPage from '../pages/admin/ModulesAdminPage.jsx';
-import QuestionsAdminPage from '../pages/admin/QuestionsAdminPage.jsx';
-import AdminBackupPage from '../pages/admin/AdminBackupPage.jsx';
-import AdminImportPage from '../pages/admin/AdminImportPage.jsx';
 import RequireOwner from '../components/RequireOwner.jsx';
 import NotFoundBlock from '../components/NotFoundBlock.jsx';
 
-// The rich text editor (TipTap) is ~500 kB; keep it out of the learner bundle.
+const CoursesPage = lazy(() => import('../pages/CoursesPage.jsx'));
+const ContentManagerPage = lazy(() => import('../pages/admin/ContentManagerPage.jsx'));
+const ApiStatusPage = lazy(() => import('../pages/admin/ApiStatusPage.jsx'));
+const SkillPage = lazy(() => import('../pages/SkillPage.jsx'));
+const ModulePage = lazy(() => import('../pages/ModulePage.jsx'));
+const QuestionPage = lazy(() => import('../pages/QuestionPage.jsx'));
+const SearchPage = lazy(() => import('../pages/SearchPage.jsx'));
+const PromptLibraryPage = lazy(() => import('../pages/PromptLibraryPage.jsx'));
+const FavoritesPage = lazy(() => import('../pages/FavoritesPage.jsx'));
+const RevisionPage = lazy(() => import('../pages/RevisionPage.jsx'));
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'));
+const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage.jsx'));
+const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
+const SkillsAdminPage = lazy(() => import('../pages/admin/SkillsAdminPage.jsx'));
+const ModulesAdminPage = lazy(() => import('../pages/admin/ModulesAdminPage.jsx'));
+const QuestionsAdminPage = lazy(() => import('../pages/admin/QuestionsAdminPage.jsx'));
+const AdminBackupPage = lazy(() => import('../pages/admin/AdminBackupPage.jsx'));
+const AdminImportPage = lazy(() => import('../pages/admin/AdminImportPage.jsx'));
 const QuestionEditorPage = lazy(() => import('../pages/admin/QuestionEditorPage.jsx'));
 
-function LazyEditor() {
-  return (
-    <Suspense
-      fallback={
-        <p role="status" className="text-sm text-muted">
-          Loading the answer editor…
-        </p>
-      }
-    >
-      <QuestionEditorPage />
-    </Suspense>
-  );
+function LazyPage({ component: Component }) {
+  return <Suspense fallback={<p role="status" className="p-4 text-sm text-muted">Loading page…</p>}><Component /></Suspense>;
 }
 
 export default function AppRoutes() {
@@ -47,21 +36,21 @@ export default function AppRoutes() {
       {/* Learner view — public reads on the local machine */}
       <Route path="/" element={<AppShell />}>
         <Route index element={<HomePage />} />
-        <Route path="courses" element={<CoursesPage />} />
-        <Route path="courses/:courseId" element={<CoursesPage />} />
-        <Route path="courses/:courseId/articles/:articleId" element={<CoursesPage />} />
-        <Route path="skills/:skillId" element={<SkillPage />} />
-        <Route path="modules/:moduleId" element={<ModulePage />} />
-        <Route path="questions/:questionId" element={<QuestionPage />} />
-        <Route path="search" element={<SearchPage />} />
-        <Route path="prompts" element={<PromptLibraryPage />} />
-        <Route path="favorites" element={<FavoritesPage />} />
-        <Route path="revision" element={<RevisionPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="courses" element={<LazyPage component={CoursesPage} />} />
+        <Route path="courses/:courseId" element={<LazyPage component={CoursesPage} />} />
+        <Route path="courses/:courseId/articles/:articleId" element={<LazyPage component={CoursesPage} />} />
+        <Route path="skills/:skillId" element={<LazyPage component={SkillPage} />} />
+        <Route path="modules/:moduleId" element={<LazyPage component={ModulePage} />} />
+        <Route path="questions/:questionId" element={<LazyPage component={QuestionPage} />} />
+        <Route path="search" element={<LazyPage component={SearchPage} />} />
+        <Route path="prompts" element={<LazyPage component={PromptLibraryPage} />} />
+        <Route path="favorites" element={<LazyPage component={FavoritesPage} />} />
+        <Route path="revision" element={<LazyPage component={RevisionPage} />} />
+        <Route path="*" element={<LazyPage component={NotFoundPage} />} />
       </Route>
 
       {/* Owner admin */}
-      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/admin/login" element={<LazyPage component={AdminLoginPage} />} />
       <Route
         path="/admin"
         element={
@@ -70,16 +59,16 @@ export default function AppRoutes() {
           </RequireOwner>
         }
       >
-        <Route index element={<AdminDashboardPage />} />
-        <Route path="content" element={<ContentManagerPage />} />
-        <Route path="api" element={<ApiStatusPage />} />
-        <Route path="skills" element={<SkillsAdminPage />} />
-        <Route path="modules" element={<ModulesAdminPage />} />
-        <Route path="questions" element={<QuestionsAdminPage />} />
-        <Route path="import" element={<AdminImportPage />} />
-        <Route path="backup" element={<AdminBackupPage />} />
-        <Route path="questions/new" element={<LazyEditor />} />
-        <Route path="questions/:questionId/edit" element={<LazyEditor />} />
+        <Route index element={<LazyPage component={AdminDashboardPage} />} />
+        <Route path="content" element={<LazyPage component={ContentManagerPage} />} />
+        <Route path="api" element={<LazyPage component={ApiStatusPage} />} />
+        <Route path="skills" element={<LazyPage component={SkillsAdminPage} />} />
+        <Route path="modules" element={<LazyPage component={ModulesAdminPage} />} />
+        <Route path="questions" element={<LazyPage component={QuestionsAdminPage} />} />
+        <Route path="import" element={<LazyPage component={AdminImportPage} />} />
+        <Route path="backup" element={<LazyPage component={AdminBackupPage} />} />
+        <Route path="questions/new" element={<LazyPage component={QuestionEditorPage} />} />
+        <Route path="questions/:questionId/edit" element={<LazyPage component={QuestionEditorPage} />} />
         <Route
           path="*"
           element={

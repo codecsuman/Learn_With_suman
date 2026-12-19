@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Menu, MoreHorizontal, Search, X } from 'lucide-react';
 import { PAGES, pageForPath } from '../config/pages.js';
 import Sidebar from '../components/Sidebar.jsx';
+import Modal from '../components/Modal.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export default function AppShell() {
@@ -31,22 +32,6 @@ export default function AppShell() {
     }
   }, [location.pathname]);
 
-  // Escape closes the drawer and body scroll is locked while it is open.
-  useEffect(() => {
-    if (!drawerOpen) return undefined;
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setDrawerOpen(false);
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [drawerOpen]);
 
   return (
     <div className="app-shell min-h-screen text-ink" data-page={page.key}>
@@ -64,7 +49,7 @@ export default function AppShell() {
           onClick={() => setDrawerOpen(true)}
           aria-label="Open navigation"
           aria-expanded={drawerOpen}
-          aria-controls="mobile-navigation"
+          aria-haspopup="dialog"
           className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-ink"
         >
           <Menu size={20} aria-hidden="true" />
@@ -89,32 +74,15 @@ export default function AppShell() {
         </div>
       </header>
 
-      {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden" id="mobile-navigation">
-          <button
-            type="button"
-            className="absolute inset-0 cursor-default bg-overlay/45"
-            aria-label="Close navigation"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <div className="app-drawer-panel absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-lift">
-            <div className="app-drawer-header flex items-center justify-between px-3 py-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">Navigation</span>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close navigation"
-                className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-ink"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1">
-              <Sidebar onNavigate={() => setDrawerOpen(false)} />
-            </div>
-          </div>
+      <Modal open={drawerOpen} onClose={() => setDrawerOpen(false)} labelledBy="navigation-title" drawer className="app-drawer-panel shadow-lift">
+        <div className="app-drawer-header flex items-center justify-between px-3 py-2">
+          <h2 id="navigation-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Navigation</h2>
+          <button type="button" autoFocus onClick={() => setDrawerOpen(false)} aria-label="Close navigation" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2">
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
-      )}
+        <div className="min-h-0 flex-1"><Sidebar onNavigate={() => setDrawerOpen(false)} /></div>
+      </Modal>
 
       <div className="lg:pl-64">
         <main

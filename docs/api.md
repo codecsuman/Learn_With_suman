@@ -2,9 +2,28 @@
 
 ## Owner syllabus extension and hybrid study
 
-`GET /api/content/owner` returns unified metadata including unpublished file entries; `GET /api/content/owner/:id` returns owner-only detail/preview. Both require the existing owner session. `GET /api/content/report` additionally returns a `tracker` with preparation totals and part/module/course scope summaries. Public `/api/content` routes and file exports continue excluding unpublished articles.
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| `GET` | `/api/content` (`?q=`) | public | Unified published metadata from MongoDB + file courses; `q` filters metadata case-insensitively. |
+| `GET` | `/api/content/:id` | public | Detail for one published content entity; `file:<id>` must be URL-encoded. Unknown/draft/pending → `404 NOT_FOUND`. |
+| `GET` | `/api/content/owner` | owner | Unified metadata including unpublished file entries. |
+| `GET` | `/api/content/owner/:id` | owner | Owner-only detail/preview including drafts/pending outlines. |
+| `GET` | `/api/content/report` | owner | Owner metadata + validation `errors` + registry-derived `tracker` (preparation totals and course/part/module summaries); forces a reload. |
 
-File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)`. `/api/study/content/:contentId` plus `/progress`, `/favorite`, `/note` and `/revision` manage only published `file:` articles with owner-scoped, field-limited writes. Existing `/api/study/progress`, `/api/study/favorites`, `/api/study/revision` and `/api/search` add published file results and rollups while preserving their database fields (`source` and `href` identify each result; progress adds `contentOverall`, `doneContentIds`, `favoriteContentIds`, `courses`, `parts`, `contentModules`). Reference extracts (`role: reference`) are searchable/favoritable but excluded from progress and revision totals. Backups keep `schemaVersion: 1` and include optional `data.contentStudyStates` / `counts.contentStudyStates` only when file study state exists. See [content schema](content-schema.md) and the root README API table.
+Public `/api/content` routes and file exports continue excluding unpublished articles. Current registry
+validation: **1384 entities / 0 errors** (68 containers + 1316 articles/references; 1204 published learning
+articles, 112 references, 0 pending topics).
+
+File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)`.
+`GET/PUT /api/study/content/:contentId` plus `/progress`, `/favorite`, `/note` and `/revision` manage only
+published `file:` articles with owner-scoped, field-limited writes. Existing `/api/study/progress`,
+`/api/study/favorites`, `/api/study/revision` and `/api/search` add published file results and rollups while
+preserving their database fields (`source` and `href` identify each result; progress adds
+`contentOverall`, `doneContentIds`, `favoriteContentIds`, `courses`, `parts`, `contentModules`). Reference
+extracts (`role: reference`) are searchable/favoritable but excluded from progress and revision totals.
+Backups keep `schemaVersion: 1` and include optional `data.contentStudyStates` /
+`counts.contentStudyStates` only when file study state exists. See [content schema](content-schema.md) and
+the root README for the endpoint/screen map.
 
 Base URL: `http://127.0.0.1:5000/api`
 Content type: `application/json; charset=utf-8`
@@ -183,7 +202,7 @@ after a refresh or a direct link.
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/login` | `{ username, password }` | Sets the `lms_session` cookie. `401 UNAUTHORIZED` for a wrong password **and** an unknown username (same message). `400 VALIDATION_ERROR` when a field is missing. `429 TOO_MANY_ATTEMPTS` after 10 attempts / 15 min per IP. `403 FORBIDDEN_ORIGIN` for an unknown browser origin. |
-| `GET` | `/api/auth/me` | — | `{ data: { owner } }`; `401 UNAUTHORIZED`, or `SESSION_EXPIRED` for an expired token |
+| `GET` | `/api/auth/me` | — | `{ data: { owner: { id, username, displayName, lastLoginAt } } }`; `401 UNAUTHORIZED`, or `SESSION_EXPIRED` for an expired token |
 | `POST` | `/api/auth/logout` | — | `204`, clears `lms_session` |
 | `GET` | `/api/admin/stats` | — | Owner only. Real counts + the 5 most recently updated questions |
 | `GET` | `/api/admin/system` | — | Owner only. Read-only API version/uptime, database state/name, content registry counts/errors and owner-session status. Never returns secrets |
@@ -194,15 +213,23 @@ after a refresh or a direct link.
 POST /api/auth/login
 Content-Type: application/json
 
-{ "username": "owner", "password": "…" }
+{ "username": "your-owner-name", "password": "…" }
 ```
 
 ```http
 200 OK
 Set-Cookie: lms_session=…; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax
 
-{ "data": { "owner": { "id": "…", "username": "owner", "displayName": "Suman", "lastLoginAt": "…" } } }
+{ "data": { "owner": { "id": "…", "username": "your-owner-name", "displayName": "Your Name", "lastLoginAt": "…" } } }
 ```
+
+The submitted username is normalised (trimmed, NFKC, lower-case) before lookup; `displayName` comes from
+`OWNER_DISPLAY_NAME` (or falls back to the username) and is stored on the single owner document. The login
+page's username placeholder is only a hint for the configured deployment, never validation. Create/reset
+the owner with `npm --prefix server run owner:create` (reads `OWNER_USERNAME`, `OWNER_PASSWORD`,
+`OWNER_DISPLAY_NAME` from the environment; `--force` resets the password/display name for that same
+normalised username). Changing the username does not rename an existing owner document; back up first
+and never record real credentials in API docs or logs.
 
 The cookie holds a 12 h HS256 JWT (`iss: learn-with-suman`, `sub: owner id`). It is never returned in the
 body and never readable from JavaScript. `Secure` is added when `NODE_ENV=production`.
@@ -285,7 +312,7 @@ NFKC-normalised, de-duplicated and capped at 20.
 ```powershell
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 Invoke-RestMethod http://127.0.0.1:5000/api/auth/login -Method Post -WebSession $session `
-  -ContentType 'application/json' -Body (@{ username = 'owner'; password = '…' } | ConvertTo-Json) | Out-Null
+  -ContentType 'application/json' -Body (@{ username = 'your-owner-name'; password = '…' } | ConvertTo-Json) | Out-Null
 
 Invoke-RestMethod http://127.0.0.1:5000/api/skills -Method Post -WebSession $session `
   -ContentType 'application/json' -Body (@{ name = 'Java' } | ConvertTo-Json)
@@ -383,19 +410,25 @@ Every `/api/backup/*` route requires the owner session, including export and val
 
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
-| `GET` | `/api/backup/export` | — | JSON attachment `learn-with-suman-backup-YYYYMMDD.json`, `no-store`. Shape: `{ format: "learn-with-suman-backup", schemaVersion: 1, appVersion, exportedAt, counts, data: { skills, modules, questions, studyStates } }`. No owner, password hash, token or `.env` value. |
-| `POST` | `/api/backup/validate` | `{ backup }` | Dry run, never writes. `{ data: { valid, errors: [{ path, message }], counts, destination, replaceRequired } }`. Collects **all** errors: wrong format/version, missing arrays, invalid fields, duplicate ids, broken references and orphan modules/questions/study states. |
-| `POST` | `/api/backup/restore` | `{ backup, confirm }` | `400 INVALID_BACKUP` (`details.errors`) when invalid; `400 CONFIRMATION_REQUIRED` unless `confirm === "REPLACE"`. Writes a pre-restore safety snapshot first (`500 SAFETY_BACKUP_FAILED` if that fails, nothing restored), then replaces skills/modules/questions/studyStates preserving ids and re-sanitising answers. Returns `{ data: { restored: { skills, modules, questions, studyStates }, safetyBackup: "<path>" } }`. Re-inserts the previous snapshot on a mid-restore error (best effort). |
+| `GET` | `/api/backup/export` | — | JSON attachment `learn-with-suman-backup-YYYYMMDD.json`, `no-store`. Shape: `{ format: "learn-with-suman-backup", schemaVersion: 1, appVersion, exportedAt, counts, data: { skills, modules, questions, studyStates } }`; when file-article study state exists, optional `data.contentStudyStates` / `counts.contentStudyStates` are included (older backups without it remain valid). No owner, password hash, token or `.env` value. |
+| `POST` | `/api/backup/validate` | `{ backup }` | Dry run, never writes. `{ data: { valid, errors: [{ path, message }], counts, destination, replaceRequired } }`. Collects **all** errors: wrong format/version, missing arrays, invalid fields, duplicate ids, broken references and orphan modules/questions/study states; validates optional `contentStudyStates` when present. |
+| `POST` | `/api/backup/restore` | `{ backup, confirm }` | `400 INVALID_BACKUP` (`details.errors`) when invalid; `400 CONFIRMATION_REQUIRED` unless `confirm === "REPLACE"`. Writes a pre-restore safety snapshot first (`500 SAFETY_BACKUP_FAILED` if that fails, nothing restored), then replaces skills/modules/questions/studyStates and optional contentStudyStates preserving ids and re-sanitising answers. Returns `{ data: { restored: { skills, modules, questions, studyStates }, safetyBackup: "<path>" } }` (`restored.contentStudyStates` when present). Re-inserts the previous snapshot on a mid-restore error (best effort). |
 
 The safety snapshot is written to `BACKUP_DIR` (default `server/backups/`, git-ignored) as
 `pre-restore-<timestamp>.json`.
 
-### Study state (Phases 8–11) — owner only
+### Study state (Phases 8–11 + hybrid content study) — owner only
 
-Every `/api/study/*` route requires the owner session. Each `PUT` is a field-scoped upsert
-(`$set` only its own field plus `$setOnInsert: { ownerId, questionId }`), so marking done never clears a
-favourite, note or revision result. Successful writes return `{ data: { study } }` with the complete state:
-`{ questionId, done, favorite, note, revisionResult, lastReviewedAt, updatedAt }`.
+Every `/api/study/*` route requires the owner session. Each database-question `PUT` is a field-scoped
+upsert (`$set` only its own field plus `$setOnInsert: { ownerId, questionId }`), so marking done never
+clears a favourite, note or revision result. Successful writes return `{ data: { study } }` with the
+complete state: `{ questionId, done, favorite, note, revisionResult, lastReviewedAt, updatedAt }`.
+For file articles, owner-only routes `GET /api/study/content/:contentId` and
+`PUT /api/study/content/:contentId/{progress,favorite,note,revision}` use the same field-scoped semantics
+against `ContentStudyState` `(ownerId, contentId)` for published `file:` articles only; merged
+`/api/study/progress`, `/favorites`, `/revision` and `/api/search` add `source`/`href` file results and
+`contentOverall`/`doneContentIds`/`favoriteContentIds`/`courses`/`parts`/`contentModules` rollups. See the
+hybrid content section above.
 
 | Method | Path | Body / query | Notes |
 | --- | --- | --- | --- |
@@ -506,6 +539,8 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/search?q=bytecode&skillId=<skillId>
 Invoke-RestMethod "http://127.0.0.1:5000/api/prompts" | ConvertTo-Json -Depth 6
 Invoke-RestMethod "http://127.0.0.1:5000/api/prompts?q=explain&tag=writing" | ConvertTo-Json -Depth 6
 Invoke-RestMethod "http://127.0.0.1:5000/api/questions/<questionId>" | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:5000/api/content" | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:5000/api/content/file%3Ajava" | ConvertTo-Json -Depth 5
 ```
 
 Expected failure check:
@@ -519,4 +554,8 @@ try { Invoke-RestMethod http://127.0.0.1:5000/api/questions/00000000000000000000
 
 ## Hybrid content extension
 
-See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive file content support and explicit integration limitations. Existing MongoDB models and indexes have not been migrated.
+See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
+file content support and explicit integration limitations. Existing MongoDB models and indexes have not
+been migrated. Current file registry inventory is **1384 entities / 0 validation errors** (6 parts, 61
+modules, 1316 Markdown files: 1204 published learning articles and 112 references). Automated server and
+client tests cover the contracts, but the manual browser checklist remains pending.

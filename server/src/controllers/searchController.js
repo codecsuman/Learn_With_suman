@@ -1,7 +1,7 @@
 import { Question } from '../models/Question.js';
 import { Module } from '../models/Module.js';
 import { Skill } from '../models/Skill.js';
-import { contentRegistry } from '../content/contentRegistry.js';
+import { contentRegistry, searchTextFor } from '../content/contentRegistry.js';
 import { invalidId, notFound } from '../utils/httpError.js';
 import { validationError } from '../utils/contentHelpers.js';
 import { idOf, isObjectId, iso } from '../utils/normalize.js';
@@ -28,18 +28,6 @@ const singleParam = (value, field) => {
   }
   return value;
 };
-
-function emptyPayload(query, terms, filters) {
-  return {
-    query,
-    terms,
-    filters,
-    total: 0,
-    limit: SEARCH_RESULT_LIMIT,
-    truncated: false,
-    results: [],
-  };
-}
 
 /**
  * GET /api/search?q=&skillId=&moduleId=
@@ -129,9 +117,10 @@ export async function searchQuestions(req, res) {
 
         const candidates = await Question.find(filter)
           .select('moduleId title tags answer updatedAt')
-          .lean();
+          .lean()
+          .cursor({ batchSize: 100 });
 
-        for (const question of candidates) {
+        for await (const question of candidates) {
           const evaluation = evaluateQuestion(question, terms, phrase);
           if (!evaluation) continue;
           matches.push({
@@ -182,7 +171,7 @@ export async function searchQuestions(req, res) {
 
       for (const { article } of rows) {
         const evaluation = evaluateQuestion(
-          { title: article.title, tags: article.tags ?? [], answer: article.answerHtml ?? '' },
+          { title: article.title, tags: article.tags ?? [], searchText: searchTextFor(contentRegistry.entities.get(article.id)) },
           terms,
           phrase,
         );

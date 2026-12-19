@@ -1,6 +1,14 @@
 # Java skeleton verification
 
-This is a partial implementation of the later master prompt, bounded by the owner's explicit instruction to wait for the full roadmap before creating topics.
+> **Historical verification record — updated status (2026-12-19):** this page records the early skeleton
+> step when only the 1 course / 6 parts / 61 modules containers existed (0 topics). Since then all supplied
+> material was imported and supplemented: current validation reports **1384 entities / 0 errors** (68
+> containers + 1316 Markdown files: **1204 published learning articles, 112 source references, 0 pending
+> topics**). Course reader TOC/progress, syntax highlighting and hybrid content study state are now
+> implemented as well. Items below marked pending describe the earlier skeleton snapshot unless also
+> listed as still pending in [content-architecture.md](content-architecture.md).
+
+This was a partial implementation of the later master prompt, bounded by the owner's explicit instruction to wait for the full roadmap before creating topics.
 
 ## Delivered counts
 
@@ -41,16 +49,37 @@ New tests: `server/tests/javaSkeleton.test.js`. Documentation added: this verifi
 - The configured automated database name was checked without exposing connection details: `lms_test`. No production database schema changes, imports, resets or file-body inserts were performed. Existing database API tests exercise the preserved features.
 - Browser verification was not performed. No connected browser tool was available in the tool discovery. Mobile layout, keyboard navigation, themes, clipboard behavior, owner preview and downloads need a browser walkthrough before release approval.
 
-## Remaining work
+## Remaining work (updated status)
 
-- Full topic source, topic groups, problem numbers, difficulties, practice/reference sections and exact topic ordering are not available yet. No claim of complete roadmap coverage can be made.
-- File-based learning completion, favourites, notes, revision and reading history remain unintegrated. This tracker counts preparation only and does not fabricate personal completion.
-- Mixed-source child CRUD/recovery, deeper topic-group entities, ranked body search, syntax highlighting, TOC, local asset handling, incremental watcher/push refresh and expanded backup compatibility remain pending from the broader architecture request.
-- Current reader/API refresh is request-driven; use Reload and validate or refresh the browser after file edits. Registry changes alone do not push updates to an open browser.
-- Public exports and reading navigation exclude pending/draft articles. Future published file articles feed existing export renderers; desktop export behavior remains unverified.
+The earlier bullets below were written at skeleton time. Current status:
 
-## Frontend walkthrough
+- The supplied six-part / 61-module roadmap and all supplied lessons are imported; `mss.md` audits the
+  roadmap and `content:validate` reports **1384 entities / 0 errors**, **1204 published learning
+  articles**, **112 source references**, **0 pending topics**. Publication is not a guarantee of
+  instructional correctness; full content review remains separate.
+- File-based done/favourite/notes/revision state is now integrated through `ContentStudyState` and merged
+  progress/favorites/revision/search; backup export/validate/restore supports optional
+  `contentStudyStates`. Manual browser verification remains pending.
+- Syntax highlighting (lazy `highlight.js`), table of contents, reading progress, content study and
+  backup compatibility are implemented. Still pending: mixed-source child CRUD/recovery, deeper
+  topic-group entities, ranked file-body search, local asset handling, incremental watcher/push refresh
+  and complete-part/mixed-source exports.
+- Current reader/API refresh is request-driven; use Reload and validate or refresh the browser after file
+  edits. Registry changes alone do not push updates to an open browser.
+- Public exports and reading navigation exclude pending/draft articles; published file articles feed the
+  existing export renderers. Desktop export/viewer behavior and browser rendering remain unverified.
 
-Start the server and client with the existing development commands. Open `/courses/file%3Ajava`; confirm six expandable parts and 61 modules, with a message explaining the awaited topic roadmap. Sign in and open `/admin/content`; expect parts 6, modules 61, topics 0, preparation 0%, and no published articles. Check both themes, mobile width and keyboard navigation.
+## Frontend walkthrough (current; manual browser verification pending)
 
-Next input required: the full topic roadmap. After it is imported, supply the first answer with exact part/module/topic and its permanent ID or source path using [Adding learning answers](adding-learning-answers.md). Do not send an answer for an invented or ambiguous topic.
+Start the server and client with the existing development commands. Open `/courses/file%3Ajava`; confirm
+the course has six expandable parts and 61 modules with published lessons (1204 learning articles plus
+112 references; 0 pending topics). Open a lesson to check the reader table of contents, reading progress,
+syntax highlighting, Copy button, study controls and both themes at mobile/tablet/desktop widths. Sign in
+and open `/admin/content`; expect parts 6, modules 61, a populated topic list, validation with 0 errors
+and preparation counts derived from published learning topics (references excluded). Check keyboard
+focus, the charcoal dark palette and frozen light appearance, then record results honestly in
+`PROGRESS.md`.
+
+The earlier skeleton walkthrough expected 0 topics/0% preparation; that snapshot is superseded by the
+imported content. For future corrections, use [Adding learning answers](adding-learning-answers.md) and
+never send an answer for an invented or ambiguous topic.

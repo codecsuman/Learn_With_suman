@@ -155,8 +155,8 @@ bridge in dark mode), global brand/status tones, form boundaries, the mode strip
 row hover, mobile header/nav and the auth gradient. The dark redesign also checks dark
 card/elevated/input contrast, per-page surface hierarchy, the blue-channel safeguard and
 the dark code palette. Verification for this change was automated tests plus the
-production build only; no browser screenshot, Playwright, axe or Lighthouse pass was
-available in this environment.
+production build; the Playwright/axe Chromium pass covers both themes, but no real-device
+or Firefox/WebKit check was performed.
 
 ---
 
@@ -212,7 +212,11 @@ No nav item sets its own `data-page`.
 Centred `.auth-page` with a full-page L1/L2 gradient (dark charcoal `#0E1516` →
 `#17130E`), brand row, and a separated `.auth-card` (`#182325` in dark) containing
 username, password, show/hide toggle, submit button and inline error. Already
-signed-in owners are redirected to their destination.
+signed-in owners are redirected to their destination. The username placeholder is only a
+sign-in hint for the configured deployment (currently `Suman`); the server normalises the
+submitted username and authenticates against the database owner document, so the
+placeholder is not a validation rule. `GET /api/auth/me` returns the owner's
+`displayName` (configured with `OWNER_DISPLAY_NAME`) for the shell.
 
 #### AdminDashboardPage — `/admin`
 

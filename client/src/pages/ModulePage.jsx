@@ -1,3 +1,4 @@
+import { EMPTY_LIST } from '../utilities/contentTree.js';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Check, ListChecks, Loader2, Star } from 'lucide-react';
@@ -37,7 +38,7 @@ export default function ModulePage() {
   );
 
   const requestedId = searchParams.get('q');
-  const questions = data?.questions ?? [];
+  const questions = data?.questions ?? EMPTY_LIST;
 
   // Keep the selected question in the URL so refresh and sharing work.
   useEffect(() => {

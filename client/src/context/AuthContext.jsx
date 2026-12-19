@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getMe, loginRequest, logoutRequest } from '../api/auth.js';
 
 /**
@@ -11,41 +11,53 @@ export function AuthProvider({ children }) {
   const [owner, setOwner] = useState(null);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState(null);
+  const generation = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal) => {
+    const attempt = ++generation.current;
+    const active = () => attempt === generation.current && !signal?.aborted;
     setChecking(true);
     try {
-      const data = await getMe();
+      const data = await getMe(signal);
+      if (!active()) return;
       setOwner(data.owner);
       setError(null);
     } catch (requestError) {
+      if (!active()) return;
       setOwner(null);
       // 401 is the normal "not signed in" answer, not a failure worth showing.
       setError(requestError.status === 401 ? null : requestError);
     } finally {
-      setChecking(false);
+      if (active()) setChecking(false);
     }
   }, []);
 
   useEffect(() => {
-    refresh();
+    const controller = new AbortController();
+    refresh(controller.signal);
+    return () => controller.abort();
   }, [refresh]);
 
   // Any protected request that returns 401 clears the session immediately.
   useEffect(() => {
-    const onUnauthorized = () => setOwner(null);
+    const onUnauthorized = () => { generation.current += 1; setChecking(false); setOwner(null); };
     window.addEventListener('lms:unauthorized', onUnauthorized);
     return () => window.removeEventListener('lms:unauthorized', onUnauthorized);
   }, []);
 
   const login = useCallback(async (username, password) => {
+    generation.current += 1;
     const data = await loginRequest({ username, password });
     setOwner(data.owner);
+    setChecking(false);
     setError(null);
     return data.owner;
   }, []);
 
   const logout = useCallback(async () => {
+    generation.current += 1;
+    setOwner(null);
+    setChecking(false);
     try {
       await logoutRequest();
     } catch {

@@ -8,9 +8,10 @@ import ErrorState from '../../components/ErrorState.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { RowControls } from '../../components/admin/RowControls.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
-import { listModules, listSkills } from '../../api/lms.js';
+import { listModules } from '../../api/lms.js';
 import { createModule, deleteModule, reorderModules, updateModule } from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
+import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { MODULE_TYPE_LABELS } from '../../utilities/moduleTypes.js';
 import { plural } from '../../utilities/format.js';
@@ -22,7 +23,7 @@ const TYPES = Object.keys(MODULE_TYPE_LABELS);
 
 export default function ModulesAdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const skillsQuery = useApiResource((signal) => listSkills(signal), []);
+  const skillsQuery = useSkills();
   const skills = skillsQuery.data ?? [];
 
   const paramSkillId = searchParams.get('skillId');
@@ -69,6 +70,7 @@ export default function ModulesAdminPage() {
     setFormError(null);
     try {
       await createModule({ skillId, title: form.title, type: form.type });
+      skillsQuery.reload();
       setForm({ title: '', type: 'qa' });
       setCreating(false);
       modulesQuery.reload();

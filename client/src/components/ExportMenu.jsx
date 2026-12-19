@@ -30,7 +30,7 @@ export default function ExportMenu({ scope, id, label = 'Export' }) {
         <ChevronDown size={13} aria-hidden="true" className="text-muted" />
       </summary>
 
-      <ul className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-lift">
+      <ul className="export-options absolute right-0 z-20 mt-1 rounded-xl border border-line bg-surface p-1 shadow-lift">
         {FORMATS.map(({ format, label: formatLabel, hint, icon: Icon }) => (
           <li key={format}>
             <a

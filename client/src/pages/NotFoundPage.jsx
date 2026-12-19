@@ -6,6 +6,7 @@ export default function NotFoundPage() {
   return (
     <div className="mx-auto max-w-2xl py-10">
       <EmptyState
+        headingLevel={1}
         icon={Compass}
         title="Page not found"
         description="This address does not match any page in the app. Use the library to find your saved answers."

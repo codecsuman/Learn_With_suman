@@ -8,15 +8,16 @@ import ErrorState from '../../components/ErrorState.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { RowControls } from '../../components/admin/RowControls.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
-import { listModules, listQuestions, listSkills } from '../../api/lms.js';
+import { listModules, listQuestions } from '../../api/lms.js';
 import { deleteQuestion, reorderQuestions } from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
+import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { formatDate, plural } from '../../utilities/format.js';
 
 export default function QuestionsAdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const skillsQuery = useApiResource((signal) => listSkills(signal), []);
+  const skillsQuery = useSkills();
   const skills = skillsQuery.data ?? [];
 
   const paramSkillId = searchParams.get('skillId');

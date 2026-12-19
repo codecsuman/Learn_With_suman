@@ -93,23 +93,24 @@ course list, quick links to study tools and the saved question skills.
 3. **Overall progress** (conditional) — `ProgressBar` labelled `Course topics completed` when
    `progress.contentOverall.total > 0`.
 4. **Courses section** (`mt-10`) — section label `Structured learning`, heading `Courses`,
-   `View all` link. Each course card is a `surface-card surface-card-hover` link to
+   `View all` link. While the content request is loading, the section shows
+   `CardGridSkeleton count={4}` in place of the list (so nothing above or below moves when
+   data arrives). Each course card is a `surface-card surface-card-hover` link to
    `/courses/:id` with:
    - source badge — `Code course` (`bg-accent-soft text-accent`) or `Database`
      (`bg-surface-2 text-muted`);
    - title (turns `text-accent` on hover), description clamped to two lines;
    - optional compact `ProgressBar`;
    - `Open course` link text with an arrow that translates on hover.
-5. **Study tools section** (`mt-10`) — three cards: **Revision cards** (`/revision`),
-   **Favorites** (`/favorites`), **Unified search** (`/search`).
-6. **Question skills section** (when `skills.length > 0`) — heading `Question skills` with a
-   module/answer summary; each card links to `/skills/:id`, shows answer count pill, description
-   and compact progress.
-7. **Footer loading skeleton** — `CardGridSkeleton` while content is still arriving.
+5. **Study tools section** (`mt-10`, rendered after the content request settles) — three cards:
+   **Revision cards** (`/revision`), **Favorites** (`/favorites`), **Unified search** (`/search`).
+6. **Question skills section** (when `skills.length > 0` and content has settled) — heading
+   `Question skills` with a module/answer summary; each card links to `/skills/:id`, shows
+   answer count pill, description and compact progress.
 
 ### States
 
-- **Initial loading** — `CardGridSkeleton count={4}`.
+- **Initial loading** — `CardGridSkeleton count={4}` inside the courses section.
 - **Skills load error** — `ErrorState` titled `Could not load your library` with retry.
 - **Everything empty** — `EmptyState` `Your workspace is ready` explaining how to seed or
   create content, with a **Check again** button.

@@ -1,7 +1,10 @@
 # Database — Personal MERN LMS
 
-Database: **MongoDB** (local service, `mongodb://127.0.0.1:27017/lms`).
-Driver: Mongoose 8. Automated tests use a **separate** database `lms_test`.
+Database: **MongoDB** (local service `mongodb://127.0.0.1:27017/lms`, or MongoDB Atlas in production).
+Driver: Mongoose 8. Automated tests use a **separate** database `lms_test` (guard: name must end with
+`_test`). Website-created content and private study state live in MongoDB; code-authored Java/DSA course
+content and source references live as Markdown/JSON under `server/content/courses/` (see [content
+architecture](content-architecture.md) and [content schema](content-schema.md)).
 
 ## 1. Rules that apply to every collection
 
@@ -122,9 +125,15 @@ Indexes: `{ ownerId: 1, contentId: 1 }` **unique**. Writes are field-scoped upse
 | `displayName` | String | optional, ≤ 80 chars |
 | `lastLoginAt` | Date \| null | updated on successful sign-in |
 
-Indexes: unique `username`. Created by a documented local script
-(`npm --prefix server run owner:create`), which refuses to overwrite an existing owner without `--force`.
-No public registration endpoint exists, and there is exactly one owner document.
+Indexes: unique `username`. Created by `npm --prefix server run owner:create`, which reads
+`OWNER_USERNAME` / `OWNER_PASSWORD` / optional `OWNER_DISPLAY_NAME` from the environment, normalises the
+username (trimmed, NFKC, lower-case), hashes the password with bcrypt cost 12 and never logs the password.
+It creates a new owner when the normalised username is absent and otherwise reports that the owner already
+exists; `-- --force` resets the password and display name for that same username. No public registration
+endpoint exists. Operationally the app expects **exactly one owner document**: changing `OWNER_USERNAME` on
+a database that already has an owner does not rename the old document and can create a second owner, so
+back up first and update/remove the old owner deliberately. Keep real credentials in ignored env files or
+the deployment host's secret store only.
 
 ## 3. Relationships
 
@@ -132,9 +141,13 @@ No public registration endpoint exists, and there is exactly one owner document.
 skills 1 ──── n modules 1 ──── n questions 1 ──── 1 studystates (per owner)
    │               │                │
    └─ order        └─ type          └─ tags[], answer(HTML)
+
+owners 1 ──── n contentstudystates (per ownerId + file contentId)
 ```
 
 A question's skill is derived: `question → module → skill`. It is never duplicated onto the question.
+File-backed course entities keep their own hierarchy in the content registry and never insert article
+bodies into MongoDB; only private file-article study state is stored in `contentstudystates`.
 
 ## 4. Query patterns
 
@@ -149,7 +162,7 @@ A question's skill is derived: `question → module → skill`. It is never dupl
 | Favorites (Phase 9) | owner's `favorite: true` states sorted by `updatedAt`, then `Question.find({ _id: { $in } })`; optional `q` filtered with the same plain-text service rules; capped at 100 |
 | Revision (Phase 11) | modules in scope (skill/module filter) → questions in `order` → owner's `revisionResult`/`lastReviewedAt` states; `scope=review` keeps only `review` cards |
 | Export (Phase 5) | same ordered reads as the learner pages (question → module + skill; module → skill + questions; skill → modules + questions), never `studystates` or `owners` |
-| Backup (Phase 7) | full `find().sort(...)` of skills, modules, questions and the owner's `studystates`; restore clears the four collections and inserts parents → children with original `_id`s |
+| Backup (Phase 7 + hybrid study) | full `find().sort(...)` of skills, modules, questions and the owner's `studystates`, plus optional `contentstudystates`; restore validates and clears/reinserts the database collections (including file study state when present) parents → children with original ids; pre-restore safety snapshot is written first |
 | Import (Phase 12) | reads existing normalized titles in the destination module for duplicate detection; `insertMany` of sanitised new questions appended after `max(order)` |
 | Prompt library (Phase 13) | `modules.find({type:'prompt'})` → `questions.find({moduleId:{$in}})` ordered by module then item order; title filter + tag facet/filter done in Node; `plainText` derived per returned item; capped at 200 with real `total`; read-only, never touches `studystates` |
 
@@ -194,12 +207,13 @@ migration is run against `lms` without a verified `mongodump` backup.
 | `mongodump` | Binary BSON dump (optional, documented; not installed on this machine) | `server/backups/dump-<timestamp>/` (git-ignored) |
 | Off-device copy | Manual copy of the backup folder | Another drive / cloud drive chosen by the owner |
 
-Restore replaces all skills, modules, questions and the owner's study state in one confirmed operation:
-the server validates the whole file, requires `confirm: "REPLACE"`, writes a pre-restore safety snapshot
-(`BACKUP_DIR`, default `server/backups/`) and then clears and re-inserts with original ids preserved and
-answers re-sanitised. If an insert fails mid-restore it clears and re-inserts the previous snapshot (best
-effort — there are no multi-document transactions). For a full binary restore, restore into `lms_restore`
-first, verify counts, then switch `MONGODB_URI`.
+Restore replaces all skills, modules, questions and the owner's study state (and optional
+`contentStudyStates`) in one confirmed operation: the server validates the whole file, requires
+`confirm: "REPLACE"`, writes a pre-restore safety snapshot (`BACKUP_DIR`, default `server/backups/`) and
+then clears and re-inserts with original ids preserved and answers re-sanitised. Older backups without
+`contentStudyStates` remain valid. If an insert fails mid-restore it clears and re-inserts the previous
+snapshot (best effort — there are no multi-document transactions). For a full binary restore, restore into
+`lms_restore` first, verify counts, then switch `MONGODB_URI`.
 
 ## 8. Useful `mongosh` commands
 
@@ -217,6 +231,8 @@ db.skills.getIndexes()
 db.modules.getIndexes()
 db.questions.getIndexes()
 db.studystates.getIndexes()
+db.contentstudystates.getIndexes()
+db.owners.find({}, { passwordHash: 0 }).pretty()
 ```
 
 ## 9. Test database safety
@@ -227,4 +243,9 @@ only collections in that database. `lms` is never referenced by test code.
 
 ## Hybrid content extension
 
-See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive file content support and explicit integration limitations. Existing MongoDB models and indexes have not been migrated.
+See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
+file content support and explicit integration limitations. Existing MongoDB models and indexes have not
+been migrated. The file registry currently validates **1384 entities / 0 errors** (6 parts, 61 modules,
+1316 Markdown files: 1204 published learning articles, 112 references, 0 pending topics); optional
+`contentStudyStates` in backups is tested by `contentStudy.phase17.test.js`. Manual browser QA remains
+pending.

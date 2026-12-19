@@ -9,6 +9,7 @@ export default function NotFoundBlock({
 }) {
   return (
     <EmptyState
+      headingLevel={1}
       icon={FileQuestion}
       title={title}
       description={description}

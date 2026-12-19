@@ -17,6 +17,7 @@ This document describes the **frontend structure**, the **CSS architecture** and
 | HTTP | Axios (`src/api/client.js`) |
 | Icons | `lucide-react` |
 | Rich text | TipTap 2 (admin editor only, lazy-loaded) |
+| Code highlighting | `highlight.js` (lazy-loaded languages + sanitised span output) |
 | Markdown → HTML | `marked` (imports / paste preview) |
 | Sanitising | Server-side; `dompurify` is available on the client for rendered content |
 | Fonts | System/self-hosted stacks declared in Tailwind (no font download at runtime) |
@@ -32,12 +33,23 @@ component is styled with Tailwind utility classes; shared visual patterns live i
 ```powershell
 npm --prefix client install
 npm --prefix client run dev      # http://127.0.0.1:5173 (strict port)
+npm --prefix client test         # 29 theme, palette, contrast and highlight tests
 npm --prefix client run build    # production build into client/dist
 npm --prefix client run preview  # http://127.0.0.1:4173
 ```
 
 `vite.config.js` binds to loopback only and uses `strictPort: true`, so a occupied port
 fails loudly instead of silently moving.
+
+The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **7 test
+files / 34 tests**: `highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`,
+`pageThemes.test.js`, `themeStorage.test.js`, `contentTree.test.js` and `requestPool.test.js`.
+`lightThemeFreeze.test.js` compares against `tests/fixtures/lightTheme.snapshot.json`; updating any
+light-mode token or page block is intentionally a failing change unless the light freeze is explicitly
+revisited. The latest recorded production build emitted **1837 modules** (main JS 294.36 kB / gzip
+93.88 kB, lazy editor chunk 437.14 kB / gzip 138.31 kB, CSS 84.85 kB / gzip 16.75 kB) with no chunk-size
+warning. Playwright + axe cover Chromium at 320–3840 px in both themes; Firefox/WebKit, physical devices
+and screen readers remain unverified.
 
 The API base URL comes from `VITE_API_URL` (for example `http://127.0.0.1:5000/api`).
 If it is not set, the client defaults to `http://127.0.0.1:5000/api`.
@@ -53,6 +65,13 @@ client/
 ├─ postcss.config.js           # tailwindcss + autoprefixer
 ├─ tailwind.config.js          # design tokens mapped to CSS variables
 ├─ vite.config.js              # loopback host, strict ports
+├─ tests/
+│  ├─ highlightCode.test.js    # syntax highlight classes, escaping, language coverage
+│  ├─ lightThemeFreeze.test.js # frozen light snapshot, CSS/JS hygiene guards
+│  ├─ pages.test.js            # route -> page identity mapping
+│  ├─ pageThemes.test.js       # dark palettes, 16-token blocks, contrast and safeguards
+│  ├─ themeStorage.test.js     # lms-theme contract and toggling
+│  └─ fixtures/lightTheme.snapshot.json
 └─ src/
    ├─ main.jsx                 # ReactDOM root, BrowserRouter, global CSS import
    ├─ App.jsx                  # provider composition
@@ -771,7 +790,7 @@ Tailwind's default breakpoints apply:
 
 | Breakpoint | Width | What changes |
 | --- | --- | --- |
-| (base) | 0 px+ | Single column, mobile header, drawer navigation; browser checks cover 320, 360, 390, 768, 1024, 1366, 1440 and 1920 px in both themes |
+| (base) | 0 px+ | Single column, mobile header, drawer navigation. The Playwright matrix now covers 320–3840 px in both themes in Chromium; Firefox/WebKit and physical devices remain unverified |
 | `sm` | 640 px | Larger page padding, headers switch from stacked to inline |
 | `md` | 768 px | Wider grids and tables |
 | `lg` | 1024 px | Fixed 256 px sidebar appears; mobile header/drawer disappear; content padded left |
@@ -803,13 +822,16 @@ From `docs/agents.md`:
 | Goal | Files |
 | --- | --- |
 | Add a colour token | `src/styles/tokens.css` (semantic/component) or `themes/light.css` + `themes/dark.css` (global), then `tailwind.config.js` if it needs a utility |
-| Change light/dark palette | `src/styles/themes/palette.css` (supplied primitives) and `themes/light.css` / `themes/dark.css` |
+| Change dark global palette | `src/styles/themes/palette.css` (`--dc-*` primitives) + `themes/dark.css`; update `tests/pageThemes.test.js` expectations |
+| Change a light token | Do not change: light mode is frozen by `tests/fixtures/lightTheme.snapshot.json` and `tests/lightThemeFreeze.test.js` |
 | Add a module colour mapping | `src/styles/learning/topics.css` + `src/config/modulePalette.js` |
 | Add a topic family | `src/config/topics.js` + `src/styles/learning/topics.css` |
-| Add/change a page identity | `src/config/pages.js` (route + palette intent) + `src/styles/pages/identities.css` |
+| Add/change a page identity | `src/config/pages.js` (route + palette intent) + `src/styles/pages/identities.css` + update page theme tests |
 | Change radius/shadow/width scale | `tailwind.config.js` |
 | Restyle rendered lessons | `src/styles/learning/prose.css` |
-| Add a page | `src/pages/…` + a route in `src/routes/AppRoutes.jsx` + a identity in `config/pages.js` |
+| Add/change syntax highlighting | `src/utilities/highlightCode.js` + `src/styles/learning/code.css` + `tests/highlightCode.test.js` |
+| Add a page | `src/pages/…` + a route in `src/routes/AppRoutes.jsx` + a identity in `config/pages.js` + `tests/pages.test.js` |
+| Add/update theme tests | `client/tests/` (plain `node --test tests/*.test.js`) |
 | Add a learner nav item | `src/components/Sidebar.jsx` (and the mobile tab list in `src/layouts/AppShell.jsx`) |
 | Add an admin nav item | `NAV_GROUPS` in `src/layouts/AdminShell.jsx` |
 | Add an API call | The matching module in `src/api/`, then `useApiResource` in the page |

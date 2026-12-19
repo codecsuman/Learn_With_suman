@@ -72,7 +72,7 @@ export function searchTerms(query) {
 export function evaluateQuestion(question, terms, phrase) {
   const title = String(question.title ?? '');
   const tags = Array.isArray(question.tags) ? question.tags.join(' ') : '';
-  const plainText = answerToPlainText(question.answer ?? '');
+  const plainText = question.searchText ?? answerToPlainText(question.answer ?? '');
 
   const titleLower = title.toLowerCase();
   const tagsLower = tags.toLowerCase();
@@ -81,7 +81,6 @@ export function evaluateQuestion(question, terms, phrase) {
   let score = 0;
   let inTitle = false;
   let inTags = false;
-  let inAnswer = false;
 
   for (const term of terms) {
     const termInTitle = titleLower.includes(term);
@@ -95,7 +94,6 @@ export function evaluateQuestion(question, terms, phrase) {
     if (termInAnswer) score += 2;
     inTitle ||= termInTitle;
     inTags ||= termInTags;
-    inAnswer ||= termInAnswer;
   }
 
   // A contiguous title hit is the strongest signal for a personal library.
