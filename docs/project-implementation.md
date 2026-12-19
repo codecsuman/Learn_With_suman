@@ -195,7 +195,7 @@ dependencies, backup/recovery and MongoDB/port troubleshooting. No ESLint config
 build + tests served as the lint-equivalent gate.
 
 **Exit criteria** — no regressions: full suite 143/143 passing and build passing at handoff (current
-suite: 187 server + 34 client + 42 Playwright tests); documentation covers prerequisites, setup, env vars,
+suite: 187 server + 38 client + 42 Playwright tests); documentation covers prerequisites, setup, env vars,
 owner creation, startup, tests, import examples, export dependencies, backup/recovery, MongoDB and port
 troubleshooting. ✅ B19–B49 manual walkthroughs are still pending on real devices; the Chromium Playwright
 matrix covers the responsive routes automatically.
@@ -210,7 +210,7 @@ matrix covers the responsive routes automatically.
 | Hybrid content study + backup | `ContentStudyState` for permanent `file:<id>` content IDs, owner done/favourite/note/revision endpoints, merged search/progress/favorites/revision, optional `contentStudyStates` backup round trip | `contentStudy.phase17.test.js` 6/6 pass; browser study flow pending |
 | Syntax highlighting | Lazy `highlight.js` utility, sanitised highlighting spans, dark code palette, language coverage and copy safety | `client/tests/highlightCode.test.js` 4/4 pass; manual classroom browser/copy QA pending |
 | Admin API status | Owner-only `/api/admin/system` + `/admin/api` page reporting runtime/db/content health | `adminSystem.test.js` 2/2 pass; UI walkthrough pending |
-| Charcoal dark theme | Five-layer token architecture, frozen light snapshot, centralized dark primitives, 16-token dark page blocks, shared admin foundation, dark code palette, contrast/luminance/blue-channel tests | Client suite 34/34 pass; build passes; Playwright + axe cover Chromium in both themes at 320–3840 px, while physical devices, Firefox/WebKit and screen readers remain pending |
+| Charcoal dark theme | Five-layer token architecture, frozen light snapshot, centralized dark primitives, 16-token dark page blocks, shared admin foundation, dark code palette, contrast/luminance/blue-channel tests | Client suite 38/38 pass; build passes; Playwright + axe cover Chromium in both themes at 320–3840 px, while physical devices, Firefox/WebKit and screen readers remain pending |
 | Responsive/performance extension | Native dialog drawers with focus containment, short-height dialogs, safe areas, touch sizing, local code/table scrolling, lazy routes, shared request pool, stale-response guards, leaner content reads | 38 responsive + 4 workflow Playwright tests pass; Lighthouse lab performance 100/100/100, CLS 0.000, main JS 535.91 → 294.36 kB |
 | Owner credentials/display name | Configured owner document and `OWNER_DISPLAY_NAME`, generic `owner:create`, sign-in hint only; production login verified | `owner:create` no-op for existing username; local/production login `/api/auth/login` + `/api/auth/me` verified; Render dashboard `OWNER_*` should be updated for future runs; secrets excluded from docs |
 | Deployment + CI | Vercel/Render/Atlas docs, Docker Compose/nginx, PM2, GHCR publish workflow; CI now validates content, runs server tests, client tests and client build | Workflows updated; hosted health/login verified; README/Vercel redeploy for latest frontend still to be done manually; production browser QA pending |

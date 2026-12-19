@@ -1,36 +1,10 @@
 import axios from 'axios';
+import { resolveApiBaseUrl } from '../utilities/apiBase.js';
 
 const configured = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1']);
-
-/**
- * The session cookie is host-only and SameSite=Lax. If the UI is opened on
- * `localhost` while VITE_API_URL uses `127.0.0.1` (or the other way round),
- * the browser treats them as different sites and never sends the cookie on
- * XHR/fetch. Align loopback API URLs with the page host so the cookie stays
- * same-site whichever loopback spelling the browser is using.
- */
-function alignLoopbackHost(url) {
-  if (typeof window === 'undefined') return url;
-  try {
-    const pageHost = window.location.hostname;
-    const parsed = new URL(url, window.location.origin);
-    if (
-      LOOPBACK_HOSTS.has(pageHost) &&
-      LOOPBACK_HOSTS.has(parsed.hostname) &&
-      parsed.hostname !== pageHost
-    ) {
-      parsed.hostname = pageHost;
-      return parsed.toString().replace(/\/+$/, '');
-    }
-  } catch {
-    // Keep the configured value if it cannot be parsed here.
-  }
-  return url;
-}
 
 /** Single place the API base URL is resolved. Documented in docs/integration.md. */
-export const apiBaseUrl = alignLoopbackHost(configured || 'http://127.0.0.1:5000/api');
+export const apiBaseUrl = resolveApiBaseUrl(configured, typeof window === 'undefined' ? '' : window.location.href);
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'UNKNOWN', details = null } = {}) {

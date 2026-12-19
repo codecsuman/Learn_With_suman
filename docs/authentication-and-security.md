@@ -63,7 +63,10 @@ the quota; a successful sign-in clears the counter for that IP, and blocked requ
 
 ## 4. CSRF and origin checks
 
-- Cookie is `SameSite=Lax`, so cross-site form posts do not carry it.
+- Cookie is `SameSite=Lax`, so cross-site form posts do not carry it. The same rule means the UI and
+  API must be same-site in production: Vercel proxies `/api/*` to Render (`client/vercel.json`) and
+  `resolveApiBaseUrl` uses `/api` on HTTPS pages. A cross-site API origin would never receive the
+  cookie on XHR after login.
 - `requireTrustedOrigin` additionally rejects non-GET requests whose `Origin`/`Referer` is not in
   `ALLOWED_ORIGINS` (`403 FORBIDDEN_ORIGIN`). Requests with no `Origin` header from a local tool are
   allowed only when `NODE_ENV !== "production"`.
@@ -235,7 +238,7 @@ markup-name checks, plus `contentStudy.phase17.test.js` for merged search/study 
 | Content study state | `ContentStudyState`/`contentstudystates` is keyed by `(ownerId, contentId)`, has unique index and owner-only field-scoped routes for published `file:` articles only. Merged progress/favorites/revision/search expose `source`/`href` and owner-scoped rollups; notes are never public. |
 | Backup/restore | Owner-only `/api/backup/*`; optional `contentStudyStates` in export/validate/restore preserves older backups and never exports `owners`/hashes/tokens. Safety snapshot is written before restore. |
 | Admin system status | `/api/admin/system` is owner-only and returns runtime/database/content summary; `/admin/api` is guarded by `RequireOwner`; no secrets are returned. |
-| Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives, `--pg*`-only page blocks, no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key preserved. Client suite **34/34** passes (palette/contrast/hygiene/highlighting/theme storage/tree/request pool). |
+| Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives, `--pg*`-only page blocks, no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key preserved. Client suite **38/38** passes (palette/contrast/hygiene/highlighting/theme storage/tree/request pool). |
 | Verification limits | Playwright + axe + Lighthouse now run against Chromium/local Chrome: the responsive matrix passes at 320–3840 px in both themes and lab CLS is 0.000. Physical devices, Firefox/WebKit, screen readers, mobile keyboards/safe areas and the older B19–B49 manual walkthroughs remain unverified. Report automated tests separately from real-device checks. |
 
 Tests covering the post-14 work: `contentStudy.phase17.test.js` (6), `adminSystem.test.js` (2),

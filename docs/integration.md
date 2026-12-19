@@ -5,9 +5,10 @@ How the React app and the Express API agree, and how to change that agreement sa
 ## 1. The contract
 
 ```
-VITE_API_URL=http://127.0.0.1:5000/api
+VITE_API_URL=http://127.0.0.1:5000/api     (local dev; optional)
+VITE_API_URL=/api                          (production, proxied by client/vercel.json)
 Axios instance: client/src/api/client.js
-  baseURL      = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:5000/api"
+  baseURL      = resolveApiBaseUrl(import.meta.env.VITE_API_URL, window.location.href)
   timeout      = 15000
   withCredentials = true          // Phase 2 cookie
   headers      = { Accept: "application/json" }
@@ -123,8 +124,12 @@ No error is shown as a raw JSON dump or a stack trace.
 - CORS must list the exact origin and set `credentials: true`.
 - The cookie uses `SameSite=Lax` (works, because the request is same-site).
 - Axios must set `withCredentials: true`, or the cookie is silently dropped.
+- The API must be same-site with the UI. In production the Vercel rewrite in `client/vercel.json`
+  proxies `/api/*` to the Render API, and `resolveApiBaseUrl` (`client/src/utilities/apiBase.js`)
+  uses `/api` on HTTPS pages even if an absolute cross-origin URL was configured. A cross-site API
+  origin (vercel.app → onrender.com) never receives the Lax cookie on XHR after login.
 - The cookie is host-scoped: `localhost` and `127.0.0.1` are different sites for `SameSite=Lax`, so a UI
-  opened on one host cannot send a cookie set by the other. `client/src/api/client.js` therefore rewrites
+  opened on one host cannot send a cookie set by the other. `resolveApiBaseUrl` therefore rewrites
   a loopback `VITE_API_URL` (`127.0.0.1` ↔ `localhost`) to match the hostname in the address bar, keeping
   the API same-site whichever loopback spelling is used. `ALLOWED_ORIGINS` includes both origins.
 - Do not mix hosts across tabs (e.g. sign in on `127.0.0.1:5173`, then use the app on `localhost:5173`);
@@ -155,7 +160,7 @@ Invoke-RestMethod http://127.0.0.1:5000/api/content | ConvertTo-Json -Depth 4
 # UI: /admin/login → Dashboard → Content Manager / API status / Backup
 ```
 
-Automated integration verification (2026-12-19): **187 server tests / 37 suites**, **34 client tests**,
+Automated integration verification (2026-12-19): **187 server tests / 37 suites**, **38 client tests**,
 `content:validate` **1384 entities / 0 errors** and a passing production build (**1837 modules**).
 Playwright + axe pass in Chromium across both themes at 320–3840 px; physical devices, Firefox/WebKit
 and screen readers remain unverified; see

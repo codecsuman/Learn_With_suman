@@ -5,7 +5,7 @@
 > Status: **all 14 phases implemented**, plus post-14 hybrid file courses/content study, code syntax
 > highlighting, Content Manager/API status, production deployment (Vercel + Render + Atlas/Docker/PM2)
 > and the charcoal dark-theme redesign with frozen light mode. Current automated verification: **187
-> server tests / 37 suites**, **34 client tests**, **1384 content entities / 0 validation errors**, and a
+> server tests / 37 suites**, **38 client tests**, **1384 content entities / 0 validation errors**, and a
 > passing client production build (**1837 modules**). Playwright + axe cover Chromium in both themes at
 > 320–3840 px; physical devices, Firefox/WebKit, screen readers and the older B19–B49 walkthroughs
 > remain unverified. See `../PROGRESS.md` and `testing-and-qa-debugging.md`.

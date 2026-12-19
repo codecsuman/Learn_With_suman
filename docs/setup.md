@@ -192,7 +192,7 @@ Invoke-RestMethod http://127.0.0.1:5000/api/skills | ConvertTo-Json -Depth 5
 ```powershell
 cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 npm --prefix server test                   # 187 tests / 37 suites, against lms_test
-npm --prefix client test                   # 34 client theme/palette/contrast/highlight/request-pool tests
+npm --prefix client test                   # 38 client theme/palette/contrast/highlight/request-pool tests
 npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix server run content:validate   # 1384 entities, 0 errors expected
 npm --prefix client run build              # production build (1837 modules currently)

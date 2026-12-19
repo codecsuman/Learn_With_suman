@@ -56,7 +56,7 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 
 </div>
 
-Automated verification currently covers **187 server tests** (37 suites, `lms_test`) and **34 client
+Automated verification currently covers **187 server tests** (37 suites, `lms_test`) and **38 client
 tests** (theme, palette, accessibility/contrast, syntax highlighting, request pool). Playwright + axe
 cover Chromium at 320–3840 px in both themes; physical devices, Firefox/WebKit and screen readers
 remain unverified.
@@ -131,7 +131,7 @@ remain unverified.
 - 📦 Database content and file content live **side by side**.
 - 🛡️ The server is the source of truth. Everything is validated and sanitized there.
 - 🔒 Study data (notes, progress) is private to the owner.
-- 🚫 No secrets in the client. The only client variable is `VITE_API_URL`.
+- 🚫 No secrets in the client. The only client variable is `VITE_API_URL` (optional; production uses the same-origin `/api` proxy).
 
 ---
 
@@ -214,7 +214,7 @@ Open 👉 **http://127.0.0.1:5173**
 
 | Name | Example |
 |---|---|
-| `VITE_API_URL` | `https://learn-with-suman.onrender.com/api` |
+| `VITE_API_URL` | `/api` in production (Vercel proxies it to Render via `client/vercel.json`); `http://127.0.0.1:5000/api` or unset for local dev |
 
 > ⚠️ **Never** put secrets in `VITE_` variables. Vite puts them inside the browser code.
 > ⚠️ **Never** commit real `.env` files to GitHub.
@@ -234,7 +234,7 @@ Open 👉 **http://127.0.0.1:5173**
 ### 🔺 Frontend on Vercel
 1. Import the repo, set root directory to `client`.
 2. Framework: **Vite** · Build: `npm run build` · Output: `dist`
-3. Add `VITE_API_URL` = `https://learn-with-suman.onrender.com/api`
+3. Set `VITE_API_URL` = `/api` (or leave it unset). The `client/vercel.json` rewrite proxies `/api/*` to the Render API, so the session cookie stays first-party. Do **not** point it at the Render origin directly: the login cookie is `SameSite=Lax` and will not be sent cross-site.
 4. **Redeploy** after every change to a `VITE_` variable or frontend code.
 
 ### ✅ Final check
@@ -252,7 +252,7 @@ See [`docs/deployment.md`](docs/deployment.md) for Docker, PM2, Atlas, HTTPS and
 
 ```bash
 npm --prefix server test                   # 187 server tests (37 suites, lms_test)
-npm --prefix client test                   # 34 client tests (theme, palette, contrast, highlighting, request pool)
+npm --prefix client test                   # 38 client tests (theme, palette, contrast, highlighting, request pool)
 npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix client run build              # production build
 npm --prefix server run content:validate   # 1384 entities, 0 errors
@@ -329,7 +329,8 @@ Learn_With_Suman/
 
 | ❗ Problem | ✅ Fix |
 |---|---|
-| `ERR_NETWORK` on the live site | Check `VITE_API_URL` in Vercel, then **redeploy** |
+| `ERR_NETWORK` on the live site | Check `VITE_API_URL` in Vercel (use `/api`), then **redeploy** |
+| Login succeeds but you stay signed out | The API is on another site: use the same-origin `/api` proxy so the `SameSite=Lax` session cookie is sent |
 | CORS error | `ALLOWED_ORIGINS` must be the exact origin with `https://` and no trailing `/` |
 | Backend is slow on first request | Free Render plan sleeps. Wait up to 60 seconds |
 | Cannot connect to MongoDB | Allow `0.0.0.0/0` in Atlas Network Access |

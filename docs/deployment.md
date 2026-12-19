@@ -184,7 +184,10 @@ This is the current hosted topology used by the project:
 ### Vercel client
 
 1. Import the repository with root directory `client`; framework Vite; build `npm run build`; output `dist`.
-2. Set `VITE_API_URL=https://<your-render-service>/api` in the Vercel project environment.
+2. Set `VITE_API_URL=/api` in the Vercel project environment (or leave it unset). The rewrite in
+   `client/vercel.json` proxies `/api/*` to the Render API. Never point it directly at the Render origin:
+   the session cookie is `SameSite=Lax`, so cross-site XHR cannot send it and admin login will appear to
+   succeed but never stay signed in.
 3. **Redeploy** after every frontend code or `VITE_` variable change; Vite inlines variables at build time.
    An existing deployment may still carry older frontend text/theme until redeployed.
 
@@ -231,7 +234,7 @@ The API binds to `127.0.0.1:5000`; put nginx (or another reverse proxy) in front
 ```powershell
 npm --prefix client install
 npm --prefix client test
-$env:VITE_API_URL="https://learn.example.com/api"
+$env:VITE_API_URL="/api"
 npm --prefix client run build
 ```
 
@@ -258,7 +261,7 @@ example for the Docker image; adapt `proxy_pass` to `127.0.0.1:5000` for a host 
 | `COOKIE_SECURE` | auto (`true` in production) | Override only for plain-HTTP checks |
 | `BACKUP_DIR` | `backups` | Point at durable storage |
 | `CHROME_PATH` | auto-detect | Optional; PDFKit fallback without Chrome |
-| `VITE_API_URL` (client build) | `http://127.0.0.1:5000/api` | `/api` behind the nginx proxy |
+| `VITE_API_URL` (client build) | `http://127.0.0.1:5000/api` | `/api` behind the Vercel/nginx proxy (same-origin keeps the Lax session cookie first-party) |
 
 ---
 
@@ -312,6 +315,7 @@ Schema changes are additive; restore from the backup if a migration ever goes wr
 | Login rate-limited everywhere | The in-memory limiter sees the proxy IP; keep `TRUST_PROXY=1` so real client IPs are used. |
 | PDF export has no styling | Chrome/Chromium is absent in the container; PDFKit fallback ran. Mount a browser and set `CHROME_PATH` for the richer renderer. |
 | Client shows "Could not reach the API" | `VITE_API_URL` was wrong at build time; rebuild/redeploy the client after changing it. |
+| Login succeeds but the owner stays signed out | The frontend and API are on different sites; use the same-origin `/api` rewrite so the `SameSite=Lax` session cookie is sent. |
 | Login fails after changing `OWNER_USERNAME` in env | Env values are for `owner:create`; login uses the database owner document and `owner:create` does not rename an existing owner | Keep the existing DB username, or back up and update/replace the owner document deliberately; reset same username with `-- --force`. |
 | Production frontend looks stale | Vercel build inlined old code/`VITE_` value or was not redeployed | Redeploy the Vercel project after the commit/env change. |
 | `/admin/login` placeholder differs from owner username | Placeholder is only a deployment hint; server normalises and validates the submitted username against the DB owner | Use the configured owner credentials; the placeholder is not used for authentication or validation. |

@@ -41,8 +41,8 @@ npm --prefix client run preview  # http://127.0.0.1:4173
 `vite.config.js` binds to loopback only and uses `strictPort: true`, so a occupied port
 fails loudly instead of silently moving.
 
-The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **7 test
-files / 34 tests**: `highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`,
+The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **8 test
+files / 38 tests**: `apiBase.test.js`, `highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`,
 `pageThemes.test.js`, `themeStorage.test.js`, `contentTree.test.js` and `requestPool.test.js`.
 `lightThemeFreeze.test.js` compares against `tests/fixtures/lightTheme.snapshot.json`; updating any
 light-mode token or page block is intentionally a failing change unless the light freeze is explicitly
@@ -52,7 +52,9 @@ warning. Playwright + axe cover Chromium at 320–3840 px in both themes; Firefo
 and screen readers remain unverified.
 
 The API base URL comes from `VITE_API_URL` (for example `http://127.0.0.1:5000/api`).
-If it is not set, the client defaults to `http://127.0.0.1:5000/api`.
+Loopback pages default to `http://127.0.0.1:5000/api`; HTTPS pages use the same-origin
+`/api` proxy (see `vercel.json`) because the session cookie is `SameSite=Lax` and cannot
+cross sites.
 
 ---
 
@@ -282,7 +284,10 @@ and the `api/*` modules; components never call `fetch` directly.
 
 `src/api/client.js` is the single place the API base URL is resolved.
 
-- `VITE_API_URL` is trimmed of trailing slashes; fallback is `http://127.0.0.1:5000/api`.
+- `VITE_API_URL` is trimmed of trailing slashes; loopback pages fall back to `http://127.0.0.1:5000/api`.
+- **Same-origin proxy:** on HTTPS pages a cross-origin API URL is replaced by `/api` (rewritten to
+  the Render API in `vercel.json`). The `lms_session` cookie is `SameSite=Lax`, so a cross-site API
+  would never receive it after login; keeping the API on the page origin makes the cookie first-party.
 - **Loopback alignment:** if the page is open on `localhost` but the API URL uses
   `127.0.0.1` (or vice versa), the host is rewritten to match the page. The session
   cookie is host-only and `SameSite=Lax`, so mixing the two spellings would silently

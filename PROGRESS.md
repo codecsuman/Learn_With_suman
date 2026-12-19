@@ -6,9 +6,30 @@ No passwords, tokens or personal learning content belong in this file.
 > **Historical entries note:** phase logs below are retained as written at their snapshot dates. Older
 > statements such as "client has no automated tests", "181 tests", "1,821 modules" or pending-topic counts
 > are superseded by the current entries at the top and by the current code. Current verified totals are
-> 187 server tests / 37 suites, 34 client tests, 1384 content entities / 0 validation errors, 1204 published
+> 187 server tests / 37 suites, 38 client tests, 1384 content entities / 0 validation errors, 1204 published
 > learning articles / 0 pending topics, a passing client build (1837 modules), and 42 passing Playwright
 > browser tests in Chromium.
+
+## Admin login cross-site cookie fix + Vercel API proxy — 2026-12-20
+
+**Verdict: fixed in code and unit/browser tested locally; production confirmation blocked (needs the owner password and a Vercel redeploy).**
+
+- **Diagnosis:** the deployed frontend (`client-five-tawny-26.vercel.app`) was built with
+  `VITE_API_URL=https://learn-with-suman.onrender.com/api`. Live probes showed `/api/health` ok
+  (database connected) and `/api/auth/login` returning `401 Incorrect username or password` for a
+  deliberate wrong credential, so the API, database and CORS preflight are healthy. The session
+  cookie is `HttpOnly` + `SameSite=Lax`, so a browser on `vercel.app` never sends it on XHR to
+  `onrender.com` (a different site), and third-party cookie blocking can drop it entirely: login
+  appeared to work but the owner was never retained.
+- **Fix:** `client/vercel.json` now rewrites `/api/:path*` to the Render API before the SPA fallback;
+  new `client/src/utilities/apiBase.js` resolves the base URL (loopback alignment preserved, HTTPS
+  pages use the same-origin `/api` even if a cross-origin URL was configured, plain-HTTP LAN dev keeps
+  an explicit URL); `client/src/api/client.js` uses it.
+- **Verified:** client **38/38** tests (4 new `apiBase` cases), workflow Playwright suite **4/4**
+  (real UI login, session, CRUD, study, import, backup/restore), production build passed.
+- **Action needed:** redeploy the Vercel frontend from this branch/main so the rewrite and client
+  code go live (optionally set `VITE_API_URL=/api` in the Vercel dashboard), then verify owner login
+  in a browser. The Render API needs no change.
 
 ## Documentation, config and CI refresh — 2026-12-19
 
@@ -158,12 +179,12 @@ Insert, search and delete operations). Published article counts do not establish
   The audit did not inspect private MongoDB content or verify all published answers semantically.
 - Suggested commit: `docs: audit Java placement roadmap coverage and missing answers`.
 
-Last updated: 2026-12-20 — responsive/performance extension completed: 187/187 server tests, 34/34
-client tests, 42/42 Playwright tests in Chromium, Lighthouse performance 100 with CLS 0.000. Phases 0–14
-complete, plus hybrid file+DB course reader/study integration, Java material import, Modules 1–12 content,
-DSA Part 2 Modules 1–23 content and all supplied Java answers (1204/1204 learning topics published).
-Physical devices, Firefox/WebKit, screen readers and the older B19–B49 browser walkthroughs remain
-unverified.
+Last updated: 2026-12-20 — responsive/performance extension completed (187/187 server tests, 38/38
+client tests, 42/42 Playwright tests in Chromium, Lighthouse performance 100 with CLS 0.000), and the
+admin-login cross-site cookie issue fixed via the Vercel `/api` proxy. Phases 0–14 complete, plus hybrid
+file+DB course reader/study integration, Java material import, Modules 1–12 content, DSA Part 2 Modules
+1–23 content and all supplied Java answers (1204/1204 learning topics published). Physical devices,
+Firefox/WebKit, screen readers and the older B19–B49 browser walkthroughs remain unverified.
 
 ---
 

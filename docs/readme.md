@@ -51,7 +51,7 @@ palettes; syntax highlighting, hybrid content study and owner-only Content Manag
 are implemented after the original 14 phases.
 
 **Current verified status (2026-12-19):** server **187 tests / 37 suites passed** on `lms_test`, client
-**34 tests passed**, `content:validate` reported **1384 entities / 0 errors**, and the client production
+**38 tests passed**, `content:validate` reported **1384 entities / 0 errors**, and the client production
 build passed (**1837 modules**). Playwright + axe cover Chromium in both themes at 320–3840 px; physical
 devices, Firefox/WebKit, screen readers and the older B19–B49 walkthroughs remain unverified. Details
 and commands are in [`testing-and-qa-debugging.md`](./testing-and-qa-debugging.md).

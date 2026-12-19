@@ -92,8 +92,9 @@ Learn_With_Suman/
 1. React route renders a page component.
 2. Page calls `useApiResource(fetcher)` which sets `loading`, aborts any in-flight duplicate, and stores
    `data | error`.
-3. Axios (`api/client.js`) adds `baseURL` from `VITE_API_URL` and `withCredentials: true` (cookies for
-   Phase 2), and normalises failures to `{ message, status, code }`.
+3. Axios (`api/client.js`) resolves `baseURL` via `utilities/apiBase.js` (same-origin `/api` on HTTPS,
+   loopback alignment for local dev) and sets `withCredentials: true` (cookies for Phase 2), normalising
+   failures to `{ message, status, code }`.
 4. Express: `helmet` → `cors` (allow-list) → `express.json({limit:'2mb'})` → route → controller →
    Mongoose → serialiser → `{ data }`.
 5. Errors flow to `errorHandler`, which maps known errors (validation, duplicate key, not-found, auth) to

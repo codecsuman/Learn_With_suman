@@ -21,7 +21,7 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started
 
 All 14 core phases are implemented and covered by automated tests against `lms_test`. The Phase 14
 handoff ran **143 server tests**; the current repository has **187 server tests in 37 suites** plus
-**34 client tests in 7 files**, with `content:validate` at **1384 entities / 0 errors** and a passing
+**38 client tests in 8 files**, with `content:validate` at **1384 entities / 0 errors** and a passing
 client production build (**1837 modules**). Playwright + axe cover Chromium at 320–3840 px in both
 themes (42 tests), but physical devices, Firefox/WebKit, screen readers and the older B19–B49 manual
 walkthroughs remain **unverified**; see `PROGRESS.md` and `testing-and-qa-debugging.md`.
@@ -36,7 +36,7 @@ The per-phase sections below retain the original phase scope. Post-14 extensions
 | Hybrid content study | ✅ | Owner-only done/favourite/note/revision state for file article IDs via `ContentStudyState`, merged progress/favorites/revision/search with database questions, and backward-compatible optional `contentStudyStates` in backup export/validate/restore. Covered by `contentStudy.phase17.test.js` (6 tests). |
 | Code syntax highlighting | ✅ | Lazy `highlight.js` pipeline (`highlightCode.js`) for fenced Java/Spring/JS/Python/SQL etc., sanitised spans, dark compute/theme code palette, caching and unknown/plaintext handling. Client `highlightCode.test.js` (4 tests); manual visual/copy-check in browser pending. |
 | Admin system status | ✅ | Owner-only `/api/admin/system` + `/admin/api` status screen showing runtime/database/content checks; `adminSystem.test.js` (2 tests); UI walkthrough unverified. |
-| Charcoal dark theme redesign | ✅ automated; real-device QA unverified | Five-layer token system, light mode frozen by snapshot, centralized `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, distinct learner charcoal families, shared admin foundation, dark code palette, luminance hierarchy, blue-channel safeguard and computed WCAG contrast checks. **34 client tests** pass; Playwright + axe cover Chromium in both themes at 320–3840 px. Physical devices, Firefox/WebKit and screen readers remain unverified. |
+| Charcoal dark theme redesign | ✅ automated; real-device QA unverified | Five-layer token system, light mode frozen by snapshot, centralized `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, distinct learner charcoal families, shared admin foundation, dark code palette, luminance hierarchy, blue-channel safeguard and computed WCAG contrast checks. **38 client tests** pass; Playwright + axe cover Chromium in both themes at 320–3840 px. Physical devices, Firefox/WebKit and screen readers remain unverified. |
 | Owner credentials / display name | ✅ | Ignored env files and owner documents updated to the configured username and `OWNER_DISPLAY_NAME` (`Suman Jhanp`); login hint updated in ignored/current client code, `owner:create` stays generic and no-op when the same normalized username already exists. Login verifies against the database owner document; `/api/auth/me` returns `displayName`. Secrets are not stored in docs or `PROGRESS.md`; update Render dashboard `OWNER_*` variables before future `owner:create` runs. |
 
 Production hosting (Vercel + Render + MongoDB Atlas), Docker/PM2 scripts and GitHub CI are also in place

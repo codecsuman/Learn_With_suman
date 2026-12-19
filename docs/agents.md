@@ -115,7 +115,7 @@ cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 npm --prefix server run dev        # API on 127.0.0.1:5000
 npm --prefix client run dev        # UI  on 127.0.0.1:5173
 npm --prefix server test           # 187 tests / 37 suites, against lms_test
-npm --prefix client test           # 34 theme/palette/contrast/highlight/request-pool tests
+npm --prefix client test           # 38 theme/palette/contrast/highlight/request-pool tests
 npm --prefix client run test:browser  # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix server run content:validate   # 1384 entities, 0 errors expected
 npm --prefix client run build      # production build check (1837 modules currently)
@@ -125,7 +125,7 @@ npm --prefix server run owner:create         # bootstrap/refresh env owner if ab
 npm --prefix server run owner:create -- --force  # reset the same normalised username only, after backup
 ```
 
-Current automated status (2026-12-19): 187/187 server tests, 34/34 client tests, content validation
+Current automated status (2026-12-19): 187/187 server tests, 34/38 client tests, content validation
 1384/0 errors, production build 1837 modules. The Playwright suite passes in Chromium (local Chrome):
 38 responsive/accessibility checks across 17 widths (320–3840 px) in both themes plus 4 workflow
 regressions. Firefox/WebKit, physical devices and screen readers remain unverified. CI
@@ -157,4 +157,4 @@ regressions. Firefox/WebKit, physical devices and screen readers remain unverifi
 - Committing a real credential into a tracked `.env.production.example` or docs — examples must be placeholders; a history-exposed credential must be rotated, not just deleted.
 - Assuming the login placeholder is validation — the database owner document and normalised username are authoritative, and `owner:create` does not rename owners.
 - Editing light tokens, page blocks beyond `--pg*`, semantic page-derived colours, hardcoded JS/JSX colours or adding `!important` — the snapshot/palette/contrast/hygiene tests exist to catch these regressions.
-- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (187 server / 34 client / 1384 entities 0 errors / 1204 published / 0 pending).
+- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (187 server / 38 client / 1384 entities 0 errors / 1204 published / 0 pending).

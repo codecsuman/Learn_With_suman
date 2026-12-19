@@ -134,7 +134,7 @@ The complete ID/path table is generated in `docs/java-course-structure.md`. `npm
 
 ## Verification
 
-**Current verification (2026-12-19):** full server suite **187/187 passed** in 37 suites (~160 s), client suite **34/34 passed** (theme/palette/contrast/highlight/tree/request pool), `content:validate` reports **1384 entities, 0 errors** (1204 published learning articles, 0 pending, 112 references), `docs/java-course-structure.md` has all 1316 article rows, and the client production build passed (**1837 modules**). Playwright/axe pass in Chromium across both themes at 320–3840 px; Firefox/WebKit, physical devices and screen readers remain unverified. Dedicated Java tests at the completion batch were **12/12 passed** in 3 Java suites (now part of the 37-suite total).
+**Current verification (2026-12-19):** full server suite **187/187 passed** in 37 suites (~160 s), client suite **38/38 passed** (theme/palette/contrast/highlight/tree/request pool), `content:validate` reports **1384 entities, 0 errors** (1204 published learning articles, 0 pending, 112 references), `docs/java-course-structure.md` has all 1316 article rows, and the client production build passed (**1837 modules**). Playwright/axe pass in Chromium across both themes at 320–3840 px; Firefox/WebKit, physical devices and screen readers remain unverified. Dedicated Java tests at the completion batch were **12/12 passed** in 3 Java suites (now part of the 37-suite total).
 
 **Historical snapshot (after completing all supplied answers, before the dark redesign):** dedicated Java tests 12/12 passed, full server suite 179/179 passed in 37 suites, content validation 1384 entities / 0 errors, client build 1,819 modules.
 

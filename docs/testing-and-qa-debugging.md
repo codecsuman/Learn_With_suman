@@ -3,7 +3,7 @@
 > **Current automated status (2026-12-19/20):**
 > - Server: **187 tests, 187 passed, 0 failed, 37 suites** (~160 s) against `lms_test` using
 >   `npm --prefix server test`.
-> - Client: **34 tests, 34 passed, 0 failed** across 7 files using `npm --prefix client test`
+> - Client: **38 tests, 34 passed, 0 failed** across 8 files using `npm --prefix client test`
 >   (syntax highlighting, frozen light snapshot/hygiene guards, route page identities, dark/light
 >   palettes and WCAG contrast, theme storage, content tree, shared request pool).
 > - Content validation: **1384 entities, 0 errors** using
@@ -295,7 +295,7 @@ Playwright matrix now covers the responsive routes, keyboard dialogs and copy pa
 ## 5k. Post-14 extensions and current verification (2026-12-19)
 
 These extensions were added after the original 14-phase handoff. Their suites are included in the
-current 187 server tests / 37 suites and the current 34 client tests.
+current 187 server tests / 37 suites and the current 38 client tests.
 
 | Area | Suite(s) | Coverage |
 | --- | --- | --- |
@@ -303,7 +303,7 @@ current 187 server tests / 37 suites and the current 34 client tests.
 | Hybrid content study + backup | `contentStudy.phase17.test.js` (6) | content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates` |
 | Admin system status | `adminSystem.test.js` (2) | owner-only `/api/admin/system` checks, runtime/db/content summary, public 401 behavior |
 | Answer sanitization | `answerSanitizer.test.js` (included in the current 37-suite total) | server-side allow-list/sanitization edge cases; render-time DOMPurify remains the second layer |
-| Dark theme, light freeze, highlight | `client/tests/highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `themeStorage.test.js`, `contentTree.test.js`, `requestPool.test.js` | 34 tests covering lazy highlight.js + escaping + language coverage, frozen light snapshot and CSS/JS hygiene guards, route→identity mapping, dark `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, unique learner/admin palettes, luminance hierarchy, blue-channel safeguard, computed WCAG contrast, `lms-theme` pre-paint/persistence contract, shared content-tree helpers and in-flight request deduplication |
+| Dark theme, light freeze, highlight | `client/tests/highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `themeStorage.test.js`, `contentTree.test.js`, `requestPool.test.js`, `apiBase.test.js` | 38 tests covering lazy highlight.js + escaping + language coverage, frozen light snapshot and CSS/JS hygiene guards, route→identity mapping, dark `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, unique learner/admin palettes, luminance hierarchy, blue-channel safeguard, computed WCAG contrast, `lms-theme` pre-paint/persistence contract, shared content-tree helpers and in-flight request deduplication |
 | Content inventory | `npm --prefix server run content:validate` | **1384 entities, 0 errors** (68 containers + 1316 articles/references; 1204 published learning articles, 112 references); see [content-testing.md](./content-testing.md) |
 
 ### Route-level manual QA still pending
