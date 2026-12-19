@@ -51,10 +51,11 @@ test('every page identity has valid light/dark palette intent metadata', () => {
     assert.ok(LIGHT_FAMILIES.includes(theme.light.secondary), `${key}: invalid light secondary`);
     assert.equal(typeof theme.light.intensity, 'string');
     assert.ok(theme.light.intensity.length > 0);
-    assert.equal(theme.dark.foundation, 'D4', `${key}: D4 is the dark foundation`);
-    assert.equal(theme.dark.elevation, 'D3', `${key}: D3 is the dark elevation family`);
+    assert.equal(theme.dark.foundation, 'charcoal', `${key}: charcoal is the dark foundation`);
+    assert.equal(theme.dark.elevation, 'layered', `${key}: layered elevation model`);
     assert.equal(typeof theme.dark.depth, 'string');
     assert.ok(theme.dark.depth.length > 0);
+    assert.doesNotMatch(theme.dark.depth, /navy/i, `${key}: stale navy metadata`);
   }
 });
 

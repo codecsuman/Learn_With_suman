@@ -33,23 +33,29 @@
   --pg-line-alpha: 0.42;
   --pg: 68 107 148;
   --pg-ink: 26 41 64;
+  --pg-card: 252 254 255;
+  --pg-surface: 238 244 248;
+  --pg-input: 247 250 252;
 }
 
 .dark {
-  --pg-bg: 22 37 69;
-  --pg-bg-2: 22 37 68;
-  --pg-grad-start: 32 53 95;
-  --pg-grad-end: 30 49 89;
-  --pg-header-bg: 27 43 80;
-  --pg-soft: 27 43 80;
-  --pg-section: 22 37 67;
-  --pg-sidebar-bg: 19 32 61;
-  --pg-hover: 25 41 72;
-  --pg-border: 35 54 93;
-  --pg-line: 96 121 173;
+  --pg-bg: var(--dc-bg);
+  --pg-bg-2: var(--dc-bg);
+  --pg-grad-start: var(--dc-sidebar);
+  --pg-grad-end: var(--dc-sidebar);
+  --pg-header-bg: var(--dc-sidebar);
+  --pg-soft: var(--dc-sidebar);
+  --pg-section: var(--dc-bg);
+  --pg-sidebar-bg: var(--dc-sidebar);
+  --pg-hover: var(--dc-hover);
+  --pg-border: var(--dc-border);
+  --pg-line: var(--dc-neutral-id);
   --pg-line-alpha: 0.55;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg: var(--dc-neutral-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dc-card);
+  --pg-surface: var(--dc-elevated);
+  --pg-input: var(--dc-sidebar);
 }
 
 /* Light and dark values generated from themes/palette.css. */
@@ -71,19 +77,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='home'] {
-  --pg-bg: 24 40 74;
-  --pg-bg-2: 24 40 72;
-  --pg-grad-start: 34 55 99;
-  --pg-grad-end: 31 51 92;
-  --pg-header-bg: 31 50 89;
-  --pg-soft: 31 50 89;
-  --pg-section: 24 39 71;
-  --pg-sidebar-bg: 20 35 63;
-  --pg-hover: 29 45 80;
-  --pg-border: 40 61 104;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-home-bg);
+  --pg-bg-2: var(--dk-home-bg);
+  --pg-grad-start: var(--dk-home-sidebar);
+  --pg-grad-end: var(--dk-home-sidebar);
+  --pg-header-bg: var(--dk-home-sidebar);
+  --pg-soft: var(--dk-home-sidebar);
+  --pg-section: var(--dk-home-bg);
+  --pg-sidebar-bg: var(--dk-home-sidebar);
+  --pg-hover: var(--dk-home-hover);
+  --pg-border: var(--dk-home-border);
+  --pg-line: var(--dk-home-id);
+  --pg: var(--dk-home-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-home-card);
+  --pg-surface: var(--dk-home-elevated);
+  --pg-input: var(--dk-home-sidebar);
 }
 
 [data-page='courses'] {
@@ -102,19 +111,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='courses'] {
-  --pg-bg: 24 40 73;
-  --pg-bg-2: 24 39 71;
-  --pg-grad-start: 34 55 98;
-  --pg-grad-end: 31 50 91;
-  --pg-header-bg: 29 48 87;
-  --pg-soft: 29 48 87;
-  --pg-section: 24 39 71;
-  --pg-sidebar-bg: 20 34 63;
-  --pg-hover: 28 45 79;
-  --pg-border: 39 59 102;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-courses-bg);
+  --pg-bg-2: var(--dk-courses-bg);
+  --pg-grad-start: var(--dk-courses-sidebar);
+  --pg-grad-end: var(--dk-courses-sidebar);
+  --pg-header-bg: var(--dk-courses-sidebar);
+  --pg-soft: var(--dk-courses-sidebar);
+  --pg-section: var(--dk-courses-bg);
+  --pg-sidebar-bg: var(--dk-courses-sidebar);
+  --pg-hover: var(--dk-courses-hover);
+  --pg-border: var(--dk-courses-border);
+  --pg-line: var(--dk-courses-id);
+  --pg: var(--dk-courses-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-courses-card);
+  --pg-surface: var(--dk-courses-elevated);
+  --pg-input: var(--dk-courses-sidebar);
 }
 
 [data-page='skill'] {
@@ -133,19 +145,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='skill'] {
-  --pg-bg: 26 43 79;
-  --pg-bg-2: 25 42 77;
-  --pg-grad-start: 36 57 103;
-  --pg-grad-end: 33 53 95;
-  --pg-header-bg: 32 52 93;
-  --pg-soft: 32 52 93;
-  --pg-section: 25 41 75;
-  --pg-sidebar-bg: 22 36 68;
-  --pg-hover: 29 46 81;
-  --pg-border: 40 61 104;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-skill-bg);
+  --pg-bg-2: var(--dk-skill-bg);
+  --pg-grad-start: var(--dk-skill-sidebar);
+  --pg-grad-end: var(--dk-skill-sidebar);
+  --pg-header-bg: var(--dk-skill-sidebar);
+  --pg-soft: var(--dk-skill-sidebar);
+  --pg-section: var(--dk-skill-bg);
+  --pg-sidebar-bg: var(--dk-skill-sidebar);
+  --pg-hover: var(--dk-skill-hover);
+  --pg-border: var(--dk-skill-border);
+  --pg-line: var(--dk-skill-id);
+  --pg: var(--dk-skill-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-skill-card);
+  --pg-surface: var(--dk-skill-elevated);
+  --pg-input: var(--dk-skill-sidebar);
 }
 
 [data-page='module'] {
@@ -164,19 +179,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='module'] {
-  --pg-bg: 25 42 77;
-  --pg-bg-2: 25 41 76;
-  --pg-grad-start: 35 56 101;
-  --pg-grad-end: 33 53 95;
-  --pg-header-bg: 31 50 90;
-  --pg-soft: 31 50 90;
-  --pg-section: 25 41 74;
-  --pg-sidebar-bg: 21 35 65;
-  --pg-hover: 29 45 79;
-  --pg-border: 39 60 102;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-module-bg);
+  --pg-bg-2: var(--dk-module-bg);
+  --pg-grad-start: var(--dk-module-sidebar);
+  --pg-grad-end: var(--dk-module-sidebar);
+  --pg-header-bg: var(--dk-module-sidebar);
+  --pg-soft: var(--dk-module-sidebar);
+  --pg-section: var(--dk-module-bg);
+  --pg-sidebar-bg: var(--dk-module-sidebar);
+  --pg-hover: var(--dk-module-hover);
+  --pg-border: var(--dk-module-border);
+  --pg-line: var(--dk-module-id);
+  --pg: var(--dk-module-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-module-card);
+  --pg-surface: var(--dk-module-elevated);
+  --pg-input: var(--dk-module-sidebar);
 }
 
 [data-page='question'] {
@@ -195,19 +213,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='question'] {
-  --pg-bg: 23 38 70;
-  --pg-bg-2: 22 37 69;
-  --pg-grad-start: 33 53 95;
-  --pg-grad-end: 30 49 89;
-  --pg-header-bg: 28 45 82;
-  --pg-soft: 28 45 82;
-  --pg-section: 22 37 69;
-  --pg-sidebar-bg: 19 32 61;
-  --pg-hover: 26 42 75;
-  --pg-border: 37 57 97;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-question-bg);
+  --pg-bg-2: var(--dk-question-bg);
+  --pg-grad-start: var(--dk-question-sidebar);
+  --pg-grad-end: var(--dk-question-sidebar);
+  --pg-header-bg: var(--dk-question-sidebar);
+  --pg-soft: var(--dk-question-sidebar);
+  --pg-section: var(--dk-question-bg);
+  --pg-sidebar-bg: var(--dk-question-sidebar);
+  --pg-hover: var(--dk-question-hover);
+  --pg-border: var(--dk-question-border);
+  --pg-line: var(--dk-question-id);
+  --pg: var(--dk-question-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-question-card);
+  --pg-surface: var(--dk-question-elevated);
+  --pg-input: var(--dk-question-sidebar);
 }
 
 [data-page='lesson-reader'] {
@@ -226,19 +247,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='lesson-reader'] {
-  --pg-bg: 22 36 68;
-  --pg-bg-2: 22 37 67;
-  --pg-grad-start: 32 52 94;
-  --pg-grad-end: 30 49 88;
-  --pg-header-bg: 26 43 79;
-  --pg-soft: 26 43 79;
-  --pg-section: 22 36 67;
-  --pg-sidebar-bg: 19 32 61;
-  --pg-hover: 25 41 72;
-  --pg-border: 35 54 93;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-lesson-reader-bg);
+  --pg-bg-2: var(--dk-lesson-reader-bg);
+  --pg-grad-start: var(--dk-lesson-reader-sidebar);
+  --pg-grad-end: var(--dk-lesson-reader-sidebar);
+  --pg-header-bg: var(--dk-lesson-reader-sidebar);
+  --pg-soft: var(--dk-lesson-reader-sidebar);
+  --pg-section: var(--dk-lesson-reader-bg);
+  --pg-sidebar-bg: var(--dk-lesson-reader-sidebar);
+  --pg-hover: var(--dk-lesson-reader-hover);
+  --pg-border: var(--dk-lesson-reader-border);
+  --pg-line: var(--dk-lesson-reader-id);
+  --pg: var(--dk-lesson-reader-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-lesson-reader-card);
+  --pg-surface: var(--dk-lesson-reader-elevated);
+  --pg-input: var(--dk-lesson-reader-sidebar);
 }
 
 [data-page='search'] {
@@ -257,19 +281,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='search'] {
-  --pg-bg: 23 40 73;
-  --pg-bg-2: 24 39 71;
-  --pg-grad-start: 33 54 98;
-  --pg-grad-end: 31 50 91;
-  --pg-header-bg: 29 48 86;
-  --pg-soft: 29 48 86;
-  --pg-section: 24 39 71;
-  --pg-sidebar-bg: 20 34 62;
-  --pg-hover: 28 44 78;
-  --pg-border: 39 59 101;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-search-bg);
+  --pg-bg-2: var(--dk-search-bg);
+  --pg-grad-start: var(--dk-search-sidebar);
+  --pg-grad-end: var(--dk-search-sidebar);
+  --pg-header-bg: var(--dk-search-sidebar);
+  --pg-soft: var(--dk-search-sidebar);
+  --pg-section: var(--dk-search-bg);
+  --pg-sidebar-bg: var(--dk-search-sidebar);
+  --pg-hover: var(--dk-search-hover);
+  --pg-border: var(--dk-search-border);
+  --pg-line: var(--dk-search-id);
+  --pg: var(--dk-search-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-search-card);
+  --pg-surface: var(--dk-search-elevated);
+  --pg-input: var(--dk-search-sidebar);
 }
 
 [data-page='favorites'] {
@@ -288,19 +315,22 @@
   --pg-ink: 32 50 69;
 }
 .dark [data-page='favorites'] {
-  --pg-bg: 25 41 76;
-  --pg-bg-2: 24 40 74;
-  --pg-grad-start: 34 56 101;
-  --pg-grad-end: 32 52 93;
-  --pg-header-bg: 31 49 89;
-  --pg-soft: 31 49 89;
-  --pg-section: 24 39 72;
-  --pg-sidebar-bg: 20 35 65;
-  --pg-hover: 29 45 79;
-  --pg-border: 39 59 101;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-favorites-bg);
+  --pg-bg-2: var(--dk-favorites-bg);
+  --pg-grad-start: var(--dk-favorites-sidebar);
+  --pg-grad-end: var(--dk-favorites-sidebar);
+  --pg-header-bg: var(--dk-favorites-sidebar);
+  --pg-soft: var(--dk-favorites-sidebar);
+  --pg-section: var(--dk-favorites-bg);
+  --pg-sidebar-bg: var(--dk-favorites-sidebar);
+  --pg-hover: var(--dk-favorites-hover);
+  --pg-border: var(--dk-favorites-border);
+  --pg-line: var(--dk-favorites-id);
+  --pg: var(--dk-favorites-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-favorites-card);
+  --pg-surface: var(--dk-favorites-elevated);
+  --pg-input: var(--dk-favorites-sidebar);
 }
 
 [data-page='revision'] {
@@ -319,19 +349,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='revision'] {
-  --pg-bg: 22 38 70;
-  --pg-bg-2: 23 38 70;
-  --pg-grad-start: 32 53 96;
-  --pg-grad-end: 31 50 89;
-  --pg-header-bg: 27 45 80;
-  --pg-soft: 27 45 80;
-  --pg-section: 22 37 68;
-  --pg-sidebar-bg: 19 33 61;
-  --pg-hover: 25 41 73;
-  --pg-border: 36 55 95;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-revision-bg);
+  --pg-bg-2: var(--dk-revision-bg);
+  --pg-grad-start: var(--dk-revision-sidebar);
+  --pg-grad-end: var(--dk-revision-sidebar);
+  --pg-header-bg: var(--dk-revision-sidebar);
+  --pg-soft: var(--dk-revision-sidebar);
+  --pg-section: var(--dk-revision-bg);
+  --pg-sidebar-bg: var(--dk-revision-sidebar);
+  --pg-hover: var(--dk-revision-hover);
+  --pg-border: var(--dk-revision-border);
+  --pg-line: var(--dk-revision-id);
+  --pg: var(--dk-revision-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-revision-card);
+  --pg-surface: var(--dk-revision-elevated);
+  --pg-input: var(--dk-revision-sidebar);
 }
 
 [data-page='prompts'] {
@@ -350,19 +383,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='prompts'] {
-  --pg-bg: 25 42 78;
-  --pg-bg-2: 25 41 76;
-  --pg-grad-start: 35 57 102;
-  --pg-grad-end: 32 53 95;
-  --pg-header-bg: 32 51 91;
-  --pg-soft: 32 51 91;
-  --pg-section: 24 41 74;
-  --pg-sidebar-bg: 22 36 67;
-  --pg-hover: 29 46 80;
-  --pg-border: 40 61 103;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-prompts-bg);
+  --pg-bg-2: var(--dk-prompts-bg);
+  --pg-grad-start: var(--dk-prompts-sidebar);
+  --pg-grad-end: var(--dk-prompts-sidebar);
+  --pg-header-bg: var(--dk-prompts-sidebar);
+  --pg-soft: var(--dk-prompts-sidebar);
+  --pg-section: var(--dk-prompts-bg);
+  --pg-sidebar-bg: var(--dk-prompts-sidebar);
+  --pg-hover: var(--dk-prompts-hover);
+  --pg-border: var(--dk-prompts-border);
+  --pg-line: var(--dk-prompts-id);
+  --pg: var(--dk-prompts-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-prompts-card);
+  --pg-surface: var(--dk-prompts-elevated);
+  --pg-input: var(--dk-prompts-sidebar);
 }
 
 [data-page='sign-in'] {
@@ -381,19 +417,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='sign-in'] {
-  --pg-bg: 28 46 83;
-  --pg-bg-2: 28 45 82;
-  --pg-grad-start: 36 59 106;
-  --pg-grad-end: 35 56 101;
-  --pg-header-bg: 31 49 88;
-  --pg-soft: 31 49 88;
-  --pg-section: 25 41 75;
-  --pg-sidebar-bg: 23 39 71;
-  --pg-hover: 29 46 81;
-  --pg-border: 42 63 107;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-sign-in-bg);
+  --pg-bg-2: var(--dk-sign-in-bg-end);
+  --pg-grad-start: var(--dk-sign-in-sidebar);
+  --pg-grad-end: var(--dk-sign-in-bg-end);
+  --pg-header-bg: var(--dk-sign-in-sidebar);
+  --pg-soft: var(--dk-sign-in-sidebar);
+  --pg-section: var(--dk-sign-in-bg-end);
+  --pg-sidebar-bg: var(--dk-sign-in-sidebar);
+  --pg-hover: var(--dk-sign-in-hover);
+  --pg-border: var(--dk-sign-in-border);
+  --pg-line: var(--dk-sign-in-id);
+  --pg: var(--dk-sign-in-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-sign-in-card);
+  --pg-surface: var(--dk-sign-in-elevated);
+  --pg-input: var(--dk-sign-in-sidebar);
 }
 
 [data-page='admin-dashboard'] {
@@ -412,19 +451,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='admin-dashboard'] {
-  --pg-bg: 23 39 72;
-  --pg-bg-2: 23 39 71;
-  --pg-grad-start: 33 54 97;
-  --pg-grad-end: 31 50 91;
-  --pg-header-bg: 29 47 86;
-  --pg-soft: 29 47 86;
-  --pg-section: 23 38 70;
-  --pg-sidebar-bg: 19 34 61;
-  --pg-hover: 27 43 77;
-  --pg-border: 38 58 100;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-dashboard-id);
+  --pg: var(--dk-admin-dashboard-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='admin-content'] {
@@ -443,19 +485,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='admin-content'] {
-  --pg-bg: 24 40 75;
-  --pg-bg-2: 24 40 73;
-  --pg-grad-start: 34 55 99;
-  --pg-grad-end: 32 52 93;
-  --pg-header-bg: 30 48 86;
-  --pg-soft: 30 48 86;
-  --pg-section: 24 39 72;
-  --pg-sidebar-bg: 20 35 64;
-  --pg-hover: 27 43 77;
-  --pg-border: 39 59 101;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-content-id);
+  --pg: var(--dk-admin-content-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='admin-skills'] {
@@ -474,19 +519,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='admin-skills'] {
-  --pg-bg: 24 40 72;
-  --pg-bg-2: 23 39 71;
-  --pg-grad-start: 33 54 98;
-  --pg-grad-end: 31 51 91;
-  --pg-header-bg: 29 47 86;
-  --pg-soft: 29 47 86;
-  --pg-section: 23 38 70;
-  --pg-sidebar-bg: 19 33 62;
-  --pg-hover: 27 43 76;
-  --pg-border: 38 57 99;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-skills-id);
+  --pg: var(--dk-admin-skills-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='admin-modules'] {
@@ -505,19 +553,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='admin-modules'] {
-  --pg-bg: 24 41 75;
-  --pg-bg-2: 24 40 73;
-  --pg-grad-start: 34 55 99;
-  --pg-grad-end: 32 51 93;
-  --pg-header-bg: 30 49 87;
-  --pg-soft: 30 49 87;
-  --pg-section: 24 39 71;
-  --pg-sidebar-bg: 20 34 63;
-  --pg-hover: 27 43 77;
-  --pg-border: 38 58 100;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-modules-id);
+  --pg: var(--dk-admin-modules-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='admin-questions'] {
@@ -536,19 +587,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='admin-questions'] {
-  --pg-bg: 23 39 72;
-  --pg-bg-2: 23 39 71;
-  --pg-grad-start: 33 54 97;
-  --pg-grad-end: 31 50 91;
-  --pg-header-bg: 29 47 85;
-  --pg-soft: 29 47 85;
-  --pg-section: 22 38 69;
-  --pg-sidebar-bg: 19 33 61;
-  --pg-hover: 27 43 76;
-  --pg-border: 38 57 99;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-questions-id);
+  --pg: var(--dk-admin-questions-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='question-editor'] {
@@ -567,19 +621,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='question-editor'] {
-  --pg-bg: 22 37 69;
-  --pg-bg-2: 22 37 68;
-  --pg-grad-start: 32 52 94;
-  --pg-grad-end: 30 49 88;
-  --pg-header-bg: 27 43 79;
-  --pg-soft: 27 43 79;
-  --pg-section: 22 36 66;
-  --pg-sidebar-bg: 19 32 61;
-  --pg-hover: 25 41 72;
-  --pg-border: 35 54 93;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-question-editor-id);
+  --pg: var(--dk-question-editor-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='admin-import'] {
@@ -598,19 +655,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='admin-import'] {
-  --pg-bg: 23 40 73;
-  --pg-bg-2: 24 39 71;
-  --pg-grad-start: 33 54 98;
-  --pg-grad-end: 31 50 91;
-  --pg-header-bg: 29 47 85;
-  --pg-soft: 29 47 85;
-  --pg-section: 22 38 69;
-  --pg-sidebar-bg: 20 34 62;
-  --pg-hover: 27 43 76;
-  --pg-border: 38 57 99;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-import-id);
+  --pg: var(--dk-admin-import-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='admin-backup'] {
@@ -629,19 +689,22 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='admin-backup'] {
-  --pg-bg: 23 39 72;
-  --pg-bg-2: 23 39 71;
-  --pg-grad-start: 33 54 97;
-  --pg-grad-end: 31 50 91;
-  --pg-header-bg: 29 47 84;
-  --pg-soft: 29 47 84;
-  --pg-section: 22 37 69;
-  --pg-sidebar-bg: 19 33 61;
-  --pg-hover: 26 42 75;
-  --pg-border: 37 57 98;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-backup-id);
+  --pg: var(--dk-admin-backup-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='admin-api'] {
@@ -660,19 +723,22 @@
   --pg-ink: 26 46 64;
 }
 .dark [data-page='admin-api'] {
-  --pg-bg: 24 40 73;
-  --pg-bg-2: 23 39 71;
-  --pg-grad-start: 33 54 98;
-  --pg-grad-end: 32 51 91;
-  --pg-header-bg: 29 47 86;
-  --pg-soft: 29 47 86;
-  --pg-section: 23 38 70;
-  --pg-sidebar-bg: 19 34 62;
-  --pg-hover: 27 43 76;
-  --pg-border: 38 57 99;
-  --pg-line: 96 121 173;
-  --pg: 167 180 208;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-admin-api-id);
+  --pg: var(--dk-admin-api-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
 }
 
 [data-page='not-found'] {
@@ -691,19 +757,35 @@
   --pg-ink: 26 41 64;
 }
 .dark [data-page='not-found'] {
-  --pg-bg: 22 37 69;
-  --pg-bg-2: 22 37 68;
-  --pg-grad-start: 32 53 95;
-  --pg-grad-end: 30 49 89;
-  --pg-header-bg: 27 43 80;
-  --pg-soft: 27 43 80;
-  --pg-section: 22 37 67;
-  --pg-sidebar-bg: 19 32 61;
-  --pg-hover: 25 41 72;
-  --pg-border: 35 54 93;
-  --pg-line: 96 121 173;
-  --pg: 171 179 199;
-  --pg-ink: 223 226 233;
+  --pg-bg: var(--dk-admin-bg);
+  --pg-bg-2: var(--dk-admin-bg);
+  --pg-grad-start: var(--dk-admin-sidebar);
+  --pg-grad-end: var(--dk-admin-sidebar);
+  --pg-header-bg: var(--dk-admin-sidebar);
+  --pg-soft: var(--dk-admin-sidebar);
+  --pg-section: var(--dk-admin-bg);
+  --pg-sidebar-bg: var(--dk-admin-sidebar);
+  --pg-hover: var(--dk-admin-hover);
+  --pg-border: var(--dk-admin-border);
+  --pg-line: var(--dk-not-found-id);
+  --pg: var(--dk-not-found-id);
+  --pg-ink: var(--dc-heading);
+  --pg-card: var(--dk-admin-card);
+  --pg-surface: var(--dk-admin-elevated);
+  --pg-input: var(--dk-admin-sidebar);
+}
+
+/* Dark-only bridge: existing components keep using --bg/--surface/--surface-2/
+   --border, which now resolve to the active page's dark card/hover/background/
+   border instead of the global fallback. Light mode never matches .dark. */
+.dark [data-page] {
+  --bg: var(--pg-bg);
+  --surface: var(--pg-card);
+  --surface-2: var(--pg-hover);
+  --surface-hover: var(--pg-hover);
+  --surface-sidebar: var(--pg-sidebar-bg);
+  --divider: var(--pg-border);
+  --border: var(--pg-border);
 }
 
 /* Helpers so components consume page roles instead of colour literals. */

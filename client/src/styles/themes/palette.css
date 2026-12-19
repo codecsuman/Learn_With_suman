@@ -1,8 +1,12 @@
 /* ---------------------------------------------------------------------------
    Layer 1 — primitive palette
-   The supplied L1–L4 (light) and D1–D4 (dark) colours, plus neutral anchors
-   generated from their hue. These are raw RGB triplets only: never reference
-   page roles here and never use var(--l*) directly in components.
+   The supplied L1–L4 (light) and D1–D4 (light-mode reference) primitives, plus
+   neutral anchors generated from their hue. Dark-mode raw primitives live here
+   too so themes/dark.css, tokens.css and pages/identities.css only reference
+   them through var(); page roles never reference other page roles.
+
+   All values are raw RGB triplets: never reference page roles here and never
+   use var(--l*) / var(--dc-*) directly in components.
    --------------------------------------------------------------------------- */
 
 :root {
@@ -12,14 +16,14 @@
   --l3: 121 194 208; /* #79c2d0 */
   --l4: 187 228 233; /* #bbe4e9 */
 
-  /* Supplied dark palette */
+  /* Supplied dark palette (kept for reference; the D-series is no longer
+     used as a navy foundation). */
   --d1: 239 240 244; /* #eff0f4 */
   --d2: 211 214 219; /* #d3d6db */
   --d3: 65 95 157; /* #415f9d */
   --d4: 35 59 110; /* #233b6e */
 
-  /* Neutral anchors: palette hue mixed into a cool paper / deep navy base.
-     Precomputed so Tailwind can keep using space-separated RGB triplets. */
+  /* Neutral anchors: palette hue mixed into a cool paper base. */
   --l-paper: 247 250 252;
   --l-surface: 252 254 255;
   --l-border: 205 219 228;
@@ -27,11 +31,181 @@
   --l-muted: 78 93 112;
   --l-control-border: 115 133 153;
 
-  --d-deep: 15 26 49;
-  --d-night: 17 29 55;
-  --d-surface: 31 52 96;
-  --d-surface-2: 40 62 109;
-  --d-border: 62 87 139;
-  --d-control-border: 133 151 183;
-  --d-muted: 173 186 210;
+  /* -------------------------------------------------------------------------
+     Dark charcoal neutrals (dc = dark charcoal)
+     Calm, near-neutral surfaces with a restrained warm/neutral cast; the
+     blue channel stays within max(red, green) + 12 on every standard surface.
+     ------------------------------------------------------------------------- */
+  --dc-bg: 19 20 21; /* #131415 */
+  --dc-sidebar: 24 26 28; /* #181a1c */
+  --dc-card: 30 32 34; /* #1e2022 */
+  --dc-elevated: 36 39 42; /* #24272a */
+  --dc-hover: 39 42 45; /* #272a2d */
+  --dc-border: 60 64 69; /* #3c4045 */
+  --dc-divider: 52 56 61; /* #34383d */
+  --dc-control-border: 138 151 173; /* #8a97ad */
+  --dc-overlay: 8 9 11;
+  --dc-shadow: 5 6 8;
+
+  /* Dark text roles */
+  --dc-heading: 240 241 243; /* #f0f1f3 */
+  --dc-body: 236 237 239; /* #ecedef */
+  --dc-secondary: 205 209 215; /* #cdd1d7 */
+  --dc-muted: 179 184 194; /* #b3b8c2 */
+  --dc-placeholder: 164 171 182; /* #a4abb6 */
+  --dc-disabled: 146 154 166; /* #929aa6 */
+  --dc-neutral-id: 192 196 204; /* #c0c4cc */
+
+  /* Dark accent teal */
+  --dc-accent: 63 199 180; /* #3fc7b4 */
+  --dc-accent-hover: 111 220 205; /* #6fdccd */
+  --dc-accent-pressed: 47 174 156; /* #2fae9c */
+  --dc-accent-soft: 18 59 53; /* #123b35 */
+  --dc-on-accent: 7 32 28; /* #07201c */
+  --dc-accent-disabled: 40 82 76; /* #28524c */
+  --dc-accent-disabled-text: 191 207 204; /* #bfcfcc */
+  --dc-focus-ring: 63 199 180; /* #3fc7b4 */
+
+  /* Dark semantic colours — independent of every page identity. */
+  --dc-success: 110 220 152; /* #6edc98 */
+  --dc-success-soft: 20 51 36; /* #143324 */
+  --dc-danger: 242 160 160; /* #f2a0a0 */
+  --dc-danger-soft: 59 29 34; /* #3b1d22 */
+  --dc-danger-hover: 247 180 180; /* #f7b4b4 */
+  --dc-danger-pressed: 230 140 140; /* #e68c8c */
+  --dc-on-danger: 26 10 10; /* #1a0a0a */
+  --dc-warning: 244 192 78; /* #f4c04e */
+  --dc-warning-soft: 57 44 20; /* #392c14 */
+  --dc-info: 157 197 237; /* #9dc5ed */
+  --dc-info-soft: 32 46 58; /* #202e3a */
+  --dc-favorite: 244 192 78; /* #f4c04e */
+
+  /* Dark code palette (independent of page identities). */
+  --dc-code-bg: 17 19 21; /* #111315 */
+  --dc-code-header: 25 28 32; /* #191c20 */
+  --dc-code-border: 52 56 62; /* #34383e */
+  --dc-code-text: 227 230 235; /* #e3e6eb */
+  --dc-code-line: 147 156 168; /* #939ca8 */
+  --dc-syn-keyword: 201 167 245; /* #c9a7f5 */
+  --dc-syn-string: 168 213 162; /* #a8d5a2 */
+  --dc-syn-number: 237 185 133; /* #edb985 */
+  --dc-syn-comment: 155 167 180; /* #9ba7b4 */
+  --dc-syn-function: 141 214 205; /* #8dd6cd */
+  --dc-syn-operator: 215 220 227; /* #d7dce3 */
+  --dc-syn-class: 228 197 140; /* #e4c58c */
+
+  /* -------------------------------------------------------------------------
+     Dark page families (dk = dark family)
+     Six supplied anchors per learner screen plus one derived elevated tone
+     between card and hover. Admin screens share one foundation and only vary
+     the identity colour.
+     ------------------------------------------------------------------------- */
+  --dk-home-bg: 14 21 22; /* #0e1516 */
+  --dk-home-sidebar: 19 28 30; /* #131c1e */
+  --dk-home-card: 24 35 37; /* #182325 */
+  --dk-home-elevated: 29 42 44; /* #1d2a2c */
+  --dk-home-hover: 33 48 51; /* #213033 */
+  --dk-home-border: 53 73 77; /* #35494d */
+  --dk-home-id: 92 214 200; /* #5cd6c8 */
+
+  --dk-courses-bg: 23 19 14; /* #17130e */
+  --dk-courses-sidebar: 30 25 19; /* #1e1913 */
+  --dk-courses-card: 37 31 23; /* #251f17 */
+  --dk-courses-elevated: 44 37 27; /* #2c251b */
+  --dk-courses-hover: 50 42 31; /* #322a1f */
+  --dk-courses-border: 84 71 47; /* #54472f */
+  --dk-courses-id: 232 185 74; /* #e8b94a */
+
+  --dk-lesson-reader-bg: 22 21 19; /* #161513 */
+  --dk-lesson-reader-sidebar: 27 26 23; /* #1b1a17 */
+  --dk-lesson-reader-card: 33 31 28; /* #211f1c */
+  --dk-lesson-reader-elevated: 38 36 33; /* #262421 */
+  --dk-lesson-reader-hover: 43 41 37; /* #2b2925 */
+  --dk-lesson-reader-border: 68 65 58; /* #44413a */
+  --dk-lesson-reader-id: 217 201 163; /* #d9c9a3 */
+
+  --dk-search-bg: 18 21 26; /* #12151a */
+  --dk-search-sidebar: 23 27 33; /* #171b21 */
+  --dk-search-card: 29 34 41; /* #1d2229 */
+  --dk-search-elevated: 34 40 49; /* #222831 */
+  --dk-search-hover: 39 46 56; /* #272e38 */
+  --dk-search-border: 60 70 85; /* #3c4655 */
+  --dk-search-id: 157 184 214; /* #9db8d6 */
+
+  --dk-revision-bg: 14 22 17; /* #0e1611 */
+  --dk-revision-sidebar: 19 30 23; /* #131e17 */
+  --dk-revision-card: 24 38 29; /* #18261d */
+  --dk-revision-elevated: 29 45 34; /* #1d2d22 */
+  --dk-revision-hover: 33 52 39; /* #213427 */
+  --dk-revision-border: 54 83 63; /* #36533f */
+  --dk-revision-id: 111 214 160; /* #6fd6a0 */
+
+  --dk-favorites-bg: 25 15 19; /* #190f13 */
+  --dk-favorites-sidebar: 32 20 26; /* #20141a */
+  --dk-favorites-card: 40 26 32; /* #281a20 */
+  --dk-favorites-elevated: 47 31 38; /* #2f1f26 */
+  --dk-favorites-hover: 53 35 43; /* #35232b */
+  --dk-favorites-border: 90 58 70; /* #5a3a46 */
+  --dk-favorites-id: 242 139 168; /* #f28ba8 */
+
+  --dk-prompts-bg: 21 17 25; /* #151119 */
+  --dk-prompts-sidebar: 27 22 32; /* #1b1620 */
+  --dk-prompts-card: 34 28 40; /* #221c28 */
+  --dk-prompts-elevated: 40 33 47; /* #28212f */
+  --dk-prompts-hover: 45 37 54; /* #2d2536 */
+  --dk-prompts-border: 75 63 92; /* #4b3f5c */
+  --dk-prompts-id: 188 162 255; /* #bca2ff */
+
+  --dk-skill-bg: 19 22 8; /* #131608 */
+  --dk-skill-sidebar: 25 29 12; /* #191d0c */
+  --dk-skill-card: 32 37 17; /* #202511 */
+  --dk-skill-elevated: 38 44 20; /* #262c14 */
+  --dk-skill-hover: 43 51 23; /* #2b3317 */
+  --dk-skill-border: 74 86 40; /* #4a5628 */
+  --dk-skill-id: 184 218 92; /* #b8da5c */
+
+  --dk-module-bg: 26 18 14; /* #1a120e */
+  --dk-module-sidebar: 33 23 19; /* #211713 */
+  --dk-module-card: 41 29 23; /* #291d17 */
+  --dk-module-elevated: 48 35 28; /* #30231c */
+  --dk-module-hover: 55 40 32; /* #372820 */
+  --dk-module-border: 92 66 52; /* #5c4234 */
+  --dk-module-id: 240 160 112; /* #f0a070 */
+
+  --dk-question-bg: 19 20 21; /* #131415 */
+  --dk-question-sidebar: 24 26 28; /* #181a1c */
+  --dk-question-card: 30 32 34; /* #1e2022 */
+  --dk-question-elevated: 36 39 42; /* #24272a */
+  --dk-question-hover: 39 42 45; /* #272a2d */
+  --dk-question-border: 60 64 69; /* #3c4045 */
+  --dk-question-id: 192 196 204; /* #c0c4cc */
+
+  --dk-sign-in-bg: 14 21 22; /* #0e1516 */
+  --dk-sign-in-bg-end: 23 19 14; /* #17130e */
+  --dk-sign-in-sidebar: 19 28 30; /* #131c1e */
+  --dk-sign-in-card: 24 35 37; /* #182325 */
+  --dk-sign-in-elevated: 29 42 44; /* #1d2a2c */
+  --dk-sign-in-hover: 33 48 51; /* #213033 */
+  --dk-sign-in-border: 53 73 77; /* #35494d */
+  --dk-sign-in-id: 92 214 200; /* #5cd6c8 */
+
+  /* Admin shared foundation */
+  --dk-admin-bg: 18 19 22; /* #121316 */
+  --dk-admin-sidebar: 23 25 29; /* #17191d */
+  --dk-admin-card: 29 31 36; /* #1d1f24 */
+  --dk-admin-elevated: 36 39 45; /* #24272d */
+  --dk-admin-hover: 39 42 49; /* #272a31 */
+  --dk-admin-border: 58 62 70; /* #3a3e46 */
+
+  /* Admin identity colours */
+  --dk-admin-dashboard-id: 143 180 217; /* #8fb4d9 */
+  --dk-admin-content-id: 124 199 201; /* #7cc7c9 */
+  --dk-admin-skills-id: 169 201 143; /* #a9c98f */
+  --dk-admin-modules-id: 217 168 124; /* #d9a87c */
+  --dk-admin-questions-id: 201 169 217; /* #c9a9d9 */
+  --dk-question-editor-id: 184 190 200; /* #b8bec8 */
+  --dk-admin-import-id: 134 201 191; /* #86c9bf */
+  --dk-admin-backup-id: 201 183 154; /* #c9b79a */
+  --dk-admin-api-id: 126 208 196; /* #7ed0c4 */
+  --dk-not-found-id: 199 169 184; /* #c7a9b8 */
 }

@@ -20,7 +20,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--accent));
+    outline: 2px solid rgb(var(--focus-ring));
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -46,6 +46,18 @@
 
   *::-webkit-scrollbar-thumb:hover {
     background: rgb(var(--muted) / 0.5);
+  }
+
+  .dark * {
+    scrollbar-color: rgb(var(--divider)) transparent;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background: rgb(var(--divider));
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--muted) / 0.55);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -12,22 +12,37 @@
   --surface: var(--l-surface);
   --surface-2: 238 244 248;
   --border: var(--l-border);
+  --divider: var(--l-border);
+  --surface-hover: var(--surface-2);
+  --surface-sidebar: 245 250 253;
   --text: var(--l-text);
+  --heading: var(--l-text);
+  --text-secondary: var(--l-muted);
+  --text-disabled: var(--l-muted);
   --muted: var(--l-muted);
+  --placeholder: var(--l-muted);
 
   /* Interactive controls need a boundary of at least 3:1 against every surface. */
   --border-control: var(--l-control-border);
+  --focus-ring: var(--accent);
 
   /* Brand actions and links — intentionally independent of page identities. */
   --accent: 13 116 105;
+  --accent-hover: var(--accent);
+  --accent-pressed: var(--accent);
+  --accent-disabled: var(--accent);
+  --accent-disabled-text: var(--on-accent);
   --accent-soft: 232 248 244;
   --on-accent: 255 255 255;
 
   /* Semantic status colours — never derived from a page palette. */
   --danger: 185 28 28;
   --success: 22 101 52;
+  --success-soft: 220 252 231;
   --warning: 146 64 14;
   --warning-soft: 255 251 235;
+  --info: var(--module-blue);
+  --info-soft: var(--module-blue-soft);
   --favorite: 146 64 14;
   --on-danger: 255 255 255;
 

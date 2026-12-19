@@ -8,6 +8,8 @@
 :root {
   /* Code surfaces stay dark and independent of the page / app theme. */
   --code-bg: 15 23 42;
+  --code-header: 15 23 42;
+  --code-border: 15 23 42;
   --code-text: 226 232 240;
   --code-muted: 148 163 184;
   --code-success: 134 239 172;
@@ -127,9 +129,26 @@
 }
 
 .dark {
-  /* Code blocks are darker in dark mode but still independent of page identity. */
-  --code-bg: 6 12 18;
-  --code-muted: 130 150 166;
+  /* Code blocks stay independent of page identity and use the dark code palette. */
+  --code-bg: var(--dc-code-bg);
+  --code-header: var(--dc-code-header);
+  --code-border: var(--dc-code-border);
+  --code-text: var(--dc-code-text);
+  --code-muted: var(--dc-code-line);
+  --code-success: var(--dc-success);
+
+  /* Dark syntax mapping: keywords, strings, numbers, comments, functions,
+     operators, classes and neutral variables. */
+  --syn-keyword: var(--dc-syn-keyword);
+  --syn-control: var(--dc-syn-keyword);
+  --syn-string: var(--dc-syn-string);
+  --syn-number: var(--dc-syn-number);
+  --syn-comment: var(--dc-syn-comment);
+  --syn-function: var(--dc-syn-function);
+  --syn-type: var(--dc-syn-class);
+  --syn-variable: var(--dc-code-text);
+  --syn-annotation: var(--dc-syn-class);
+  --syn-punct: var(--dc-syn-operator);
 
   /* Module palette - dark (semantic topic colours) */
   --module-orange: 251 146 60;
@@ -157,9 +176,10 @@
   --module-stone: 168 162 158;
   --module-stone-soft: 42 38 35;
 
-  /* Semantic status reference and callout background */
-  --status-reference: 148 163 184;
-  --callout-tip-soft: 11 51 38;
+  /* Semantic status reference and callout backgrounds */
+  --status-reference: var(--dc-syn-comment);
+  --callout-tip-soft: var(--success-soft);
+  --callout-warn-soft: var(--warning-soft);
 
   /* Border opacity for context lines */
   --ctx-line-alpha: 0.45;

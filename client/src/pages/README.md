@@ -15,8 +15,11 @@ This document explains the learner-facing screens of **Learn With Suman**:
 | Module | `/modules/:moduleId` | `ModulePage.jsx` | `module` · L1 / L3 |
 | Question | `/questions/:questionId` | `QuestionPage.jsx` | `question` · L1 / L4 |
 
-Every identity also has a dark environment built from the D4 foundation with D3
-elevation.
+Every identity also has a dark environment built from its own charcoal family (not the
+old navy D-series): each learner page gets a distinct background/sidebar/card/hover/border
+set plus an identity colour, while admin screens share one admin charcoal foundation.
+Exact dark palettes are documented in [`client/README.md`](../../README.md) §9.3 and
+declared through `--dk-*` primitives in `styles/themes/palette.css`.
 
 > For the full frontend architecture (providers, API client, design tokens) see
 > [`client/README.md`](../../README.md).
@@ -55,7 +58,7 @@ All data access goes through `useApiResource` plus an `api/*` module; components
 ## 2. Home page (`/`)
 
 **File:** `HomePage.jsx`
-**Page identity:** `home` → L2 / L4 light · D4 + D3 dark (`--pg-soft` header, identity icon tile).
+**Page identity:** `home` → L2 / L4 light · dark charcoal home family (`#0E1516` bg, `#131C1E` header/sidebar, `#182325` card, `#5CD6C8` identity; `--pg-soft` header, identity icon tile).
 
 ### Purpose
 
@@ -124,7 +127,7 @@ course list, quick links to study tools and the saved question skills.
 ## 3. Courses (`/courses`, `/courses/:courseId`, `/courses/:courseId/articles/:articleId`)
 
 **File:** `CoursesPage.jsx`
-**Page identity:** `courses` → L1 / L4 light · D4 + D3 dark.
+**Page identity:** `courses` → L1 / L4 light · dark warm courses family (`#17130E` bg, `#1E1913` header/sidebar, `#251F17` card, `#E8B94A` identity); the article view uses `lesson-reader` (`#161513` bg, `#1B1A17` sidebar, `#211F1C` card, `#D9C9A3` identity).
 
 The same component renders three views depending on the route params.
 
@@ -196,7 +199,7 @@ The same component renders three views depending on the route params.
 ## 4. Search (`/search`)
 
 **File:** `SearchPage.jsx`
-**Page identity:** `search` → L2 / L4 light · D4 + D3 dark.
+**Page identity:** `search` → L2 / L4 light · dark cool-slate search family (`#12151A` bg, `#171B21` header/sidebar, `#1D2229` card, `#9DB8D6` identity).
 
 ### Purpose
 
@@ -250,7 +253,7 @@ text. Results update as you type.
 ## 5. Revision (`/revision`)
 
 **File:** `RevisionPage.jsx`
-**Page identity:** `revision` → L1 / L2 light (low saturation) · focused D4 + D3 dark.
+**Page identity:** `revision` → L1 / L2 light (low saturation) · dark deep-green revision family (`#0E1611` bg, `#131E17` header/sidebar, `#18261D` card, `#6FD6A0` identity).
 
 ### Purpose
 
@@ -319,7 +322,7 @@ account after every answer.
 ## 6. Favorites (`/favorites`)
 
 **File:** `FavoritesPage.jsx`
-**Page identity:** `favorites` → L3 / L4 light · separated D4 + D3 dark cards.
+**Page identity:** `favorites` → L3 / L4 light · dark deep-rose favorites family (`#190F13` bg, `#20141A` header/sidebar, `#281A20` card, `#F28BA8` identity; separated cards).
 
 ### Purpose
 
@@ -365,7 +368,7 @@ A private list of starred database answers and course topics, searchable inside 
 ## 7. Prompts library (`/prompts`)
 
 **File:** `PromptLibraryPage.jsx` + `components/PromptCard.jsx`
-**Page identity:** `prompts` → L2 / L3 light · elevated D4 + D3 dark.
+**Page identity:** `prompts` → L2 / L3 light · dark plum prompts family (`#151119` bg, `#1B1620` header/sidebar, `#221C28` card, `#BCA2FF` identity; elevated cards).
 
 ### Purpose
 
@@ -412,8 +415,10 @@ breaks and code indentation stay intact.
 | `/skills/:skillId` | `SkillPage.jsx` | Skill overview: modules list with type badges, counts and progress. |
 | `/modules/:moduleId` | `ModulePage.jsx` | Module reader for the module's questions/answers. |
 
-These routes each have their own identity: `question` (L1 / L4), `skill` (L2 / L3) and
-`module` (L1 / L3), all resolved centrally in `config/pages.js`.
+These routes each have their own identity: `question` (L1 / L4 light · neutral charcoal
+`#131415` bg / `#C0C4CC` identity), `skill` (L2 / L3 light · dark olive `#131608` bg /
+`#B8DA5C` identity) and `module` (L1 / L3 light · dark warm-brown `#1A120E` bg /
+`#F0A070` identity), all resolved centrally in `config/pages.js`.
 
 ### QuestionPage
 
@@ -450,16 +455,17 @@ These routes each have their own identity: `question` (L1 / L4), `skill` (L2 / L
 
 ## 9. Cross-page reference
 
-| Page | Identity (light · dark) | Main API calls | Key components |
+| Page | Identity (light · dark charcoal family) | Main API calls | Key components |
 | --- | --- | --- | --- |
-| Home | L2 / L4 · D4 + D3 | `listContent` + `SkillsContext` + `StudyContext` | `PageHeader`, `ProgressBar`, `EmptyState`, `ErrorState`, `CardGridSkeleton` |
-| Courses / reader | L1 / L4 · L2 / L4 · D4 + D3 | `listContent`, `readContent`, `listOwnerContent`, `readOwnerContent` | `CourseSyllabus`, `ArticleReader`, `ContentStatusBadge`, `ExportMenu` |
-| Search | L2 / L4 · D4 + D3 | `searchLibrary` | `Highlight`, `SkeletonLine`, `EmptyState`, `ErrorState` |
-| Revision | L1 / L2 · D4 + D3 | `getRevisionCards`, `setRevisionResult`, `listModules`, `listContent` | `AnswerRenderer`, `ProgressBar` (inline bar), `buttonClasses` |
-| Favorites | L3 / L4 · D4 + D3 | `listFavorites`, `toggleFavorite` | `Highlight`, `SkeletonLine`, `EmptyState`, `ErrorState` |
-| Prompts | L2 / L3 · D4 + D3 | `listPrompts` | `PromptCard`, `AnswerRenderer`, `ExportMenu`, `Button` |
-| Question | L1 / L4 · D4 + D3 | `getQuestion` | `Breadcrumbs`, `LessonArticle`, `NotFoundBlock` |
-| Skill | L2 / L3 · D4 + D3 | `getSkill`, `ExportMenu` | `TypeBadge`, `ProgressBar`, `Breadcrumbs` |
+| Home | L2 / L4 · home `#0E1516` / `#5CD6C8` | `listContent` + `SkillsContext` + `StudyContext` | `PageHeader`, `ProgressBar`, `EmptyState`, `ErrorState`, `CardGridSkeleton` |
+| Courses / reader | L1 / L4 · L2 / L4 · courses `#17130E` / `#E8B94A` · reader `#161513` / `#D9C9A3` | `listContent`, `readContent`, `listOwnerContent`, `readOwnerContent` | `CourseSyllabus`, `ArticleReader`, `ContentStatusBadge`, `ExportMenu` |
+| Search | L2 / L4 · search `#12151A` / `#9DB8D6` | `searchLibrary` | `Highlight`, `SkeletonLine`, `EmptyState`, `ErrorState` |
+| Revision | L1 / L2 · revision `#0E1611` / `#6FD6A0` | `getRevisionCards`, `setRevisionResult`, `listModules`, `listContent` | `AnswerRenderer`, `ProgressBar` (inline bar), `buttonClasses` |
+| Favorites | L3 / L4 · favorites `#190F13` / `#F28BA8` | `listFavorites`, `toggleFavorite` | `Highlight`, `SkeletonLine`, `EmptyState`, `ErrorState` |
+| Prompts | L2 / L3 · prompts `#151119` / `#BCA2FF` | `listPrompts` | `PromptCard`, `AnswerRenderer`, `ExportMenu`, `Button` |
+| Question | L1 / L4 · question `#131415` / `#C0C4CC` | `getQuestion` | `Breadcrumbs`, `LessonArticle`, `NotFoundBlock` |
+| Skill | L2 / L3 · skill `#131608` / `#B8DA5C` | `getSkill`, `ExportMenu` | `TypeBadge`, `ProgressBar`, `Breadcrumbs` |
+| Module | L1 / L3 · module `#1A120E` / `#F0A070` | module + questions APIs | `AnswerRenderer`, `Breadcrumbs`, study controls |
 
 ---
 
@@ -470,7 +476,9 @@ These routes each have their own identity: `question` (L1 / L4), `skill` (L2 / L
   `on-accent`, `on-danger`, `overlay`) or page environment tokens (`pg*`). Brand teal
   (`accent`) remains the primary action/link/focus colour on every page; the page
   environment identifies the current route in the shell, headers and navigation without
-  recolouring actions or semantic states.
+  recolouring actions or semantic states. In dark mode each page block also owns
+  `--pg-card`, `--pg-surface` (elevated) and `--pg-input`; the shell's dark-only bridge
+  maps global surface roles onto them, and light mode stays unchanged.
 - **Status is never colour alone** — statuses include icons/labels (e.g.
   `ContentStatusBadge`, `TypeBadge`, numbered tiles, `Review again` pill).
 - **Accessible interactive markup** — visible focus rings, `aria-label` on icon buttons,

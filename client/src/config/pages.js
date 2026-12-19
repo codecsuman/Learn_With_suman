@@ -20,7 +20,8 @@ import {
  * Page identities and their palette intent.
  *
  * `primary` / `secondary` name the supplied light palette family that tints a
- * page. Dark entries use the navy foundation (`D4`) with `D3` for elevation.
+ * page. Dark entries share a charcoal foundation with per-page surface families
+ * and a layered elevation model (page < sidebar/header < card < elevated < hover).
  * The exact light/dark RGB tokens live in styles/pages/identities.css; this
  * config is the single source of truth for route → page identity mapping.
  *
@@ -28,7 +29,7 @@ import {
  * never choose their own palette; they only consume semantic/page tokens.
  */
 const light = (primary, secondary, intensity) => ({ primary, secondary, intensity });
-const dark = (depth, elevation = 'D3') => ({ foundation: 'D4', elevation, depth });
+const dark = (depth, elevation = 'layered') => ({ foundation: 'charcoal', elevation, depth });
 
 export const PAGES = {
   home: {
@@ -77,7 +78,7 @@ export const PAGES = {
     key: 'skill',
     label: 'Skill',
     icon: Layers,
-    theme: { light: light('L2', 'L3', 'refreshing'), dark: dark('lighter-navy') },
+    theme: { light: light('L2', 'L3', 'refreshing'), dark: dark('light-olive') },
   },
   module: {
     key: 'module',

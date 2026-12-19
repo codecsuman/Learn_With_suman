@@ -67,7 +67,7 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 - 🔎 **Global search** across database answers and course articles
 - 💬 **Prompt library** with tag filters and exact copy
 - 🌙 **Light / Dark theme**, mobile friendly, keyboard friendly
-- 🎨 **Page-aware L1–L4 / D1–D4 palette** with one centralized route identity, separate light/dark environments and preserved semantic/syntax colours
+- 🎨 **Page-aware palette** — unchanged L1–L4 light identities and distinct charcoal dark families per learner page, a shared charcoal admin foundation, one centralized route map, and preserved semantic/teal/syntax colours
 
 ### 📘 Hybrid Courses (File + Database)
 - ☕ **Java + DSA + Placement Preparation** course: 6 parts, 61 modules

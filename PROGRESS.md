@@ -3,6 +3,86 @@
 Durable phase log. A new session should read this file first, then compare it with the actual code.
 No passwords, tokens or personal learning content belong in this file.
 
+## Owner account credentials update — 2026-12-19
+
+- Updated the ignored local env files (`server/.env`, `server/.env.production`) and the owner
+  document so the admin username is `Suman` (stored normalised as `suman`) and the display name is
+  `Suman Jhanp`. Credentials are intentionally not recorded here.
+- Local `lms`: updated the existing single owner document in place (same `_id`, preserving all
+  study-state ownership) and verified the new password hash. Backup written under
+  `server/backups/owner-backup-local-*.json`.
+- Production Atlas `lms`: had zero owner documents; created one owner with the configured username
+  and display name and verified the password hash. Backup record written under
+  `server/backups/owner-backup-production-*.json`.
+- `client/src/pages/admin/AdminLoginPage.jsx`: username placeholder changed from `owner` to
+  `Suman`. The `owner:create` script remains generic and tests keep their own `lms_test` fixtures.
+- Verified: `owner:create` reports `suman` already exists (no-op) for local and production env;
+  local `/api/auth/login` + `/api/auth/me` succeed; server `auth.phase2.test.js` 15/15 passed;
+  client tests 29/29 passed. `npm --prefix client run build` passed after the placeholder change.
+- If the deployment host (for example Render) stores `OWNER_*` variables in its dashboard, update
+  them there too for future `owner:create` runs; login itself uses the database owner document.
+
+## Dark neutral theme redesign — 2026-12-19
+
+**Verdict: passed (automated checks and production build); browser/visual verification unverified.**
+Goal: replace the old navy dark theme with accessible charcoal per-page dark palettes, calm reading
+surfaces, consistent dark buttons/forms/badges and an independent dark code palette, while keeping
+light mode completely unchanged and preserving layout/functionality/JSX structure.
+
+### Completed
+
+- **Light mode frozen:** existing light raw values, `:root` tokens and all 21 light `[data-page]` blocks
+  are byte-for-byte unchanged; new light aliases equal existing light colours. Snapshot fixture
+  `client/tests/fixtures/lightTheme.snapshot.json` locks them.
+- **Centralized dark primitives (`themes/palette.css`):** added `--dc-*` charcoal surfaces/text/teal
+  accent states/semantic/code tokens, per-page `--dk-<page>-*` families (bg/sidebar/card/elevated/hover/
+  border/identity, sign-in bg-end) and the shared admin foundation plus admin identity tokens; removed the
+  old navy `--d-deep`/`--d-night` dark anchors. `--d1`–`--d4` remain only as reference.
+- **Global dark theme (`themes/dark.css`):** maps charcoal surfaces, text hierarchy
+  (heading/body/secondary/muted/placeholder/disabled), control border `#8A97AD`, teal accent states,
+  semantic families (success/danger/warning/info/favorite with soft/hover/pressed where needed), overlay
+  and shadow.
+- **Page dark blocks (`pages/identities.css`):** all 21 dark blocks now declare 16 `--pg*` roles via
+  `var(--dk-* | --dc-*)`; added a dark-only bridge mapping `--bg`, `--surface`, `--surface-2`,
+  `--surface-hover`, `--surface-sidebar`, `--divider` and `--border` to the active page. Learner pages
+  have unique charcoal families; admin pages share the admin foundation and vary identity colour.
+- **Code palette (`tokens.css`, `learning/code.css`, `learning/prose.css`, `admin/editor.css`):** dark
+  code surfaces/header/border/text/line numbers and syntax tokens (`#111315`, `#191C20`, `#34383E`,
+  `#E3E6EB`, `#C9A7F5`, `#A8D5A2`, `#EDB985`, `#9BA7B4`, `#8DD6CD`, `#D7DCE3`, `#E4C58C`, `#939CA8`);
+  dark code header band and prose/editor placeholders; light code untouched.
+- **Components/forms:** dark-only overrides in `components/forms.css` (input bg `--pg-input`, placeholder,
+  disabled text, autofill), `components/surfaces.css` (dark card hover), `base.css` (focus ring token,
+  dark scrollbars), `Button.jsx` (dark hover/pressed/disabled/outline/module states) and `Badge.jsx`
+  (dark soft semantic backgrounds); added matching Tailwind color tokens while preserving
+  `<alpha-value>`.
+- **Metadata/tests:** `config/pages.js` dark metadata is now `foundation: 'charcoal'`,
+  `elevation: 'layered'` with updated depth labels. `tests/pageThemes.test.js` now resolves `var()`,
+  asserts exact palette/token mappings, centralization, 16-token dark blocks, unique learner/admin
+  families, surface luminance hierarchy, blue-channel safeguard and expanded WCAG checks.
+  `tests/lightThemeFreeze.test.js` locks light snapshots and scans JS/JSX/CSS for hardcoded colours,
+  new `!important`, import order and theme-key/pre-paint contract. `tests/pages.test.js` updated.
+- **Docs:** updated `docs/design.md`, `client/README.md`, `client/src/pages/README.md`,
+  `client/src/pages/admin/README.md` and root `README.md` to remove stale navy/D4 descriptions and
+  document the charcoal palettes, admin foundation, code palette, bridge and verification limits.
+
+### Verification
+
+```powershell
+npm --prefix client test
+# 29/29 tests passed
+
+npm --prefix client run build
+# passed: 1834 modules; CSS 83.50 kB (gzip 16.38 kB), up from 66.86 kB (13.79 kB);
+# main JS 535.91 kB (gzip 152.22 kB), up from 535.25 kB; existing >500 kB chunk warning remains.
+```
+
+Not verified: browser rendering/screenshots, Playwright, axe, Lighthouse, manual keyboard/theme
+walkthrough at 390/768/1024/1440 px, and live backend/MongoDB flows (no browser automation or UI audit
+tools available in this session). No server code or database data was changed. No commit, push, merge or
+deploy was performed; branch is `design/dark-neutral-theme`.
+
+Suggested commit: `feat(client): redesign dark theme with charcoal per-page palettes`.
+
 ## Roadmap completeness audit — 2026-12-18
 
 **Verdict: partially complete content; full answers are not verified.** Compared the newly attached
@@ -27,10 +107,12 @@ Insert, search and delete operations). Published article counts do not establish
   The audit did not inspect private MongoDB content or verify all published answers semantically.
 - Suggested commit: `docs: audit Java placement roadmap coverage and missing answers`.
 
-Last updated: 2026-12-18 — Phases 0–14 complete, plus hybrid file+DB course reader/study integration,
-Java material import, Modules 1–12 content, DSA Part 2 Modules 1–23 content and all supplied Java
-answers (1204/1204 learning topics published). Latest full suite 179/179 passed; client build passed
-(1,819 modules); browser UI checks B19–B49 and newer walkthroughs still unverified.
+Last updated: 2026-12-19 — dark neutral theme redesign passed 29/29 client tests and the production build
+(browser visual/UI checks still unverified). Phases 0–14 complete, plus hybrid file+DB course
+reader/study integration, Java material import, Modules 1–12 content, DSA Part 2 Modules 1–23 content
+and all supplied Java answers (1204/1204 learning topics published). Previous full server suite
+179/179 passed (2026-12-18); server/client browser UI checks B19–B49 and newer walkthroughs still
+unverified.
 
 ---
 

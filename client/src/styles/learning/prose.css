@@ -28,6 +28,13 @@
   scroll-margin-top: 6rem;
 }
 
+.dark .prose-answer h1,
+.dark .prose-answer h2,
+.dark .prose-answer h3,
+.dark .prose-answer h4 {
+  color: rgb(var(--heading));
+}
+
 .prose-answer h1 {
   font-size: 1.65rem;
   margin-top: 1.7em;

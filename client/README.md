@@ -136,7 +136,7 @@ client/
    │  ├─ tokens.css            # semantic, topic, syntax and component tokens
    │  ├─ base.css              # Tailwind layers + global element styles
    │  ├─ themes/
-   │  │  ├─ palette.css        # L1–L4 / D1–D4 primitives + neutral anchors
+   │  │  ├─ palette.css        # L1–L4 / D1–D4 reference + dark --dc-*/--dk-* primitives
    │  │  ├─ light.css          # global light theme tokens
    │  │  └─ dark.css           # global dark theme tokens
    │  ├─ pages/
@@ -312,13 +312,16 @@ and the `api/*` modules; components never call `fetch` directly.
 
 ```text
 src/styles/index.css        (imports only)
-   ├─ themes/palette.css    → L1–L4 / D1–D4 primitives + neutral anchors
-   ├─ themes/light.css      → global light theme tokens
-   ├─ themes/dark.css       → global dark theme tokens
+   ├─ themes/palette.css    → L1–L4 / D1–D4 reference primitives, neutral anchors,
+   │                          dark --dc-* charcoal/text/accent/semantic/code primitives
+   │                          and --dk-* page families + shared admin foundation
+   ├─ themes/light.css      → global light theme tokens (unchanged)
+   ├─ themes/dark.css       → global dark theme tokens (charcoal + teal + semantics)
    ├─ tokens.css            → semantic, topic, syntax and component tokens
    ├─ base.css              → @tailwind base / components / utilities
    │                          + @layer base global element styles
    ├─ pages/identities.css   → [data-page] light + dark page environments
+   │                          + dark-only bridge from global roles to page roles
    ├─ layouts/shell.css     → app shell, sidebar, mobile header/nav, auth, PageHeader
    ├─ components/surfaces.css → @layer components: cards, labels, rise animation
    ├─ components/forms.css  → control-boundary colours + native accent colours
@@ -347,14 +350,23 @@ directive set in `base.css` still covers every file.
 
 The colour system has **five layers**, each with one job:
 
-1. **Primitives** (`themes/palette.css`) — the supplied families `L1–L4` and `D1–D4`
-   plus neutral anchors derived from their hue. Raw values only; never used directly by
-   components.
-2. **Global theme** (`themes/light.css`, `themes/dark.css`) — app background, card
-   surface, secondary surface, border, control boundary, text, muted text, brand accent
-   and semantic status tones for each theme.
-3. **Page identity** (`pages/identities.css`) — `--pg-*` values per `[data-page]` route
-   for light and dark. This is the only layer that changes when the route changes.
+1. **Primitives** (`themes/palette.css`) — the supplied light families `L1–L4` plus
+   neutral anchors derived from their hue, the supplied `D1–D4` values kept only as
+   reference, and all raw dark primitives: `--dc-*` charcoal surfaces, text roles, teal
+   accent states, semantic tones and code/syntax colours, plus `--dk-*` learner page
+   families and the shared admin foundation/identities. Raw values only; never used
+   directly by components.
+2. **Global theme** (`themes/light.css`, `themes/dark.css`) — app background, card and
+   elevated surfaces, hover/sidebar/divider roles, borders, control boundary, text roles
+   (heading/body/secondary/muted/placeholder/disabled), brand accent states and semantic
+   status families for each theme. Light mode is unchanged and frozen by a snapshot
+   fixture.
+3. **Page identity** (`pages/identities.css`) — `--pg-*` values per `[data-page]` route.
+   Light blocks are unchanged raw triplets; dark blocks declare 16 tokens via
+   `var(--dk-* | --dc-*)` references. This is the only layer that changes when the route
+   changes. A dark-only bridge maps the global roles (`--bg`, `--surface`, `--surface-2`,
+   `--surface-hover`, `--surface-sidebar`, `--divider`, `--border`) to the active page's
+   tokens; light mode never matches `.dark`.
 4. **Semantic** (`tokens.css`) — code surfaces, topic/module families, status,
    difficulty, callouts and syntax highlighting. These never depend on the current page.
 5. **Component** (`tokens.css` + component sheets) — only genuinely shared component
@@ -367,6 +379,7 @@ both themes share one set of utility class names:
 ```css
 /* themes/palette.css */
 --l2: 83 168 182;
+--dk-home-bg: 14 21 22;
 
 /* themes/light.css */
 --bg: var(--l-paper);
@@ -374,7 +387,7 @@ both themes share one set of utility class names:
 
 /* pages/identities.css */
 [data-page='home'] { --pg-bg: 234 244 246; }
-.dark [data-page='home'] { --pg-bg: 24 40 74; }
+.dark [data-page='home'] { --pg-bg: var(--dk-home-bg); }
 ```
 
 ```js
@@ -396,56 +409,114 @@ status or syntax tokens.
 
 | Tailwind class | CSS variable | Light RGB → hex | Dark RGB → hex | Typical use |
 | --- | --- | --- | --- | --- |
-| `bg-bg` | `--bg` | `247 250 252` → `#F7FAFC` | `17 29 55` → `#111D37` | App fallback background |
-| `bg-surface` | `--surface` | `252 254 255` → `#FCFEFF` | `31 52 96` → `#1F3460` | Cards, dialogs, elevated panels |
-| `bg-surface-2` | `--surface-2` | `238 244 248` → `#EEF4F8` | `40 62 109` → `#283E6D` | Hover, stripes, inline code, tracks |
-| `border-line` | `--border` | `205 219 228` → `#CDDBE4` | `62 87 139` → `#3E578B` | Decorative borders, dividers |
-| `border-control` | `--border-control` | `115 133 153` → `#738599` | `133 151 183` → `#8597B7` | Inputs, selects, textareas, outlined buttons |
-| `text-ink` | `--text` | `15 23 42` → `#0F172A` | `239 240 244` → `#EFF0F4` | Primary text |
-| `text-muted` | `--muted` | `78 93 112` → `#4E5D70` | `173 186 210` → `#ADBAD2` | Secondary text |
-| `accent` | `--accent` | `13 116 105` → `#0D7469` | `45 212 191` → `#2DD4BF` | Primary actions, links, focus |
-| `accent-soft` | `--accent-soft` | `232 248 244` → `#E8F8F4` | `11 58 55` → `#0B3A37` | Tinted brand backgrounds |
-| `danger` | `--danger` | `185 28 28` → `#B91C1C` | `252 165 165` → `#FCA5A5` | Destructive actions, errors |
-| `success` | `--success` | `22 101 52` → `#166534` | `74 222 128` → `#4ADE80` | Success states, published, done |
-| `warning` | `--warning` | `146 64 14` → `#92400E` | `251 191 36` → `#FBBF24` | Warnings, draft status, stale previews |
-| `warning-soft` | `--warning-soft` | `255 251 235` → `#FFFBEB` | `56 42 7` → `#382A07` | Warning banner surface |
-| `favorite` | `--favorite` | `146 64 14` → `#92400E` | `251 191 36` → `#FBBF24` | Favourite stars and active controls |
-| `on-accent` | `--on-accent` | `255 255 255` → `#FFFFFF` | `9 19 36` → `#091324` | Text/icon on solid `accent` fills |
-| `on-danger` | `--on-danger` | `255 255 255` → `#FFFFFF` | `9 19 36` → `#091324` | Text/icon on solid `danger` fills |
-| `overlay` | `--overlay` | `15 23 42` → `#0F172A` | `9 18 38` → `#091226` | Modal and drawer backdrops (`/45`, `/50`) |
+| `bg-bg` | `--bg` | `247 250 252` → `#F7FAFC` | `19 20 21` → `#131415` | App fallback background |
+| `bg-surface` | `--surface` | `252 254 255` → `#FCFEFF` | `30 32 34` → `#1E2022` | Cards, dialogs, elevated panels |
+| `bg-surface-2` | `--surface-2` | `238 244 248` → `#EEF4F8` | `36 39 42` → `#24272A` | Secondary surfaces, stripes, tracks |
+| `bg-surface-hover` | `--surface-hover` | `238 244 248` → `#EEF4F8` | `39 42 45` → `#272A2D` | Hover surfaces |
+| `surface-sidebar` | `--surface-sidebar` | `245 250 253` → `#F5FAFD` | `24 26 28` → `#181A1C` | Sidebar/drawer surface |
+| `border-line` | `--border` | `205 219 228` → `#CDDBE4` | `60 64 69` → `#3C4045` | Decorative borders, dividers |
+| `divider` | `--divider` | `205 219 228` → `#CDDBE4` | `52 56 61` → `#34383D` | Dividers |
+| `border-control` | `--border-control` | `115 133 153` → `#738599` | `138 151 173` → `#8A97AD` | Inputs, selects, textareas, outlined buttons |
+| `text-ink` | `--text` | `15 23 42` → `#0F172A` | `236 237 239` → `#ECEDEF` | Primary body text |
+| `heading` | `--heading` | `15 23 42` → `#0F172A` | `240 241 243` → `#F0F1F3` | Headings |
+| `text-muted` | `--muted` | `78 93 112` → `#4E5D70` | `179 184 194` → `#B3B8C2` | Secondary text |
+| `placeholder` | `--placeholder` | `78 93 112` → `#4E5D70` | `164 171 182` → `#A4ABB6` | Input placeholders |
+| `disabled` | `--text-disabled` | `78 93 112` → `#4E5D70` | `146 154 166` → `#929AA6` | Disabled text/controls |
+| `accent` | `--accent` | `13 116 105` → `#0D7469` | `63 199 180` → `#3FC7B4` | Primary actions, links |
+| `accent-hover` | `--accent-hover` | `13 116 105` → `#0D7469` | `111 220 205` → `#6FDCCD` | Dark primary hover |
+| `accent-pressed` | `--accent-pressed` | `13 116 105` → `#0D7469` | `47 174 156` → `#2FAE9C` | Dark primary pressed |
+| `accent-soft` | `--accent-soft` | `232 248 244` → `#E8F8F4` | `18 59 53` → `#123B35` | Tinted brand backgrounds |
+| `accent-disabled` | `--accent-disabled` | `13 116 105` → `#0D7469` | `40 82 76` → `#28524C` | Dark disabled primary fill |
+| `accent-disabled-text` | `--accent-disabled-text` | `255 255 255` → `#FFFFFF` | `191 207 204` → `#BFCFCC` | Dark disabled primary label |
+| `focus-ring` | `--focus-ring` | `13 116 105` → `#0D7469` | `63 199 180` → `#3FC7B4` | Focus outline |
+| `danger` | `--danger` | `185 28 28` → `#B91C1C` | `242 160 160` → `#F2A0A0` | Destructive actions, errors |
+| `danger-soft` | `--danger-soft` | — (dark variant) | `59 29 34` → `#3B1D22` | Dark error tint/badge surface |
+| `danger-hover` / `danger-pressed` | matching | — (dark variants) | `247 180 180` → `#F7B4B4` / `230 140 140` → `#E68C8C` | Dark danger hover/pressed |
+| `success` | `--success` | `22 101 52` → `#166534` | `110 220 152` → `#6EDC98` | Success states, published, done |
+| `success-soft` | `--success-soft` | `220 252 231` → `#DCFCE7` | `20 51 36` → `#143324` | Success badge/callout surface |
+| `warning` | `--warning` | `146 64 14` → `#92400E` | `244 192 78` → `#F4C04E` | Warnings, draft status, stale previews |
+| `warning-soft` | `--warning-soft` | `255 251 235` → `#FFFBEB` | `57 44 20` → `#392C14` | Warning banner surface |
+| `info` / `info-soft` | matching | `29 78 216` → `#1D4ED8` / `232 240 254` → `#E8F0FE` | `157 197 237` → `#9DC5ED` / `32 46 58` → `#202E3A` | Informational notices |
+| `favorite` | `--favorite` | `146 64 14` → `#92400E` | `244 192 78` → `#F4C04E` | Favourite stars and active controls |
+| `on-accent` | `--on-accent` | `255 255 255` → `#FFFFFF` | `7 32 28` → `#07201C` | Text/icon on solid `accent` fills |
+| `on-danger` | `--on-danger` | `255 255 255` → `#FFFFFF` | `26 10 10` → `#1A0A0A` | Text/icon on solid `danger` fills |
+| `overlay` | `--overlay` | `15 23 42` → `#0F172A` | `8 9 11` → `#08090B` | Modal and drawer backdrops (`/45`, `/50`) |
+
+Dark values above are the global defaults in `themes/dark.css`. Inside `.dark [data-page]`
+the bridge re-points `--bg`, `--surface`, `--surface-2`, `--surface-hover`,
+`--surface-sidebar`, `--divider` and `--border` to the active page's `--pg-bg`,
+`--pg-card`, `--pg-hover`, `--pg-hover`, `--pg-sidebar-bg`, `--pg-border` and
+`--pg-border`; inputs use `--pg-input`, and `border-control` keeps its global dark value
+`#8A97AD`.
 
 **Contrast notes:** the automated theme test computes WCAG contrast from the actual
-RGB tokens, including alpha blends for translucent surfaces and text. Body text is
-checked at **7:1**, normal text and semantic tones at **4.5:1**, and control boundaries,
-focus/identity marks and other non-text UI at **3:1**. Dark `on-accent` and `on-danger`
-use deep navy ink because white on the dark-mode fills fails contrast. `warning` is also
-the source of `--status-draft` and `--diff-medium`.
+RGB tokens, including alpha blends for translucent surfaces and text. Body/lesson text is
+checked at **7:1**, normal UI text, semantic tones, soft-tint pairs, buttons, badges,
+placeholders, disabled labels and code at **4.5:1**, and large text, icons, focus rings,
+control boundaries and interactive borders at **3:1**. Dark `on-accent` and `on-danger`
+use deep near-black ink because white on the dark-mode fills fails contrast. Dark page
+surfaces are also checked for the intended luminance hierarchy (background <
+sidebar/header < card < elevated < hover) and for the blue-channel safeguard on standard
+surfaces. `warning` is also the source of `--status-draft` and `--diff-medium`.
 
 #### CSS-only tokens (not exposed to Tailwind)
 
 | Variable | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--code-bg` | `15 23 42` → `#0F172A` | `6 12 18` → `#060C12` | Code block background (always dark) |
-| `--code-text` | `226 232 240` → `#E2E8F0` | `226 232 240` → `#E2E8F0` | Code text and copy button label |
-| `--code-muted` | `148 163 184` → `#94A3B8` | `130 150 166` → `#8296A6` | Language label |
-| `--code-success` | `134 239 172` → `#86EFAC` | `134 239 172` → `#86EFAC` | Code copy success state |
+| `--code-bg` | `15 23 42` → `#0F172A` | `17 19 21` → `#111315` | Code block background (dark in both themes) |
+| `--code-header` | `15 23 42` → `#0F172A` | `25 28 32` → `#191C20` | Code header band (dark override in `learning/code.css`) |
+| `--code-border` | `15 23 42` → `#0F172A` | `52 56 62` → `#34383E` | Code block border |
+| `--code-text` | `226 232 240` → `#E2E8F0` | `227 230 235` → `#E3E6EB` | Code text and copy button label |
+| `--code-muted` | `148 163 184` → `#94A3B8` | `147 156 168` → `#939CA8` | Language label / line numbers |
+| `--code-success` | `134 239 172` → `#86EFAC` | `110 220 152` → `#6EDC98` | Code copy success state |
 | `--code-copy-bg` / `--code-copy-border` | white at 0.08 / 0.18 | white at 0.08 / 0.18 | Copy button idle |
 | `--code-copy-bg-hover` / `--code-copy-border-hover` | white at 0.16 / 0.35 | white at 0.16 / 0.35 | Copy button hover |
-| `--atmosphere` | `121 194 208` → `#79C2D0` (L3) | `65 95 157` → `#415F9D` (D3) | Fallback `body` radial gradient (page shells replace it) |
-| `--shadow-color` | `15 23 42` → `#0F172A` | `8 16 33` → `#081021` | `shadow-card`, `shadow-lift`, code shadow |
+| `--text-secondary` | `78 93 112` → `#4E5D70` | `205 209 215` → `#CDD1D7` | CSS-only secondary prose text |
+| `--atmosphere` | `121 194 208` → `#79C2D0` (L3) | `63 199 180` → `#3FC7B4` | Fallback `body` radial gradient (page shells replace it) |
+| `--shadow-color` | `15 23 42` → `#0F172A` | `5 6 8` → `#050608` | `shadow-card`, `shadow-lift`, code shadow |
 | `--pg-line-alpha` / `--ctx-line-alpha` | `0.42` / `0.35` | `0.55` / `0.45` | Identity/context border opacity |
+
+#### Dark code and syntax palette
+
+Light syntax values (VS Code Dark+ on the always-dark light-mode surface) are unchanged.
+In dark mode, code surfaces and syntax tokens map to `--dc-*` primitives and never depend
+on the page identity:
+
+| Role | Token | Dark value |
+| --- | --- | --- |
+| Code background / header / border | `--code-bg`, `--code-header`, `--code-border` | `#111315` / `#191C20` / `#34383E` |
+| Code text / line numbers | `--code-text`, `--code-muted` | `#E3E6EB` / `#939CA8` |
+| Keywords and control flow | `--syn-keyword`, `--syn-control` | `#C9A7F5` |
+| Strings | `--syn-string` | `#A8D5A2` |
+| Numbers | `--syn-number` | `#EDB985` |
+| Comments / status reference | `--syn-comment`, `--status-reference` | `#9BA7B4` |
+| Functions | `--syn-function` | `#8DD6CD` |
+| Operators and punctuation | `--syn-punct` | `#D7DCE3` |
+| Classes, types and annotations | `--syn-type`, `--syn-annotation` | `#E4C58C` |
+| Plain variables | `--syn-variable` | `#E3E6EB` |
 
 #### Colour rules
 
-- No hex or RGB literals in JSX (`*.jsx`) and no colour literals in hand-written CSS outside the
-  token layers (`themes/palette.css`, `themes/light.css`, `themes/dark.css`,
+- Light mode is frozen: `client/tests/lightThemeFreeze.test.js` compares the palette,
+  light/theme/token/identity roots and every light `[data-page]` block against
+  `tests/fixtures/lightTheme.snapshot.json`. New light-only tokens must equal an existing
+  light colour and must not change rendered light appearance.
+- No hex or RGB literals in JSX/JS (`*.js`, `*.jsx`) and no colour literals in hand-written CSS
+  outside the token layers (`themes/palette.css`, `themes/light.css`, `themes/dark.css`,
   `tokens.css`, `pages/identities.css`). Every colour is a space-separated RGB triplet,
   so Tailwind opacity modifiers (`bg-surface/95`, `text-ink/80`, `border-danger/30`)
-  work identically in both themes.
+  work identically in both themes. No new `!important` is allowed.
+- Dark raw values live only in `themes/palette.css`; dark semantic tokens never reference
+  page tokens. Each dark `[data-page]` block declares exactly the 16 `--pg*` roles through
+  `var(--dk-* | --dc-*)` references, and the Tailwind `<alpha-value>` pattern is preserved.
 - Primary buttons use `bg-accent text-on-accent`; destructive buttons use
   `bg-danger text-on-danger`. Backdrops use `bg-overlay/45` or `bg-overlay/50`.
+  Dark-only `dark:` variants supply hover/pressed/disabled/outline states and soft badge
+  backgrounds while light classes stay as they were.
 - Brand teal (`accent`) owns actions, links and focus rings; page environments are identity only;
-  `danger`, `success`, `warning` and `favorite` are never recoloured by the page identity.
+  `danger`, `success`, `warning`, `info` and `favorite` are never recoloured by the page identity.
+- Theme persistence still uses the `lms-theme` localStorage key and the pre-paint script
+  in `index.html` prevents a theme flash.
 
 #### Module palette (12 colours)
 
@@ -497,42 +568,80 @@ A `[data-topic]` or `[data-module]` wrapper re-points three context tokens: `--c
 
 Each route has one page identity, applied by its layout as a single `data-page`
 attribute. `src/config/pages.js` owns the route map and palette intent;
-`src/styles/pages/identities.css` owns the exact light and dark RGB values. A page never
-checks the route or chooses a colour in a component.
+`src/styles/pages/identities.css` owns the exact light RGB values, while all dark raw
+values live in `themes/palette.css` (`--dk-*`). A page never checks the route or chooses
+a colour in a component.
 
-| Area | Pages | Light intent | Dark intent |
-| --- | --- | --- | --- |
-| Learner | Home | L2 / L4 | D4 foundation + D3 elevation |
-|  | Courses | L1 / L4 | D4 + D3 |
-|  | Search | L2 / L4 | D4 + D3 |
-|  | Prompts | L2 / L3 | D4 + D3 |
-|  | Favorites | L3 / L4 | Deep navy, separated cards |
-|  | Revision | L1 / L2 (low saturation) | Focused navy |
-|  | Sign in | L1 / L2 gradient | Balanced navy gradient |
-|  | Skill | L2 / L3 | Lighter navy |
-|  | Module | L1 / L3 | Layered navy |
-|  | Question | L1 / L4 | Deep soft navy |
-|  | Lesson reader | L2 / L4, near-neutral reading area | Deep soft navy |
-| Admin / studio | Dashboard | L1 / L4 | Structured deep navy |
-|  | Content Manager | L2 / L4 | Layered navy rows |
-|  | Skills | L1 / L3 | Controlled admin variation |
-|  | Modules | L2 / L3 | Layered navy |
-|  | Questions | L1 / L4 | Structured navy |
-|  | Question editor | L1 / L4, minimal decoration | Minimal navy |
-|  | Import | L2 / L4 | Subtle variation |
-|  | Backup | L1 / L4 | Subtle variation |
-|  | API status | L2 / L3 | Subtle variation (status colours preserved) |
-|  | Not found | L1 / L4 | Muted navy |
+Light intents (frozen):
 
-Every identity defines the page environment tokens `--pg-bg`, `--pg-bg-2`,
+| Area | Pages | Light intent |
+| --- | --- | --- |
+| Learner | Home | L2 / L4 |
+|  | Courses | L1 / L4 |
+|  | Search | L2 / L4 |
+|  | Prompts | L2 / L3 |
+|  | Favorites | L3 / L4 |
+|  | Revision | L1 / L2 (low saturation) |
+|  | Sign in | L1 / L2 gradient |
+|  | Skill | L2 / L3 |
+|  | Module | L1 / L3 |
+|  | Question | L1 / L4 |
+|  | Lesson reader | L2 / L4, near-neutral reading area |
+| Admin / studio | Dashboard | L1 / L4 |
+|  | Content Manager | L2 / L4 |
+|  | Skills | L1 / L3 |
+|  | Modules | L2 / L3 |
+|  | Questions | L1 / L4 |
+|  | Question editor | L1 / L4, minimal decoration |
+|  | Import | L2 / L4 |
+|  | Backup | L1 / L4 |
+|  | API status | L2 / L3 |
+|  | Not found | L1 / L4 |
+
+Dark learner families (no navy; each page has its own charcoal family):
+
+| Page | Background | Sidebar/header | Card | Elevated | Hover | Border | Identity |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Home | `#0E1516` | `#131C1E` | `#182325` | `#1D2A2C` | `#213033` | `#35494D` | `#5CD6C8` |
+| Courses | `#17130E` | `#1E1913` | `#251F17` | `#2C251B` | `#322A1F` | `#54472F` | `#E8B94A` |
+| Lesson reader | `#161513` | `#1B1A17` | `#211F1C` | `#262421` | `#2B2925` | `#44413A` | `#D9C9A3` |
+| Search | `#12151A` | `#171B21` | `#1D2229` | `#222831` | `#272E38` | `#3C4655` | `#9DB8D6` |
+| Revision | `#0E1611` | `#131E17` | `#18261D` | `#1D2D22` | `#213427` | `#36533F` | `#6FD6A0` |
+| Favorites | `#190F13` | `#20141A` | `#281A20` | `#2F1F26` | `#35232B` | `#5A3A46` | `#F28BA8` |
+| Prompts | `#151119` | `#1B1620` | `#221C28` | `#28212F` | `#2D2536` | `#4B3F5C` | `#BCA2FF` |
+| Skill | `#131608` | `#191D0C` | `#202511` | `#262C14` | `#2B3317` | `#4A5628` | `#B8DA5C` |
+| Module | `#1A120E` | `#211713` | `#291D17` | `#30231C` | `#372820` | `#5C4234` | `#F0A070` |
+| Question | `#131415` | `#181A1C` | `#1E2022` | `#24272A` | `#272A2D` | `#3C4045` | `#C0C4CC` |
+| Sign in | `#0E1516` → `#17130E` | `#131C1E` | `#182325` | `#1D2A2C` | `#213033` | `#35494D` | `#5CD6C8` |
+
+Admin and studio screens (except standalone sign-in) share one foundation; only their
+identity colour varies:
+
+| Role | Value |
+| --- | --- |
+| Background / `--pg-input` | `#121316` / `#17191D` |
+| Sidebar, header, drawer | `#17191D` |
+| Card | `#1D1F24` |
+| Elevated | `#24272D` |
+| Hover | `#272A31` |
+| Border | `#3A3E46` |
+| Identities | Dashboard `#8FB4D9` · Content Manager `#7CC7C9` · Skills `#A9C98F` · Modules `#D9A87C` · Questions `#C9A9D9` · Question editor `#B8BEC8` · Import `#86C9BF` · Backup `#C9B79A` · API status `#7ED0C4` · Not found `#C7A9B8` |
+
+Dark blocks declare exactly 16 `--pg*` tokens (`--pg-bg`, `--pg-bg-2`,
 `--pg-grad-start`, `--pg-grad-end`, `--pg-header-bg`, `--pg-soft`, `--pg-section`,
-`--pg-sidebar-bg`, `--pg-hover`, `--pg-border`, `--pg-line`, `--pg` and `--pg-ink`
-(plus `--pg-line-alpha` at the root). The shell uses them for its full-page background,
-header, sidebar/drawer, navigation, footer and page borders.
+`--pg-sidebar-bg`, `--pg-hover`, `--pg-border`, `--pg-line`, `--pg`, `--pg-ink`,
+`--pg-card`, `--pg-surface` for the elevated tone, and `--pg-input`) through `var(--dk-* |
+--dc-*)` references. The original light blocks still declare their 13 raw triplets and
+inherit the root fallbacks for `--pg-card`/`--pg-surface`/`--pg-input`. The shell uses the
+page tokens for its full-page background, header, sidebar/drawer, navigation, footer and
+page borders, and the dark bridge maps the global roles onto them (see §9.2).
 
-Brand teal still owns primary buttons, links and focus rings; module colours still win
-inside lessons; semantic status/difficulty colours are never replaced. Code blocks keep
-their own always-dark surfaces and VS Code-style syntax colours in both themes.
+Dark surface luminance must strictly increase from background → sidebar/header → card →
+elevated → hover, and standard dark surfaces pass the blue-channel safeguard
+(`blue ≤ max(red, green) + 12`). Brand teal still owns primary buttons, links and focus
+rings; module colours still win inside lessons; semantic status/difficulty colours are
+never replaced. Code blocks keep independent dark surfaces and their own dark syntax
+palette as documented above.
 
 #### Status, difficulty, callout and syntax tokens
 
@@ -540,7 +649,7 @@ Status and difficulty tones alias the semantic base tokens so they can never dri
 
 | Group | Tokens |
 | --- | --- |
-| Status | `--status-published` = `--success`, `--status-pending` = `--muted`, `--status-draft` = `--warning`, `--status-reference` (slate) |
+| Status | `--status-published` = `--success`, `--status-pending` = `--muted`, `--status-draft` = `--warning`, `--status-reference` (slate; dark = `--dc-syn-comment`) |
 | Difficulty | `--diff-easy` = `--success`, `--diff-medium` = `--warning`, `--diff-hard` = `--danger` |
 | Callouts | `--callout-note`, `--callout-tip`, `--callout-warn`, `--callout-interview`, `--callout-complexity` (plus matching `-soft` backgrounds) |
 | Syntax | `--syn-keyword`, `--syn-string`, `--syn-number`, `--syn-comment`, `--syn-function`, `--syn-type`, `--syn-annotation`, `--syn-punct` |
@@ -583,9 +692,10 @@ inline code, `rounded-full` for badges and progress bars.
 - `body`: `bg-bg text-ink antialiased`, sans font, fixed fallback gradient
   (`--atmosphere` at 10 % over a `--bg` → `--surface-2` linear wash), minimum height
   `100vh`. Routed screens replace this with their page identity through `.app-shell`.
-- `:focus-visible`: 2 px `accent` outline with 2 px offset and 6 px radius.
+- `:focus-visible`: 2 px `focus-ring` (`accent` teal) outline with 2 px offset and 6 px radius.
 - `::selection`: `accent` at 25 %.
-- Scrollbars: thin, `border`-coloured thumb, rounded; hover uses `muted` at 50 %.
+- Scrollbars: thin, `border`-coloured thumb, rounded; hover uses `muted` at 50 %. Dark mode
+  overrides the thumb/track with its dark divider/hover tones.
 - `prefers-reduced-motion`: all animations/transitions reduced to `0.01ms` and smooth
   scrolling disabled.
 - `input[type='search']`: browser clear/decoration buttons hidden (the app draws its own).

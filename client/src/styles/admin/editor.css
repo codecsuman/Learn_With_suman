@@ -21,6 +21,10 @@
     pointer-events: none;
   }
 
+  .dark .tiptap p.is-editor-empty:first-child::before {
+    color: rgb(var(--placeholder));
+  }
+
   .tiptap pre {
     min-height: 2.5rem;
   }

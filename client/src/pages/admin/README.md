@@ -20,18 +20,18 @@ Admin colours are layered. Each layer has one job and must not leak into another
 
 | Layer | Tokens | Owner | Used for |
 | --- | --- | --- | --- |
-| 1. Primitives | `--l1`–`--l4`, `--d1`–`--d4`, neutral anchors | `styles/themes/palette.css` | Raw supplied palette families; never referenced by components directly |
-| 2. Global theme | `--bg`, `--surface`, `--surface-2`, `--border`, `--border-control`, `--text`, `--muted`, `--accent`, `--danger`, `--success`, `--warning`, `--favorite`, `--overlay` | `styles/themes/light.css` + `dark.css` | App surfaces, readable text, brand actions, semantic status |
-| 3. Page identity | `--pg-bg`, `--pg-bg-2`, `--pg-grad-start/end`, `--pg-header-bg`, `--pg-soft`, `--pg-section`, `--pg-sidebar-bg`, `--pg-hover`, `--pg-border`, `--pg-line`, `--pg`, `--pg-ink` | `styles/pages/identities.css` | The current admin/studio page environment |
-| 4. Semantic | `--status-*`, `--diff-*`, `--topic-*`, `--callout-*`, `--syn-*`, code surfaces | `styles/tokens.css` | Published/draft/pending, difficulty, learning topics, callouts, syntax |
+| 1. Primitives | `--l1`–`--l4`, reference `--d1`–`--d4`, `--l-*` neutral anchors, `--dc-*` dark charcoal/text/accent/semantic/code primitives, `--dk-*` page families and admin foundation | `styles/themes/palette.css` | Raw supplied and dark palette values; never referenced by components directly. The D-series is kept for reference only and is no longer a dark foundation. |
+| 2. Global theme | `--bg`, `--surface`, `--surface-2`, `--surface-hover`, `--surface-sidebar`, `--border`, `--divider`, `--border-control`, `--text`, `--heading`, `--text-secondary`, `--muted`, `--placeholder`, `--text-disabled`, `--accent`, `--accent-hover`, `--accent-pressed`, `--accent-soft`, `--on-accent`, `--accent-disabled`, `--accent-disabled-text`, `--focus-ring`, `--danger`, `--danger-soft`, `--danger-hover`, `--danger-pressed`, `--on-danger`, `--success`, `--success-soft`, `--warning`, `--warning-soft`, `--info`, `--info-soft`, `--favorite`, `--overlay` | `styles/themes/light.css` + `dark.css` | App surfaces, readable text roles, brand accent states, semantic status. Light mode is unchanged and frozen by a snapshot test. |
+| 3. Page identity | `--pg-bg`, `--pg-bg-2`, `--pg-grad-start/end`, `--pg-header-bg`, `--pg-soft`, `--pg-section`, `--pg-sidebar-bg`, `--pg-hover`, `--pg-border`, `--pg-line`, `--pg`, `--pg-ink`, `--pg-card`, `--pg-surface`, `--pg-input` | `styles/pages/identities.css` | The current admin/studio page environment; dark blocks declare 16 tokens via `var(--dk-* \| --dc-*)` |
+| 4. Semantic | `--status-*`, `--diff-*`, `--topic-*`, `--callout-*`, `--syn-*`, code surfaces | `styles/tokens.css` | Published/draft/pending, difficulty, learning topics, callouts, syntax. Dark code/syntax maps to `--dc-*` and never depends on the page. |
 | 5. Component | `--pg-line-alpha`, `--ctx-line-alpha`, editor selection, code-copy alpha | `styles/tokens.css` + component sheets | Only values that genuinely belong to a shared component |
 
 ### 1.1 How a page gets its environment
 
 1. `config/pages.js` defines each identity in `PAGES`:
    `{ key, label, icon, theme: { light, dark }, admin?, studio? }`.
-   `theme.light` records the L-family intent; `theme.dark` records the D4 foundation,
-   D3 elevation and depth label.
+   `theme.light` records the L-family intent; `theme.dark` records the charcoal
+   foundation, layered elevation and depth label.
 2. `ROUTE_PAGES` maps URL patterns to keys. First match wins:
    - `/admin/login` → `sign-in` (outside `AdminShell`);
    - `/admin/questions/new` and `/admin/questions/:id/edit` → `question-editor`;
@@ -40,29 +40,38 @@ Admin colours are layered. Each layer has one job and must not leak into another
 3. `AdminShell` calls `pageForPath(location.pathname)` **once** and sets
    `data-page={page.key}` on its root `.app-shell` element. `AdminLoginPage` sets
    `data-page="sign-in"` on its `.auth-page` root because it has no shell.
-4. `styles/pages/identities.css` provides a light block and a complete `.dark` block for
-   every identity. The shell, sidebar, drawer, mobile bar, footer, mode strip and page
-   header inherit those tokens.
+4. `styles/pages/identities.css` provides the unchanged light block (13 raw triplets;
+   root fallbacks supply `--pg-card`/`--pg-surface`/`--pg-input`) and a complete `.dark`
+   block (16 `--pg*` roles referencing `--dk-*`/`--dc-*` primitives) for every identity.
+   A dark-only bridge at the end of the file re-points `--bg`, `--surface`,
+   `--surface-2`, `--surface-hover`, `--surface-sidebar`, `--divider` and `--border` to
+   the active page's tokens; light mode never matches `.dark`. The shell, sidebar,
+   drawer, mobile bar, footer, mode strip and page header inherit those tokens.
 5. Pages and components never check the route or choose a page colour.
 
 ### 1.2 Admin and studio page intents
 
-Light entries name the supplied families; dark entries always use the D4 foundation with
-D3 elevation. Exact RGB values live in `styles/pages/identities.css`.
+Light entries name the supplied L-families. Dark admin/studio entries share one charcoal
+foundation: background `#121316`, sidebar/header/drawer/input `#17191D`, card `#1D1F24`,
+elevated `#24272D`, hover `#272A31`, border `#3A3E46`. Only the identity colour varies.
+The standalone sign-in page uses its own charcoal gradient family (`#0E1516` →
+`#17130E`, card `#182325`, identity `#5CD6C8`). Raw dark values live in
+`styles/themes/palette.css`; `styles/pages/identities.css` only references them via
+`var(--dk-admin-* | --dk-*-id | --dc-*)`.
 
-| Page key | Routes | Light intent | Dark intent |
+| Page key | Routes | Light intent | Dark palette / identity |
 | --- | --- | --- | --- |
-| `sign-in` | `/admin/login` | L1 / L2 gradient, separated card | Balanced D4 + D3 |
-| `admin-dashboard` | `/admin` | L1 / L4 | Structured deep navy |
-| `admin-content` | `/admin/content` | L2 / L4 | Layered navy rows |
-| `admin-skills` | `/admin/skills` | L1 / L3 | Controlled admin variation |
-| `admin-modules` | `/admin/modules` | L2 / L3 | Layered navy |
-| `admin-questions` | `/admin/questions` | L1 / L4 | Structured navy |
-| `question-editor` | `/admin/questions/new`, `/admin/questions/:id/edit` | L1 / L4, minimal decoration | Minimal navy |
-| `admin-import` | `/admin/import` | L2 / L4 | Subtle variation |
-| `admin-backup` | `/admin/backup` | L1 / L4 | Subtle variation |
-| `admin-api` | `/admin/api` | L2 / L3 | Subtle variation; status colours preserved |
-| `not-found` | unmatched admin path | L1 / L4 | Muted navy |
+| `sign-in` | `/admin/login` | L1 / L2 gradient, separated card | Charcoal sign-in family `#0E1516 → #17130E`, identity `#5CD6C8` |
+| `admin-dashboard` | `/admin` | L1 / L4 | Shared admin foundation · `#8FB4D9` |
+| `admin-content` | `/admin/content` | L2 / L4 | Shared admin foundation · `#7CC7C9` |
+| `admin-skills` | `/admin/skills` | L1 / L3 | Shared admin foundation · `#A9C98F` |
+| `admin-modules` | `/admin/modules` | L2 / L3 | Shared admin foundation · `#D9A87C` |
+| `admin-questions` | `/admin/questions` | L1 / L4 | Shared admin foundation · `#C9A9D9` |
+| `question-editor` | `/admin/questions/new`, `/admin/questions/:id/edit` | L1 / L4, minimal decoration | Shared admin foundation · `#B8BEC8` |
+| `admin-import` | `/admin/import` | L2 / L4 | Shared admin foundation · `#86C9BF` |
+| `admin-backup` | `/admin/backup` | L1 / L4 | Shared admin foundation · `#C9B79A` |
+| `admin-api` | `/admin/api` | L2 / L3 | Shared admin foundation · `#7ED0C4`; status colours preserved |
+| `not-found` | unmatched admin path | L1 / L4 | Shared admin foundation · `#C7A9B8` |
 
 Notes:
 
@@ -83,13 +92,13 @@ opacity modifiers work everywhere.
 | `pg-soft` | `--pg-soft` | Active nav, icon tile, header-adjacent surface |
 | `pg-line` | `--pg-line` | Decorative border (paired with `--pg-line-alpha`) |
 | `pg-ink` | `--pg-ink` | Readable text on the identity surface |
-| `pg-bg`, `pg-header-bg`, `pg-section`, `pg-sidebar-bg`, `pg-hover`, `pg-border` | matching `--pg-*` | Extended page environment |
-| `bg`, `surface`, `surface-2` | `--bg`, `--surface`, `--surface-2` | Global app and card surfaces |
-| `line` | `--border` | Decorative borders and dividers |
-| `control` | `--border-control` | Inputs, selects, textareas and outlined buttons |
-| `ink`, `muted` | `--text`, `--muted` | Primary and secondary text |
-| `accent`, `accent-soft` | `--accent`, `--accent-soft` | Brand teal actions, links, focus |
-| `danger`, `success`, `warning`, `warning-soft`, `favorite` | matching | Semantic status tones |
+| `pg-bg`, `pg-bg-2`, `pg-grad-start/end`, `pg-header-bg`, `pg-section`, `pg-sidebar-bg`, `pg-hover`, `pg-border`, `pg-card`, `pg-surface`, `pg-input` | matching `--pg-*` | Extended page environment (dark card/elevated/input roles) |
+| `bg`, `surface`, `surface-2`, `surface-hover`, `surface-sidebar` | matching `--*` | Global app surfaces; in dark mode the page bridge remaps them to the active page |
+| `line`, `divider` | `--border`, `--divider` | Decorative borders and dividers |
+| `control`, `focus-ring` | `--border-control`, `--focus-ring` | Inputs, selects, textareas, outlined buttons; focus outline |
+| `ink`, `heading`, `muted`, `placeholder`, `disabled` | `--text`, `--heading`, `--muted`, `--placeholder`, `--text-disabled` | Body/heading, secondary, placeholder and disabled text |
+| `accent`, `accent-hover`, `accent-pressed`, `accent-disabled`, `accent-disabled-text`, `accent-soft` | matching | Brand teal actions, links, focus, dark button states |
+| `danger`, `danger-soft`, `danger-hover`, `danger-pressed`, `success`, `success-soft`, `warning`, `warning-soft`, `info`, `info-soft`, `favorite` | matching | Semantic status tones and soft surfaces |
 | `on-accent`, `on-danger`, `overlay` | matching | Text on solid fills; modal/drawer backdrop |
 
 ### 1.4 Rules that keep the logic clean
@@ -103,11 +112,19 @@ opacity modifiers work everywhere.
    difficulty, status and syntax highlighting keep their own tokens.
 4. **No competing page contexts.** Only the shell root (or the standalone auth page)
    carries `data-page`. Navigation items do not set their own `data-page`.
-5. **Dark mode uses no pure black or white.** D4 and its deeper navy variants form the
-   background; D3 lifts headers and panels; cards use the global dark surface.
+5. **Dark mode is charcoal, never navy, pure black or white.** Raw dark values live
+   only in `themes/palette.css` (`--dc-*` neutrals, `--dk-admin-*` shared foundation and
+   per-page identities). Each dark page block declares 16 `--pg*` tokens through `var()`
+   references; semantic tokens never reference page tokens. Surface luminance rises
+   strictly from background → sidebar/header → card → elevated → hover, and standard
+   dark surfaces pass the blue-channel safeguard (`blue ≤ max(red, green) + 12`).
 6. **Controls need a visible boundary.** `components/forms.css` applies
-   `--border-control` to inputs/selects/textareas and outlined buttons; focus styles
-   still override.
+   `--border-control` to inputs/selects/textareas and outlined buttons; dark overrides use
+   `--pg-input` for field backgrounds, `--placeholder` for placeholders and
+   `--text-disabled` for disabled text. Focus styles still override.
+7. **Light is frozen.** Light `[data-page]` blocks and theme roots are unchanged and
+   snapshot-tested (`tests/lightThemeFreeze.test.js`); dark-only changes use `.dark` or
+   `dark:` variants and never alter rendered light colours. No new `!important`.
 
 ### 1.5 Semantic tones in admin screens
 
@@ -127,13 +144,19 @@ opacity modifiers work everywhere.
 Contrast is verified by the client test suite from the actual RGB tokens, including
 alpha blends for translucent surfaces and text:
 
-- normal text and semantic tones: **4.5:1** minimum;
-- body text: **7:1** where checked;
-- large text, icons, focus marks, control boundaries and page borders: **3:1**.
+- body/lesson text: **7:1**;
+- normal text, semantic tones, soft-tint pairs, buttons, badges, placeholders, disabled
+  labels and code: **4.5:1** minimum;
+- large text, icons, focus marks, control boundaries, interactive borders and page
+  borders: **3:1**.
 
-This covers every configured page in both themes, the global brand/status tones, form
-boundaries, the mode strip, admin row hover, mobile header/nav and the auth gradient.
-Admin screens were also visually checked at 390, 768, 1024 and 1440 px in light and dark.
+This covers every configured page in both themes (applying the `.dark [data-page]`
+bridge in dark mode), global brand/status tones, form boundaries, the mode strip, admin
+row hover, mobile header/nav and the auth gradient. The dark redesign also checks dark
+card/elevated/input contrast, per-page surface hierarchy, the blue-channel safeguard and
+the dark code palette. Verification for this change was automated tests plus the
+production build only; no browser screenshot, Playwright, axe or Lighthouse pass was
+available in this environment.
 
 ---
 
@@ -186,9 +209,10 @@ No nav item sets its own `data-page`.
 
 #### AdminLoginPage — `/admin/login`
 
-Centred `.auth-page` with a full-page L1/L2 (dark D4/D3) gradient, brand row, and a
-separated `.auth-card` containing username, password, show/hide toggle, submit button
-and inline error. Already signed-in owners are redirected to their destination.
+Centred `.auth-page` with a full-page L1/L2 gradient (dark charcoal `#0E1516` →
+`#17130E`), brand row, and a separated `.auth-card` (`#182325` in dark) containing
+username, password, show/hide toggle, submit button and inline error. Already
+signed-in owners are redirected to their destination.
 
 #### AdminDashboardPage — `/admin`
 

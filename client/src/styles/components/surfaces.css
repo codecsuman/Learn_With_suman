@@ -21,6 +21,11 @@
     transform: translateY(-2px);
   }
 
+  .dark .surface-card-hover:hover {
+    background-color: rgb(var(--surface-2));
+    border-color: rgb(var(--accent) / 0.55);
+  }
+
   .section-label {
     font-size: 0.7rem;
     font-weight: 700;

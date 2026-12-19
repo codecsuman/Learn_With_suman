@@ -1,38 +1,57 @@
 /* ---------------------------------------------------------------------------
    Layer 2 — global dark theme tokens
-   Navy surfaces generated from D4/D3, readable D1/D2 text, and the same brand
-   teal actions and semantic status families as light mode.
+   Calm charcoal surfaces and text, a restrained teal action colour, and
+   semantic status families. Page identities override only page atmosphere
+   tokens in pages/identities.css; raw values live in themes/palette.css.
    --------------------------------------------------------------------------- */
 
 .dark {
   color-scheme: dark;
 
   /* Surfaces and text */
-  --bg: var(--d-night);
-  --surface: var(--d-surface);
-  --surface-2: var(--d-surface-2);
-  --border: var(--d-border);
-  --text: var(--d1);
-  --muted: var(--d-muted);
+  --bg: var(--dc-bg);
+  --surface: var(--dc-card);
+  --surface-2: var(--dc-elevated);
+  --surface-hover: var(--dc-hover);
+  --surface-sidebar: var(--dc-sidebar);
+  --border: var(--dc-border);
+  --divider: var(--dc-divider);
+  --text: var(--dc-body);
+  --heading: var(--dc-heading);
+  --text-secondary: var(--dc-secondary);
+  --muted: var(--dc-muted);
+  --placeholder: var(--dc-placeholder);
+  --text-disabled: var(--dc-disabled);
 
   /* Interactive controls keep a 3:1 boundary against dark surfaces. */
-  --border-control: var(--d-control-border);
+  --border-control: var(--dc-control-border);
+  --focus-ring: var(--dc-focus-ring);
 
   /* Brand actions and links — intentionally independent of page identities. */
-  --accent: 45 212 191;
-  --accent-soft: 11 58 55;
-  --on-accent: 9 19 36;
+  --accent: var(--dc-accent);
+  --accent-hover: var(--dc-accent-hover);
+  --accent-pressed: var(--dc-accent-pressed);
+  --accent-soft: var(--dc-accent-soft);
+  --on-accent: var(--dc-on-accent);
+  --accent-disabled: var(--dc-accent-disabled);
+  --accent-disabled-text: var(--dc-accent-disabled-text);
 
   /* Semantic status colours — never derived from a page palette. */
-  --danger: 252 165 165;
-  --success: 74 222 128;
-  --warning: 251 191 36;
-  --warning-soft: 56 42 7;
-  --favorite: 251 191 36;
-  --on-danger: 9 19 36;
+  --danger: var(--dc-danger);
+  --danger-soft: var(--dc-danger-soft);
+  --danger-hover: var(--dc-danger-hover);
+  --danger-pressed: var(--dc-danger-pressed);
+  --on-danger: var(--dc-on-danger);
+  --success: var(--dc-success);
+  --success-soft: var(--dc-success-soft);
+  --warning: var(--dc-warning);
+  --warning-soft: var(--dc-warning-soft);
+  --info: var(--dc-info);
+  --info-soft: var(--dc-info-soft);
+  --favorite: var(--dc-favorite);
 
   /* Backdrop and fallback atmosphere (page shells replace the atmosphere). */
-  --overlay: 9 18 38;
-  --atmosphere: var(--d3);
-  --shadow-color: 8 16 33;
+  --overlay: var(--dc-overlay);
+  --atmosphere: var(--dc-accent);
+  --shadow-color: var(--dc-shadow);
 }

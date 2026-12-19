@@ -102,7 +102,7 @@ export default function AdminLoginPage() {
                   onChange={(event) => setUsername(event.target.value)}
                   disabled={submitting}
                   className="h-10 w-full rounded-lg border border-line bg-bg pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60"
-                  placeholder="owner"
+                  placeholder="Suman"
                 />
               </div>
             </div>
