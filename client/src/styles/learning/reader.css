@@ -42,6 +42,11 @@
     max-height: 20rem;
   }
 
+  .side-notes textarea {
+    min-height: 5.25rem;
+    max-height: 16rem;
+  }
+
   .sticky-notes-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -88,7 +93,7 @@
     }
   }
 
-  @container topic (min-width: 62rem) {
+  @container topic (min-width: 52rem) {
     .topic-reader-grid {
       grid-template-columns: minmax(0, 1fr) 16rem;
       grid-template-areas: 'body tools';

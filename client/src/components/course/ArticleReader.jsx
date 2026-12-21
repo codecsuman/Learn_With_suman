@@ -17,6 +17,7 @@ import TopicBadge from '../ui/TopicBadge.jsx';
 import ExportMenu from '../ExportMenu.jsx';
 import NoteEditor from '../NoteEditor.jsx';
 import TopicStickyNote from '../TopicStickyNote.jsx';
+import SideNotes from '../SideNotes.jsx';
 import StudyControls from '../StudyControls.jsx';
 import { moduleColor, moduleIcon } from '../../config/modulePalette.js';
 import { difficultyFor } from '../../config/difficulty.js';
@@ -172,17 +173,7 @@ export default function ArticleReader({ article, all, courseId }) {
         )}
       </nav>
 
-      <div className={!pending && prepared.toc.length > 0 ? 'topic-reader-grid' : undefined}>
-        {!pending && prepared.toc.length > 0 && (
-        <aside className="topic-tools" aria-label="Topic contents">
-            <details open className="topic-contents rounded-xl border border-line bg-surface p-4">
-              <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
-                <List size={15} className="ctx-text" aria-hidden="true" /> On this page
-              </summary>
-              <div className="mt-3"><TableOfContents toc={prepared.toc} /></div>
-            </details>
-        </aside>
-        )}
+      <div className="topic-reader-grid">
         <div className="topic-body min-w-0">
           <header className="border-b border-line pb-6">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
@@ -347,6 +338,17 @@ export default function ArticleReader({ article, all, courseId }) {
           </nav>
         </div>
 
+        <aside className="topic-tools" aria-label="Topic contents and notes">
+          {!pending && prepared.toc.length > 0 && (
+            <details open className="topic-contents rounded-xl border border-line bg-surface p-4">
+              <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+                <List size={15} className="ctx-text" aria-hidden="true" /> On this page
+              </summary>
+              <div className="mt-3"><TableOfContents toc={prepared.toc} /></div>
+            </details>
+          )}
+          <SideNotes topicId={article.id} />
+        </aside>
       </div>
     </div>
   );
