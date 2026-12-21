@@ -55,5 +55,7 @@
   input[class]:not([type='checkbox']):not([type='radio']), select[class], textarea[class] { font-size: 1rem; }
   button, summary { min-height: 2.75rem; }
   button[aria-label], .app-mobile-header a[aria-label] { min-width: 2.75rem; }
-  .code-copy { position: static; display: block; margin: 0.35rem 0 0 auto; min-height: 2.75rem; }
+  .code-shell { --code-header-height: 3.2rem; --code-copy-height: 2.75rem; }
+  .code-lang { left: 0.75rem; max-width: calc(100% - 7rem); }
+  .code-copy { right: 0.5rem; min-height: var(--code-copy-height); }
 }
