@@ -32,7 +32,7 @@ export function RowControls({
   busy = false,
 }) {
   return (
-    <div className="flex items-center gap-0.5">
+    <div className="flex flex-wrap items-center gap-0.5">
       {busy && <Loader2 size={14} className="mr-1 animate-spin text-muted" aria-hidden="true" />}
       <IconAction label={`Move ${name} up`} onClick={onUp} disabled={upDisabled || busy}>
         <ArrowUp size={15} aria-hidden="true" />

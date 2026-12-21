@@ -16,6 +16,7 @@ import LessonView from '../components/LessonView.jsx';
 import ModuleTypeReader from '../components/ModuleTypeReader.jsx';
 import ExportMenu from '../components/ExportMenu.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
+import TopicStickyNote from '../components/TopicStickyNote.jsx';
 import { DetailSkeleton } from '../components/LoadingState.jsx';
 import { plural } from '../utilities/format.js';
 
@@ -137,8 +138,8 @@ export default function ModulePage() {
           />
         </div>
       ) : isQa ? (
-        <div className="mt-8 grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-          <aside className="rounded-card border border-line bg-surface p-3 shadow-card lg:sticky lg:top-6">
+        <div className="module-layout mt-8">
+          <aside className="module-index min-w-0 rounded-card border border-line bg-surface p-3 shadow-card">
             <h2 className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted">
               In this module
             </h2>
@@ -228,6 +229,9 @@ export default function ModulePage() {
           <ModuleTypeReader moduleId={module.id} type={module.type} />
         </div>
       )}
+      <div className="mt-8">
+        <TopicStickyNote topicId={`module:${module.id}`} title={module.title} heading="Module notes" />
+      </div>
     </div>
   );
 }

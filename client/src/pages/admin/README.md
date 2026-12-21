@@ -167,11 +167,11 @@ or Firefox/WebKit check was performed.
 ```text
 /admin/login                     AdminLoginPage        (.auth-page, data-page="sign-in")
 /admin/*  ── RequireOwner ──►     AdminShell
-                                 ├─ desktop aside   .app-sidebar (fixed, w-64, lg+)
+                                 ├─ desktop aside   .app-sidebar (sticky, reserved grid column, lg+)
                                  ├─ mobile header   .app-mobile-header (sticky h-14, <lg)
                                  ├─ mobile drawer   .app-drawer-panel + bg-overlay/45
                                  ├─ mode strip      .admin-strip ("Studio"/"Admin" + page label)
-                                 ├─ main            .app-main (mx-auto max-w-7xl)
+                                 ├─ main            .app-main (mx-auto, max-width 120rem)
                                  └─ footer          .app-footer
 ```
 

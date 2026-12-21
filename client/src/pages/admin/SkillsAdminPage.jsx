@@ -279,7 +279,7 @@ export default function SkillsAdminPage() {
                     </div>
                   </form>
                 ) : (
-                  <div className="flex items-center gap-3">
+                  <div className="admin-row">
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/admin/modules?skillId=${skill.id}`}

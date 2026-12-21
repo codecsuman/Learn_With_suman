@@ -52,7 +52,7 @@ const NAV_GROUPS = [
 
 function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-4">
+    <div className="sidebar-content flex h-full flex-col gap-6 overflow-y-auto p-4">
       <Link to="/admin" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg px-1">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent shadow-sm">
           <ShieldCheck size={19} aria-hidden="true" />
@@ -164,7 +164,7 @@ export default function AdminShell() {
   return (
     <div className="app-shell admin-shell min-h-screen text-ink" data-page={page.key}>
       <a href="#admin-main" className="skip-link">Skip to content</a>
-      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 border-r backdrop-blur lg:block">
+      <aside className="app-sidebar border-r backdrop-blur">
         <AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} />
       </aside>
 
@@ -200,15 +200,15 @@ export default function AdminShell() {
         <div className="min-h-0 flex-1"><AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} onNavigate={() => setDrawerOpen(false)} /></div>
       </Modal>
 
-      <div className="lg:pl-64">
+      <div className="app-workspace">
         <div className="admin-strip flex items-center justify-between px-4 py-1 text-[10px] font-bold uppercase tracking-[0.14em] sm:px-6 lg:px-8">
           <span>{page.studio ? 'Studio' : 'Admin'}</span>
           <span className="font-medium normal-case tracking-normal text-pg-ink/80">{page.label}</span>
         </div>
-        <main id="admin-main" tabIndex={-1} className="app-main mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main id="admin-main" tabIndex={-1} className="app-main mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <Outlet />
         </main>
-        <footer className="app-footer mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-8 text-xs text-muted sm:px-6 lg:px-8">
+        <footer className="app-footer mx-auto flex w-full flex-wrap items-center justify-between gap-2 px-4 pb-8 text-xs text-muted sm:px-6 lg:px-8">
           <span>Admin changes write directly to your local MongoDB.</span>
           <span>Code content files are edited in your editor under server/content/courses.</span>
         </footer>

@@ -6,6 +6,7 @@ import TypeBadge from './TypeBadge.jsx';
 import ExportMenu from './ExportMenu.jsx';
 import StudyControls from './StudyControls.jsx';
 import NoteEditor from './NoteEditor.jsx';
+import TopicStickyNote from './TopicStickyNote.jsx';
 import { formatDate } from '../utilities/format.js';
 
 function NavControl({ direction, id, onNavigate }) {
@@ -78,51 +79,53 @@ export default function LessonArticle({ question, module, navigation, onNavigate
   const nextId = navigation?.nextId ?? null;
 
   return (
-    <article
-      ref={articleRef}
-      className="scroll-mt-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-7"
-    >
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <TypeBadge type={module?.type} />
-        {question.updatedAt && <span>Updated {formatDate(question.updatedAt)}</span>}
-        <span className="ml-auto">
-          <ExportMenu scope="question" id={question.id} />
-        </span>
-      </div>
+    <div ref={articleRef} className="topic-reader-container scroll-mt-20">
+        <article className="topic-body min-w-0 rounded-card border border-line bg-surface p-5 shadow-card sm:p-7">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <TypeBadge type={module?.type} />
+            {question.updatedAt && <span>Updated {formatDate(question.updatedAt)}</span>}
+            <span className="ml-auto">
+              <ExportMenu scope="question" id={question.id} />
+            </span>
+          </div>
 
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-        {question.title}
-      </h1>
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            {question.title}
+          </h1>
 
-      {question.tags?.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
-          {question.tags.map((tag) => (
-            <li
-              key={tag}
-              className="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs text-muted"
-            >
-              #{tag}
-            </li>
-          ))}
-        </ul>
-      )}
+          {question.tags?.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
+              {question.tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs text-muted"
+                >
+                  #{tag}
+                </li>
+              ))}
+            </ul>
+          )}
 
-      <StudyControls questionId={question.id} />
+          <StudyControls questionId={question.id} />
 
-      <div className="mt-6 border-t border-line pt-6">
-        {question.answer ? (
-          <AnswerRenderer html={question.answer} />
-        ) : (
-          <p className="text-sm text-muted">This item has no answer content yet.</p>
-        )}
-      </div>
+          <div className="mt-6 border-t border-line pt-6">
+            {question.answer ? (
+              <AnswerRenderer html={question.answer} />
+            ) : (
+              <p className="text-sm text-muted">This item has no answer content yet.</p>
+            )}
+          </div>
 
-      <NoteEditor key={question.id} questionId={question.id} />
+          <NoteEditor key={question.id} questionId={question.id} />
+          <div className="mt-8">
+            <TopicStickyNote topicId={question.id} title={question.title} />
+          </div>
 
-      <nav aria-label="Lesson navigation" className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-5">
-        <NavControl direction="previous" id={previousId} onNavigate={onNavigate} />
-        <NavControl direction="next" id={nextId} onNavigate={onNavigate} />
-      </nav>
-    </article>
+          <nav aria-label="Lesson navigation" className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-5">
+            <NavControl direction="previous" id={previousId} onNavigate={onNavigate} />
+            <NavControl direction="next" id={nextId} onNavigate={onNavigate} />
+          </nav>
+        </article>
+    </div>
   );
 }

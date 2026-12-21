@@ -7,6 +7,7 @@ import EmptyState from './EmptyState.jsx';
 import ErrorState from './ErrorState.jsx';
 import ExportMenu from './ExportMenu.jsx';
 import PromptCard from './PromptCard.jsx';
+import TopicStickyNote from './TopicStickyNote.jsx';
 import { DetailSkeleton } from './LoadingState.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import { formatDate, plural } from '../utilities/format.js';
@@ -53,10 +54,10 @@ function ItemHeading({ question, index, icon: Icon }) {
 
 function NotesReader({ questions }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-start">
+    <div className="notes-layout">
       <nav
         aria-label="In this module"
-        className="hidden rounded-card border border-line bg-surface p-3 shadow-card lg:sticky lg:top-6 lg:block"
+        className="module-index min-w-0 rounded-card border border-line bg-surface p-3 shadow-card"
       >
         <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted">Contents</p>
         <ol className="space-y-0.5">
@@ -74,17 +75,18 @@ function NotesReader({ questions }) {
         </ol>
       </nav>
 
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         {questions.map((question, index) => (
           <article
             key={question.id}
             id={`item-${question.id}`}
-            className="scroll-mt-6 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
+            className="min-w-0 scroll-mt-20 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
           >
             <ItemHeading question={question} index={index} icon={NotebookPen} />
             <div className="mt-4 border-t border-line pt-4">
               <AnswerRenderer html={question.answer} />
             </div>
+            <div className="mt-4"><TopicStickyNote topicId={question.id} title={question.title} /></div>
           </article>
         ))}
       </div>
@@ -98,12 +100,13 @@ function CheatsheetReader({ questions }) {
       {questions.map((question) => (
         <article
           key={question.id}
-          className="rounded-card border border-line bg-surface p-4 shadow-card"
+          className="min-w-0 rounded-card border border-line bg-surface p-4 shadow-card"
         >
           <ItemHeading question={question} icon={Table2} />
           <div className="mt-3 border-t border-line pt-3 text-sm">
             <AnswerRenderer html={question.answer} />
           </div>
+          <div className="mt-4"><TopicStickyNote topicId={question.id} title={question.title} /></div>
         </article>
       ))}
     </div>
@@ -123,6 +126,7 @@ function RoadmapReader({ questions }) {
             <div className="mt-3 border-t border-line pt-3">
               <AnswerRenderer html={question.answer} />
             </div>
+            <div className="mt-4"><TopicStickyNote topicId={question.id} title={question.title} /></div>
           </article>
         </li>
       ))}

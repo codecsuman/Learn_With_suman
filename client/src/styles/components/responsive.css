@@ -32,6 +32,8 @@
 
   .modal-drawer[open] { display: flex; flex-direction: column; }
   .app-main { overflow-wrap: anywhere; }
+  .app-main :where(.grid) > * { min-width: 0; }
+  .app-main :where(input, select, textarea) { max-width: 100%; }
   .app-shell, .auth-page { min-height: 100dvh; }
   .app-mobile-nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .app-drawer-panel { padding-bottom: env(safe-area-inset-bottom, 0px); }

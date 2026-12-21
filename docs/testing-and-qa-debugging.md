@@ -1,5 +1,27 @@
 # Testing, QA and Debugging — Personal MERN LMS
 
+## Responsive layout and note-board release — 2026-12-21
+
+- Server: **187/187 tests passed**, 37 suites, guarded `lms_test` database.
+- Client: **44/44 tests passed**, including legacy note migration, multi-note persistence,
+  deletion/reload behavior, invalid data protection, storage failures and text export.
+- Content validation: **1384 entities, 0 errors**. ESLint and the production build passed.
+- Browser: **48 distinct Chromium tests passed** across the responsive and workflow runs.
+  The 38 responsive/accessibility checks passed, covering all route examples at 17 widths
+  from 320 to 3840 px in both themes, focus containment, short landscape dialogs,
+  wide code/tables, clipboard content and axe scans. The six note-board and four owner
+  workflows then passed; accessibility was also rerun after the color-field label fix
+  (11/11 checks in the final workflow run).
+- New note coverage: migration of existing reminders, multiple notes, titles, color selection,
+  pin order, search after deletion, clipboard copy, complete text downloads, undo,
+  reload persistence, independent module/topic notes, bottom placement, invalid storage,
+  failed-save recovery and sidebar/note geometry through **5120 px**.
+- Browser fixtures use only `lms_browser_test`. Their startup script now builds with
+  `VITE_API_URL=/api` and `NODE_ENV=production` before serving, preventing local development
+  API settings from redirecting browser tests to port 5000.
+- Mobile and desktop screenshots were visually reviewed. Physical devices, Firefox,
+  WebKit and screen readers remain unverified. Earlier results below are historical.
+
 > **Current automated status (2026-12-19/20):**
 > - Server: **187 tests, 187 passed, 0 failed, 37 suites** (~160 s) against `lms_test` using
 >   `npm --prefix server test`.

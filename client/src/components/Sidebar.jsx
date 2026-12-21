@@ -65,7 +65,7 @@ export default function Sidebar({ onNavigate }) {
   const contentOverall = progress?.contentOverall;
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4">
+    <div className="sidebar-content flex h-full flex-col gap-5 overflow-y-auto p-4">
       <Link to="/" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg px-1">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent shadow-sm">
           <GraduationCap size={20} aria-hidden="true" />
@@ -104,7 +104,7 @@ export default function Sidebar({ onNavigate }) {
         </div>
       )}
 
-      <div className="min-h-0 flex-1">
+      <div className="flex-1">
         <div className="mb-2 flex items-center justify-between px-2.5">
           <h2 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
             <Library size={12} aria-hidden="true" />

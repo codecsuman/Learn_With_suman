@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, ClipboardCopy, ExternalLink, MessageSquare } from 'lucide-react';
 import AnswerRenderer from './AnswerRenderer.jsx';
 import ExportMenu from './ExportMenu.jsx';
+import TopicStickyNote from './TopicStickyNote.jsx';
 import { copyText } from '../utilities/enhanceAnswer.js';
 
 /**
@@ -145,6 +146,7 @@ export default function PromptCard({ question, context = null }) {
         </span>
       </div>
 
+      <div className="mt-4"><TopicStickyNote topicId={question.id} title={question.title} /></div>
       <span role="status" aria-live="polite" className="sr-only">
         {status === 'copied'
           ? 'Prompt copied to clipboard.'

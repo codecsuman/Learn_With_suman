@@ -4,6 +4,107 @@
    --------------------------------------------------------------------------- */
 
 @layer components {
+  .course-layout, .module-layout, .notes-layout, .topic-reader-grid {
+    display: grid;
+    min-width: 0;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .course-syllabus-panel {
+    max-height: min(28rem, 55dvh);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .topic-reader-container {
+    min-width: 0;
+    container: topic / inline-size;
+  }
+
+  .topic-tools {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+  }
+
+  .topic-sticky-note {
+    min-width: 0;
+    border: 1px solid rgb(var(--accent) / 0.3);
+    border-top: 3px solid rgb(var(--accent) / 0.7);
+    border-radius: 0.85rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, rgb(var(--accent-soft)), rgb(var(--surface)));
+    box-shadow: theme('boxShadow.card');
+  }
+
+  .topic-sticky-note textarea {
+    max-height: 20rem;
+  }
+
+  .sticky-notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+  }
+
+  .sticky-note-card {
+    --note-tint: var(--accent);
+    min-width: 0;
+    border: 1px solid rgb(var(--note-tint) / 0.35);
+    border-top: 3px solid rgb(var(--note-tint));
+    border-radius: 0.75rem;
+    padding: 0.85rem;
+    background: linear-gradient(140deg, rgb(var(--note-tint) / 0.09), rgb(var(--surface)));
+  }
+
+  .sticky-note-card[data-note-color='gold'] { --note-tint: var(--warning); }
+  .sticky-note-card[data-note-color='green'] { --note-tint: var(--success); }
+  .sticky-note-card[data-note-color='blue'] { --note-tint: var(--info); }
+  .sticky-note-card[data-note-color='rose'] { --note-tint: var(--danger); }
+
+  .topic-contents nav {
+    max-height: 18rem;
+    max-height: min(18rem, 35dvh);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  @container workspace (min-width: 68rem) {
+    .course-layout { grid-template-columns: 17rem minmax(0, 1fr); }
+    .course-layout > aside { position: sticky; top: 1.5rem; }
+    .course-syllabus-panel { max-height: calc(100dvh - 3rem); }
+  }
+
+  @container workspace (min-width: 60rem) {
+    .module-layout { grid-template-columns: 16rem minmax(0, 1fr); }
+    .notes-layout { grid-template-columns: 14rem minmax(0, 1fr); }
+    .module-index {
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100dvh - 3rem);
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  @container topic (min-width: 62rem) {
+    .topic-reader-grid {
+      grid-template-columns: minmax(0, 1fr) 16rem;
+      grid-template-areas: 'body tools';
+      gap: 2rem;
+    }
+    .topic-body { grid-area: body; }
+    .topic-tools {
+      grid-area: tools;
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100dvh - 3rem);
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+  }
+
   .reader-progress-track {
     height: 3px;
     background: rgb(var(--border) / 0.65);

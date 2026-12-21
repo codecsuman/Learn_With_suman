@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, FileDown, FileText, Presentation } from 'lucide-react';
 import { apiBaseUrl } from '../api/client.js';
 
@@ -11,10 +11,37 @@ const FORMATS = [
 /** Download links for one question, module or skill. Public reads; no session needed. */
 export default function ExportMenu({ scope, id, label = 'Export' }) {
   const detailsRef = useRef(null);
+  const optionsRef = useRef(null);
+  const [open, setOpen] = useState(false);
   const disabled = !scope || !id;
 
+  useEffect(() => {
+    if (!open) return undefined;
+    function positionOptions() {
+      const options = optionsRef.current;
+      if (!options) return;
+      options.style.transform = '';
+      options.style.bottom = '';
+      const rect = options.getBoundingClientRect();
+      const viewportWidth = document.documentElement.clientWidth;
+      const shift = Math.max(16 - rect.left, Math.min(0, viewportWidth - 16 - rect.right));
+      options.style.transform = `translateX(${shift}px)`;
+      const trigger = detailsRef.current?.querySelector('summary').getBoundingClientRect();
+      if (trigger && rect.bottom > window.innerHeight - 80 && trigger.top > rect.height + 16) {
+        options.style.bottom = 'calc(100% + 0.25rem)';
+      }
+    }
+    positionOptions();
+    window.addEventListener('resize', positionOptions);
+    window.addEventListener('scroll', positionOptions, { passive: true });
+    return () => {
+      window.removeEventListener('resize', positionOptions);
+      window.removeEventListener('scroll', positionOptions);
+    };
+  }, [open]);
+
   return (
-    <details ref={detailsRef} className="relative">
+    <details ref={detailsRef} onToggle={(event) => setOpen(event.currentTarget.open)} className="relative">
       <summary
         aria-label={label ? `${label} ${scope}` : `Export ${scope}`}
         aria-disabled={disabled || undefined}
@@ -30,7 +57,7 @@ export default function ExportMenu({ scope, id, label = 'Export' }) {
         <ChevronDown size={13} aria-hidden="true" className="text-muted" />
       </summary>
 
-      <ul className="export-options absolute right-0 z-20 mt-1 rounded-xl border border-line bg-surface p-1 shadow-lift">
+      <ul ref={optionsRef} className="export-options absolute right-0 z-20 mt-1 rounded-xl border border-line bg-surface p-1 shadow-lift">
         {FORMATS.map(({ format, label: formatLabel, hint, icon: Icon }) => (
           <li key={format}>
             <a

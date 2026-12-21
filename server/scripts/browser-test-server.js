@@ -1,4 +1,17 @@
 // Local, disposable browser-test environment. Never reads the real database URI.
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+// Build explicitly for this server: a normal development build may target port 5000.
+const build = spawnSync(process.execPath, [
+  fileURLToPath(new URL('../../client/node_modules/vite/bin/vite.js', import.meta.url)), 'build',
+], {
+  cwd: fileURLToPath(new URL('../../client/', import.meta.url)),
+  env: { ...process.env, NODE_ENV: 'production', VITE_API_URL: '/api' },
+  stdio: 'inherit',
+});
+if (build.error || build.status !== 0) throw build.error ?? new Error(`Browser test build failed (${build.status})`);
+
 process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/lms_browser_test';
 process.env.JWT_SECRET = 'browser-tests-only-session-secret-00000000001';
@@ -8,7 +21,6 @@ process.env.ALLOWED_ORIGINS = 'http://127.0.0.1:4175';
 const { default: express } = await import('express');
 const { default: mongoose } = await import('mongoose');
 const { default: bcrypt } = await import('bcryptjs');
-const { fileURLToPath } = await import('node:url');
 const { createApp } = await import('../src/app.js');
 const { Owner } = await import('../src/models/Owner.js');
 const { Skill } = await import('../src/models/Skill.js');

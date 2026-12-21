@@ -31,11 +31,13 @@ declared through `--dk-*` primitives in `styles/themes/palette.css`.
 
 Every learner page renders inside `layouts/AppShell.jsx`:
 
-- **Desktop (`lg+`)** — fixed sidebar `w-64` on the left, content offset with `lg:pl-64`.
+- **Desktop (`lg+`)** — sticky sidebar in a reserved grid column, sized with
+  `clamp(15rem, 12vw, 19rem)` so navigation and content cannot overlap.
 - **Mobile (`< lg`)** — sticky `h-14` header with menu button, logo, search shortcut and
   compact theme toggle; navigation opens in an overlay drawer (`w-72 max-w-[85vw]`).
 - **Bottom tab bar (`< sm`)** — Home, Courses, Search, Revision, More.
-- **Main region** — `mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:py-8 lg:px-8`.
+- **Main region** — `.app-main` uses the available width up to 120rem and exposes the
+  `workspace` container for layouts that respond to their actual available space.
 - **Skip link** — `Skip to content` → `#main-content`.
 - **Page identity** — `AppShell` sets `data-page={pageForPath(pathname).key}` once on its
   root element. Components use only page environment tokens (`pg`, `pg-soft`, `pg-line`,
@@ -155,12 +157,11 @@ The same component renders three views depending on the route params.
 
 ### 3.2 Course overview (`/courses/:courseId`)
 
-- **Layout:** two-column grid on desktop
-  `lg:grid-cols-[300px_minmax(0,1fr)]`:
-  - **Left:** sticky syllabus (`sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto`) using
-    `CourseSyllabus`.
+- **Layout:** `.course-layout` becomes two columns when the workspace has at least 68rem:
+  - **Left:** sticky, independently scrollable syllabus using `CourseSyllabus`.
   - **Right:** content column.
-  - On mobile the syllabus collapses into a `<details>` panel.
+  - The same collapsible `<details>` panel appears above the lesson on smaller screens.
+    One syllabus instance preserves filter and expansion state across resizes.
 - **Top bar:** `All courses` back link and a source note (`Markdown source under
   server/content/courses` or `Stored in MongoDB`).
 - **CourseOverview hero card:** gradient header
@@ -180,6 +181,19 @@ The same component renders three views depending on the route params.
   `ArticleReader`, which also receives `all` entities for navigation.
 - Loading uses inline skeleton blocks (`skeleton h-4 …`), error uses `ErrorState`, and the
   sidebar/syllabus stays visible.
+- `TopicStickyNote` provides a short reminder for every topic, including pending topics.
+  Each section supports up to 25 notes with titles, five color choices, pinning, search,
+  copying, a text download, last-edited timestamps and undo for the latest deletion.
+  Existing single notes load into the new collection without removing the original
+  storage entry. Invalid saved data is protected from editing until loading succeeds.
+  Notes save immediately in local browser storage, work without sign-in, and are shared
+  by users of that browser profile. They do not sync across devices. Existing private
+  owner notes continue to use the study API.
+- Notes appear at the end of each lesson, module, submodule and course section. Module
+  notes share the same storage key in the course overview and the direct module page.
+- `.topic-reader-container` exposes the `topic` container. At 62rem the table of contents
+  occupies a sticky right column; below that it appears above the lesson. The same note
+  component is available in question, notes, cheat sheet, roadmap and prompt readers.
 
 ### Important logic
 
@@ -191,8 +205,8 @@ The same component renders three views depending on the route params.
 
 ### Key classes
 
-`surface-card`, `surface-card-hover`, `lg:grid-cols-[300px_minmax(0,1fr)]`, `sticky top-6`,
-`max-h-[calc(100vh-3rem)]`, `overflow-y-auto`, `bg-gradient-to-br`, `from-accent-soft/80`,
+`surface-card`, `surface-card-hover`, `course-layout`, `course-syllabus-panel`,
+`topic-reader-grid`, `topic-tools`, `topic-sticky-note`, `bg-gradient-to-br`, `from-accent-soft/80`,
 `via-surface`, `to-surface`, `section-label`, `skeleton`, `animate-rise`.
 
 ---

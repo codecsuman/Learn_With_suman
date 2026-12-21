@@ -19,7 +19,7 @@
 ![Node](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?style=flat-square&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-214_passing-success?style=flat-square&logo=checkmarx&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-279_passing-success?style=flat-square&logo=checkmarx&logoColor=white)
 ![License](https://img.shields.io/badge/License-Personal-orange?style=flat-square)
 
 </div>
@@ -52,13 +52,14 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 
 | 📚 Parts | 🧩 Modules | 🎯 Learning Topics | 📄 Markdown Files | ✅ Tests |
 |:---:|:---:|:---:|:---:|:---:|
-| **6** | **61** | **1204** | **1316** | **214** |
+| **6** | **61** | **1204** | **1316** | **279** |
 
 </div>
 
-Automated verification currently covers **187 server tests** (37 suites, `lms_test`) and **38 client
-tests** (theme, palette, accessibility/contrast, syntax highlighting, request pool). Playwright + axe
-cover Chromium at 320–3840 px in both themes; physical devices, Firefox/WebKit and screen readers
+Automated verification currently covers **187 server tests** (37 suites, `lms_test`), **44 client
+tests** and **48 Chromium browser tests** (responsive layouts, accessibility, note boards and owner
+workflows). The route matrix covers 320–3840 px in both themes, with extra sidebar/note checks up
+to 5120 px. Physical devices, Firefox/WebKit and screen readers
 remain unverified.
 
 ---
@@ -79,6 +80,8 @@ remain unverified.
 - ☕ **Java + DSA + Placement Preparation** course: 6 parts, 61 modules
 - 📑 GeeksforGeeks-style reader with sticky syllabus, table of contents and reading progress bar
 - ✅ Done, ⭐ Favorite, 📝 Private notes and 🔁 Revision for every article
+- 🗒️ Browser notes at the end of lessons, modules and submodules: multiple reminders, titles,
+  colors, pinning, search, copy, text downloads and undo delete. Existing single notes are preserved.
 - 🛠️ Owner **Content Manager** with preparation tracker and validation
 
 ### 🔐 Owner / Admin
@@ -252,16 +255,17 @@ See [`docs/deployment.md`](docs/deployment.md) for Docker, PM2, Atlas, HTTPS and
 
 ```bash
 npm --prefix server test                   # 187 server tests (37 suites, lms_test)
-npm --prefix client test                   # 38 client tests (theme, palette, contrast, highlighting, request pool)
+npm --prefix client test                   # 44 client tests, including note storage and migration
 npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix client run build              # production build
 npm --prefix server run content:validate   # 1384 entities, 0 errors
 npm run prod:check                         # validate + server tests + client tests + build
 ```
 
-The latest recorded production build emitted **1837 modules** (main JS 294.36 kB / gzip 93.88 kB; lazy
-editor chunk 437.14 kB / gzip 138.31 kB; CSS 84.85 kB / gzip 16.75 kB) with no chunk-size warning. These
-are automated checks; the Playwright matrix covers Chromium at 320–3840 px in both themes, while
+The production build passes with lazy route chunks and no chunk-size warning. Browser tests build
+their own client against the isolated same-origin API, so a local development API setting cannot
+redirect test requests to the real server. The Playwright matrix covers Chromium at 320–3840 px
+in both themes, with additional note/sidebar checks up to 5120 px, while
 real-device/Firefox/WebKit/screen-reader QA remains manual and is tracked in
 [`docs/testing-and-qa-debugging.md`](docs/testing-and-qa-debugging.md).
 

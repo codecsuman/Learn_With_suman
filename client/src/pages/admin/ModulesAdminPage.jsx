@@ -374,7 +374,7 @@ export default function ModulesAdminPage() {
                         </div>
                       </form>
                     ) : (
-                      <div className="flex items-center gap-3">
+                      <div className="admin-row">
                         <div className="min-w-0 flex-1">
                           <Link
                             to={`/admin/questions?skillId=${skillId}&moduleId=${module.id}`}
@@ -388,7 +388,7 @@ export default function ModulesAdminPage() {
                         </div>
                         <Link
                           to={`/admin/questions/new?moduleId=${module.id}`}
-                          className="hidden rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-ink sm:inline-flex"
+                          className="inline-flex rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-ink"
                         >
                           Add question
                         </Link>

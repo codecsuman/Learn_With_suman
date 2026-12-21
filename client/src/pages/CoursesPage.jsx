@@ -20,6 +20,7 @@ import ErrorState from '../components/ErrorState.jsx';
 import ExportMenu from '../components/ExportMenu.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
+import TopicStickyNote from '../components/TopicStickyNote.jsx';
 import { CardGridSkeleton } from '../components/LoadingState.jsx';
 import { listContent, readContent, listOwnerContent, readOwnerContent } from '../api/content.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -321,7 +322,7 @@ function CourseOverview({ course, all, progress, owner }) {
     );
     const entry = progressById.get(module.id);
     return (
-      <li key={module.id} className="surface-card p-4">
+      <li key={module.id} className="surface-card min-w-0 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="text-base font-bold leading-snug text-ink">{module.title}</h3>
@@ -367,6 +368,10 @@ function CourseOverview({ course, all, progress, owner }) {
             This module’s material has not been supplied yet.
           </p>
         )}
+        <div className="mt-4 border-t border-line pt-4">
+          <TopicStickyNote topicId={`module:${module.id}`} title={module.title}
+            heading={byId.get(module.parentRef)?.kind === 'module' ? 'Submodule notes' : 'Module notes'} headingLevel={4} />
+        </div>
       </li>
     );
   };
@@ -462,8 +467,8 @@ function CourseOverview({ course, all, progress, owner }) {
             groups.map(({ part, modules: partModules }) => (
               <section key={part?.id ?? 'all'} className="space-y-3">
                 {part && (
-                  <div className="flex items-center gap-2 pt-2">
-                    <span className="section-label">{part.title}</span>
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <h2 className="section-label min-w-0">{part.title}</h2>
                     <span className="h-px flex-1 bg-line" aria-hidden="true" />
                     <span className="text-[11px] text-muted">
                       {plural(partModules.length, 'module')}
@@ -473,6 +478,9 @@ function CourseOverview({ course, all, progress, owner }) {
                 <ul className="grid gap-3 md:grid-cols-2">
                   {partModules.map(renderModuleCard)}
                 </ul>
+                {part && (
+                  <TopicStickyNote topicId={`part:${part.id}`} title={part.title} heading="Section notes" headingLevel={3} />
+                )}
               </section>
             ))
           )}
@@ -557,33 +565,22 @@ export default function CoursesPage() {
         </span>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="hidden lg:block">
-          <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-card">
+      <div className="course-layout">
+        <aside className="min-w-0">
+          <details open className="course-syllabus-panel rounded-2xl border border-line bg-surface p-4 shadow-card">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">Browse course syllabus</summary>
+            <div className="mt-3">
             <CourseSyllabus
               all={all}
               courseId={course.id}
               articleId={articleId}
               progress={progress}
             />
-          </div>
+            </div>
+          </details>
         </aside>
 
         <div className="min-w-0 space-y-5">
-          <details className="rounded-2xl border border-line bg-surface p-4 shadow-card lg:hidden">
-            <summary className="cursor-pointer text-sm font-semibold text-ink">
-              Course syllabus
-            </summary>
-            <div className="mt-3">
-              <CourseSyllabus
-                all={all}
-                courseId={course.id}
-                articleId={articleId}
-                progress={progress}
-              />
-            </div>
-          </details>
-
           {articleId ? (
             selected.loading && !selected.data ? (
               <div className="surface-card p-6" role="status">

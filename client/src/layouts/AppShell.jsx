@@ -39,7 +39,7 @@ export default function AppShell() {
         Skip to content
       </a>
 
-      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 border-r backdrop-blur lg:block">
+      <aside className="app-sidebar border-r backdrop-blur">
         <Sidebar />
       </aside>
 
@@ -84,17 +84,17 @@ export default function AppShell() {
         <div className="min-h-0 flex-1"><Sidebar onNavigate={() => setDrawerOpen(false)} /></div>
       </Modal>
 
-      <div className="lg:pl-64">
+      <div className="app-workspace">
         <main
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
-          className="app-main mx-auto w-full max-w-7xl px-4 pb-24 pt-6 focus:outline-none sm:px-6 sm:pb-8 sm:pt-8 lg:px-8"
+          className="app-main mx-auto w-full px-4 pb-24 pt-6 focus:outline-none sm:px-6 sm:pb-8 sm:pt-8 lg:px-8"
         >
           <Outlet />
         </main>
 
-        <footer className="app-footer mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-24 text-xs leading-relaxed text-muted sm:px-6 sm:pb-8 lg:px-8">
+        <footer className="app-footer mx-auto flex w-full flex-wrap items-center justify-between gap-2 px-4 pb-24 text-xs leading-relaxed text-muted sm:px-6 sm:pb-8 lg:px-8">
           <span>Learn With Suman · local-first learning workspace</span>
           <span>Courses in Markdown · answers and study state in MongoDB</span>
         </footer>
@@ -126,6 +126,9 @@ export default function AppShell() {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
+          aria-label="Open all navigation features"
+          aria-expanded={drawerOpen}
+          aria-haspopup="dialog"
           className="app-mobile-tab flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-muted"
         >
           <MoreHorizontal size={18} aria-hidden="true" />

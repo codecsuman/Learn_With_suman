@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,6 +16,7 @@ import DifficultyBadge from '../ui/DifficultyBadge.jsx';
 import TopicBadge from '../ui/TopicBadge.jsx';
 import ExportMenu from '../ExportMenu.jsx';
 import NoteEditor from '../NoteEditor.jsx';
+import TopicStickyNote from '../TopicStickyNote.jsx';
 import StudyControls from '../StudyControls.jsx';
 import { moduleColor, moduleIcon } from '../../config/modulePalette.js';
 import { difficultyFor } from '../../config/difficulty.js';
@@ -67,14 +68,11 @@ function TableOfContents({ toc }) {
 }
 
 export default function ArticleReader({ article, all, courseId }) {
-  const { byId } = useMemo(() => {
-    const map = new Map(all.map((entity) => [entity.id, entity]));
-    return { byId: map };
-  }, [all]);
+  const byId = useMemo(() => new Map(all.map((entity) => [entity.id, entity])), [all]);
 
   const prepared = useMemo(() => prepareArticle(article.answerHtml), [article.answerHtml]);
   const articleRef = useRef(null);
-  const [scrollPercent, setScrollPercent] = useState(0);
+  const progressRef = useRef(null);
 
   // Reading progress for the article body (not the whole page).
   useEffect(() => {
@@ -87,7 +85,11 @@ export default function ArticleReader({ article, all, courseId }) {
       const viewport = window.innerHeight || 800;
       const total = Math.max(rect.height - viewport * 0.35, 1);
       const passed = Math.max(0, Math.min(total, viewport * 0.3 - rect.top));
-      setScrollPercent(Math.round((passed / total) * 100));
+      const percent = Math.round((passed / total) * 100);
+      if (progressRef.current) {
+        progressRef.current.style.width = `${percent}%`;
+        progressRef.current.setAttribute('aria-valuenow', String(percent));
+      }
     };
     const onScroll = () => {
       if (frame === null) frame = window.requestAnimationFrame(update);
@@ -133,10 +135,11 @@ export default function ArticleReader({ article, all, courseId }) {
     `/courses/${encodeURIComponent(courseId)}/articles/${encodeURIComponent(id)}`;
 
   return (
-    <div className="min-w-0 animate-rise" data-module={contextColor ?? undefined}>
+    <div className="topic-reader-container min-w-0 animate-rise" data-module={contextColor ?? undefined}>
       <div className="sticky top-14 z-10 -mx-1 mb-5 lg:top-0">
         <div className="reader-progress-track overflow-hidden rounded-full">
-          <div className="reader-progress-fill" style={{ width: `${scrollPercent}%` }} />
+          <div ref={progressRef} className="reader-progress-fill" style={{ width: '0%' }}
+            role="progressbar" aria-label="Reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0} />
         </div>
       </div>
 
@@ -169,8 +172,18 @@ export default function ArticleReader({ article, all, courseId }) {
         )}
       </nav>
 
-      <div className="grid gap-8 2xl:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="min-w-0">
+      <div className={!pending && prepared.toc.length > 0 ? 'topic-reader-grid' : undefined}>
+        {!pending && prepared.toc.length > 0 && (
+        <aside className="topic-tools" aria-label="Topic contents">
+            <details open className="topic-contents rounded-xl border border-line bg-surface p-4">
+              <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+                <List size={15} className="ctx-text" aria-hidden="true" /> On this page
+              </summary>
+              <div className="mt-3"><TableOfContents toc={prepared.toc} /></div>
+            </details>
+        </aside>
+        )}
+        <div className="topic-body min-w-0">
           <header className="border-b border-line pb-6">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
               <span className="ctx-bg ctx-text inline-flex items-center gap-1 rounded-full px-2.5 py-1">
@@ -262,18 +275,6 @@ export default function ArticleReader({ article, all, courseId }) {
             </div>
           ) : (
             <>
-              {prepared.toc.length > 1 && (
-                <details className="mt-6 rounded-xl border border-line bg-surface p-4 2xl:hidden">
-                  <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
-                    <List size={15} className="ctx-text" aria-hidden="true" />
-                    On this page
-                  </summary>
-                  <div className="mt-3">
-                    <TableOfContents toc={prepared.toc} />
-                  </div>
-                </details>
-              )}
-
               <div ref={articleRef} className="mt-7">
                 <AnswerRenderer html={prepared.html} className="max-w-reader" />
               </div>
@@ -290,11 +291,15 @@ export default function ArticleReader({ article, all, courseId }) {
                     </span>
                   </div>
                   <StudyControls questionId={article.id} showRevision />
-                  <NoteEditor questionId={article.id} />
+                  <NoteEditor key={article.id} questionId={article.id} />
                 </section>
               )}
             </>
           )}
+
+          <div className="mt-8">
+            <TopicStickyNote topicId={article.id} title={article.title} />
+          </div>
 
           <nav aria-label="Article navigation" className="mt-10 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
             {previous ? (
@@ -342,16 +347,6 @@ export default function ArticleReader({ article, all, courseId }) {
           </nav>
         </div>
 
-        <aside className="hidden 2xl:block">
-          {prepared.toc.length > 0 && (
-            <div className="sticky top-8 max-h-[calc(100vh-4rem)] overflow-y-auto border-l border-line pl-4">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">
-                On this page
-              </p>
-              <TableOfContents toc={prepared.toc} />
-            </div>
-          )}
-        </aside>
       </div>
     </div>
   );

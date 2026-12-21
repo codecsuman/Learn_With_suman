@@ -247,7 +247,7 @@ export default function QuestionsAdminPage() {
                 <ul className="admin-list rounded-card border border-line bg-surface shadow-card">
                   {questions.map((question, index) => (
                     <li key={question.id} className="p-3 sm:p-4">
-                      <div className="flex items-center gap-3">
+                      <div className="admin-row">
                         <div className="min-w-0 flex-1">
                           <Link
                             to={`/admin/questions/${question.id}/edit`}
@@ -267,7 +267,7 @@ export default function QuestionsAdminPage() {
                         </div>
                         <Link
                           to={`/questions/${question.id}`}
-                          className="hidden rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-ink sm:inline-flex"
+                          className="inline-flex rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-ink"
                         >
                           View
                         </Link>

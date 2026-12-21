@@ -18,6 +18,7 @@
   }
 
   .app-sidebar {
+    display: none;
     border-color: rgb(var(--pg-border));
     background-color: rgb(var(--pg-sidebar-bg));
     background-image: radial-gradient(
@@ -60,9 +61,44 @@
 
   .app-main {
     min-width: 0;
+    max-width: 120rem;
+    container: workspace / inline-size;
+  }
+
+  .app-workspace {
+    min-width: 0;
+  }
+
+  .sidebar-content {
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .sidebar-content > * {
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
+  @media (min-width: 1024px) {
+    .app-shell {
+      display: grid;
+      grid-template-columns: clamp(15rem, 12vw, 19rem) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .app-sidebar {
+      display: block;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+      min-width: 0;
+      z-index: 30;
+    }
   }
 
   .app-footer {
+    max-width: 120rem;
     border-top: 1px solid rgb(var(--pg-border));
     padding-top: 0.9rem;
     color: rgb(var(--muted));
