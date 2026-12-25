@@ -1,4 +1,4 @@
-import { byOrder, buildTree, descendantsOf } from '../utilities/contentTree.js';
+import { byOrder, buildTree, descendantsOf, isMarkableTopic, markableTopicIds } from '../utilities/contentTree.js';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -20,6 +20,7 @@ import ErrorState from '../components/ErrorState.jsx';
 import ExportMenu from '../components/ExportMenu.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
+import StudyDoneCheckbox from '../components/StudyDoneCheckbox.jsx';
 import TopicStickyNote from '../components/TopicStickyNote.jsx';
 import { CardGridSkeleton } from '../components/LoadingState.jsx';
 import { listContent, readContent, listOwnerContent, readOwnerContent } from '../api/content.js';
@@ -270,6 +271,7 @@ function Catalog({ all, progress, loading, error, reload }) {
 }
 
 function CourseOverview({ course, all, progress, owner }) {
+  const { canTrack, trackingReason, toggleDone, toggleManyDone } = useStudy();
   const { byId, children } = useMemo(() => buildTree(all), [all]);
   const nodes = useMemo(() => descendantsOf(course.id, children), [course.id, children]);
   const modules = nodes.filter((entity) => entity.kind === 'module');
@@ -296,6 +298,21 @@ function CourseOverview({ course, all, progress, owner }) {
   }, [progress]);
 
   const courseProgress = progressById.get(course.id);
+  const doneIds = useMemo(
+    () =>
+      new Set([
+        ...(progress?.doneContentIds ?? []),
+        ...(progress?.doneQuestionIds ?? []),
+      ]),
+    [progress],
+  );
+  const checkboxState = (ids) => {
+    const doneCount = ids.reduce((count, id) => count + (doneIds.has(id) ? 1 : 0), 0);
+    return {
+      allDone: ids.length > 0 && doneCount === ids.length,
+      someDone: doneCount > 0 && doneCount < ids.length,
+    };
+  };
 
   const groups = parts.length
     ? parts.map((part) => ({
@@ -321,16 +338,31 @@ function CourseOverview({ course, all, progress, owner }) {
       (entity) => !entity.contentStatus || entity.contentStatus === 'published',
     );
     const entry = progressById.get(module.id);
+    const moduleMarkableIds = markableTopicIds(module.id, children);
+    const moduleDone = checkboxState(moduleMarkableIds);
     return (
       <li key={module.id} className="surface-card min-w-0 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="text-base font-bold leading-snug text-ink">{module.title}</h3>
-            <p className="mt-1 text-xs text-muted">
-              {published.length > 0
-                ? `${published.length} of ${topicRows.length} topics published`
-                : 'Material not supplied yet'}
-            </p>
+          <div className="flex min-w-0 items-start gap-1">
+            {moduleMarkableIds.length > 0 && (
+              <StudyDoneCheckbox
+                className="-ml-2 -mt-1.5"
+                checked={moduleDone.allDone}
+                indeterminate={moduleDone.someDone}
+                disabled={!canTrack}
+                disabledReason={trackingReason}
+                label={moduleDone.allDone ? `Mark ${module.title} as not done` : `Mark ${module.title} as done`}
+                onToggle={(next) => toggleManyDone(moduleMarkableIds, next)}
+              />
+            )}
+            <div className="min-w-0">
+              <h3 className="text-base font-bold leading-snug text-ink">{module.title}</h3>
+              <p className="mt-1 text-xs text-muted">
+                {published.length > 0
+                  ? `${published.length} of ${topicRows.length} topics published`
+                  : 'Material not supplied yet'}
+              </p>
+            </div>
           </div>
           {entry?.total > 0 && (
             <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted">
@@ -343,11 +375,23 @@ function CourseOverview({ course, all, progress, owner }) {
           <ul className="mt-3 space-y-1 border-t border-line/70 pt-3">
             {topicRows.map((topic) => {
               const locked = topic.contentStatus && topic.contentStatus !== 'published';
+              const markable = isMarkableTopic(topic);
+              const done = doneIds.has(topic.id);
               return (
-                <li key={topic.id}>
+                <li key={topic.id} className="flex items-center gap-1">
+                  {markable && (
+                    <StudyDoneCheckbox
+                      className="-ml-2"
+                      checked={done}
+                      disabled={!canTrack}
+                      disabledReason={trackingReason}
+                      label={done ? `Mark ${topic.title} as not done` : `Mark ${topic.title} as done`}
+                      onToggle={(next) => toggleDone(topic.id, next)}
+                    />
+                  )}
                   <Link
                     to={courseHref(topic, course.id)}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-ink/85 transition hover:bg-surface-2 hover:text-accent"
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-ink/85 transition hover:bg-surface-2 hover:text-accent"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <FileText size={13} className="shrink-0 text-muted" aria-hidden="true" />
@@ -464,25 +508,40 @@ function CourseOverview({ course, all, progress, owner }) {
               description="Add modules from the admin dashboard or create a code-based module from the content authoring commands."
             />
           ) : (
-            groups.map(({ part, modules: partModules }) => (
-              <section key={part?.id ?? 'all'} className="space-y-3">
-                {part && (
-                  <div className="flex flex-wrap items-center gap-2 pt-2">
-                    <h2 className="section-label min-w-0">{part.title}</h2>
-                    <span className="h-px flex-1 bg-line" aria-hidden="true" />
-                    <span className="text-[11px] text-muted">
-                      {plural(partModules.length, 'module')}
-                    </span>
-                  </div>
-                )}
-                <ul className="grid gap-3 md:grid-cols-2">
-                  {partModules.map(renderModuleCard)}
-                </ul>
-                {part && (
-                  <TopicStickyNote topicId={`part:${part.id}`} title={part.title} heading="Section notes" headingLevel={3} />
-                )}
-              </section>
-            ))
+            groups.map(({ part, modules: partModules }) => {
+              const partMarkableIds = part ? markableTopicIds(part.id, children) : [];
+              const partDone = checkboxState(partMarkableIds);
+              return (
+                <section key={part?.id ?? 'all'} className="space-y-3">
+                  {part && (
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                      {partMarkableIds.length > 0 && (
+                        <StudyDoneCheckbox
+                          className="-ml-2"
+                          checked={partDone.allDone}
+                          indeterminate={partDone.someDone}
+                          disabled={!canTrack}
+                          disabledReason={trackingReason}
+                          label={partDone.allDone ? `Mark ${part.title} as not done` : `Mark ${part.title} as done`}
+                          onToggle={(next) => toggleManyDone(partMarkableIds, next)}
+                        />
+                      )}
+                      <h2 className="section-label min-w-0">{part.title}</h2>
+                      <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                      <span className="text-[11px] text-muted">
+                        {plural(partModules.length, 'module')}
+                      </span>
+                    </div>
+                  )}
+                  <ul className="grid gap-3 md:grid-cols-2">
+                    {partModules.map(renderModuleCard)}
+                  </ul>
+                  {part && (
+                    <TopicStickyNote topicId={`part:${part.id}`} title={part.title} heading="Section notes" headingLevel={3} />
+                  )}
+                </section>
+              );
+            })
           )}
         </div>
       </div>

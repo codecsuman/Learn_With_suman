@@ -206,6 +206,9 @@ export const ROUTE_PAGES = [
   [/^\/admin\/import\/?$/, 'admin-import'],
   [/^\/admin\/backup\/?$/, 'admin-backup'],
   [/^\/admin\/api\/?$/, 'admin-api'],
+  // Learner progress shares the dashboard's calm admin palette identity so the
+  // frozen theme snapshots stay unchanged while the screen gets its own route.
+  [/^\/admin\/learners\/?$/, 'admin-dashboard'],
   [/^\/admin\/?$/, 'admin-dashboard'],
 ];
 

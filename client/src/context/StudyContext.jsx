@@ -2,18 +2,26 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createRequestPool } from '../utilities/requestPool.js';
 import { useAuth } from './AuthContext.jsx';
 import {
+  ensureGuestSession,
   getProgress,
   getStudyState,
   setFavorite as saveFavorite,
   setProgress as saveProgress,
+  setProgressBulk as saveProgressBulk,
   setRevisionResult as saveRevisionResult,
 } from '../api/lms.js';
 
 /**
- * Owner-only study state. The provider keeps aggregate progress in one place so
- * marking an item done updates the home, skill and module pages immediately.
+ * Shared study state for the signed-in owner and anonymous guest browsers.
+ *
+ * Checkbox progress (`canTrack`) works for both identities and is stored in
+ * MongoDB. Owner-only tools (favourites, notes, revision) keep using
+ * `signedIn`, which is true only for the owner account.
  */
 const StudyContext = createContext(null);
+
+const isCanceled = (error) =>
+  error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError' || error?.name === 'AbortError';
 
 export function StudyProvider({ children }) {
   const { owner, checking } = useAuth();
@@ -21,44 +29,116 @@ export function StudyProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [favoriteTick, setFavoriteTick] = useState(0);
+  const [guestId, setGuestId] = useState(null);
+  const [guestStatus, setGuestStatus] = useState('idle');
+  const [guestError, setGuestError] = useState(null);
+  const [guestAttempt, setGuestAttempt] = useState(0);
+
   const ownerId = owner?.id ?? null;
+  const learnerKey = ownerId ? `owner:${ownerId}` : guestId ? `guest:${guestId}` : null;
   const currentOwner = useRef(ownerId);
   currentOwner.current = ownerId;
+  const currentLearner = useRef(learnerKey);
+  currentLearner.current = learnerKey;
   const refreshGeneration = useRef(0);
   const progressOwner = useRef(null);
-  const statePool = useMemo(() => createRequestPool((id, signal) => ownerId ? getStudyState(id, signal) : Promise.reject(new Error('Sign in to load study state.'))), [ownerId]);
+  const progressRef = useRef(null);
+  progressRef.current = progressOwner.current === learnerKey ? progress : null;
+
+  // Signed-out visitors get an anonymous browser session stored in a signed
+  // HttpOnly cookie. The owner cookie always takes precedence when present.
+  useEffect(() => {
+    if (checking) return undefined;
+    if (owner) {
+      setGuestId(null);
+      setGuestStatus('idle');
+      setGuestError(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    setGuestStatus('starting');
+    setGuestError(null);
+    ensureGuestSession(controller.signal)
+      .then((data) => {
+        if (cancelled) return;
+        setGuestId(data.guestId);
+        setGuestStatus('ready');
+      })
+      .catch((requestError) => {
+        if (cancelled || isCanceled(requestError)) return;
+        setGuestStatus('error');
+        setGuestError(requestError);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [checking, owner, guestAttempt]);
+
+  // If a guest cookie expires while the page is open, start a fresh anonymous
+  // session instead of leaving the checkboxes stuck. Owner 401s are handled by
+  // AuthContext first; once owner becomes null this effect boots guest mode.
+  useEffect(() => {
+    const onUnauthorized = () => {
+      if (currentOwner.current) return;
+      if (!currentLearner.current?.startsWith('guest:')) return;
+      setGuestId(null);
+      setGuestStatus('idle');
+      setGuestAttempt((value) => value + 1);
+    };
+    window.addEventListener('lms:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('lms:unauthorized', onUnauthorized);
+  }, []);
+
+  const statePool = useMemo(
+    () =>
+      createRequestPool((id, signal) =>
+        learnerKey
+          ? getStudyState(id, signal)
+          : Promise.reject(new Error('Study progress is not ready yet.')),
+      ),
+    [learnerKey],
+  );
   useEffect(() => () => statePool.clear(), [statePool]);
 
-  const refresh = useCallback(async (signal) => {
-    if (currentOwner.current !== ownerId) return null;
-    const generation = ++refreshGeneration.current;
-    const active = () => !signal?.aborted && currentOwner.current === ownerId && generation === refreshGeneration.current;
-    if (!ownerId) {
-      setProgress(null);
-      setError(null);
-      return null;
-    }
-    setLoading(true);
-    try {
-      const data = await getProgress(signal);
-      if (!active()) return null;
-      progressOwner.current = ownerId;
-      setProgress(data);
-      setError(null);
-      return data;
-    } catch (requestError) {
-      if (!active()) return null;
-      if (requestError?.code === 'ERR_CANCELED' || requestError?.name === 'CanceledError') return null;
-      setError(requestError);
-      return null;
-    } finally {
-      if (active()) setLoading(false);
-    }
-  }, [ownerId]);
+  const refresh = useCallback(
+    async (signal) => {
+      if (currentLearner.current !== learnerKey) return null;
+      const generation = ++refreshGeneration.current;
+      const active = () =>
+        !signal?.aborted &&
+        currentLearner.current === learnerKey &&
+        generation === refreshGeneration.current;
+      if (!learnerKey) {
+        setProgress(null);
+        setError(null);
+        return null;
+      }
+      setLoading(true);
+      try {
+        const data = await getProgress(signal);
+        if (!active()) return null;
+        progressOwner.current = learnerKey;
+        setProgress(data);
+        setError(null);
+        return data;
+      } catch (requestError) {
+        if (!active()) return null;
+        if (isCanceled(requestError)) return null;
+        setError(requestError);
+        return null;
+      } finally {
+        if (active()) setLoading(false);
+      }
+    },
+    [learnerKey],
+  );
 
   useEffect(() => {
     if (checking) return undefined;
-    if (!owner) {
+    if (!learnerKey) {
       setProgress(null);
       setLoading(false);
       setError(null);
@@ -68,15 +148,78 @@ export function StudyProvider({ children }) {
     const controller = new AbortController();
     refresh(controller.signal);
     return () => controller.abort();
-  }, [checking, owner, refresh]);
+  }, [checking, learnerKey, refresh]);
+
+  // Optimistic done-ids update: checkboxes react immediately, then the server
+  // write and full progress refresh confirm the exact totals. On failure the
+  // previous values are restored before the error is surfaced.
+  const setLocalDone = useCallback((entries) => {
+    setProgress((current) => {
+      if (!current) return current;
+      const doneContentIds = new Set(current.doneContentIds ?? []);
+      const doneQuestionIds = new Set(current.doneQuestionIds ?? []);
+      for (const [rawId, value] of entries) {
+        const id = String(rawId ?? '');
+        if (!id) continue;
+        const target = id.startsWith('file:') ? doneContentIds : doneQuestionIds;
+        if (value) target.add(id);
+        else target.delete(id);
+      }
+      return {
+        ...current,
+        doneContentIds: [...doneContentIds],
+        doneQuestionIds: [...doneQuestionIds],
+      };
+    });
+  }, []);
+
+  const snapshotDone = useCallback((ids) => {
+    const current = progressRef.current;
+    const done = new Set([
+      ...(current?.doneContentIds ?? []),
+      ...(current?.doneQuestionIds ?? []),
+    ]);
+    return [...new Set((ids ?? []).filter(Boolean).map(String))].map((id) => [id, done.has(id)]);
+  }, []);
 
   const toggleDone = useCallback(
     async (questionId, done) => {
-      const data = await saveProgress(questionId, done);
-      await refresh();
-      return data.study;
+      if (!learnerKey) throw new Error('Study progress is not ready yet.');
+      const key = learnerKey;
+      const snapshot = snapshotDone([questionId]);
+      setLocalDone([[questionId, done]]);
+      try {
+        const data = await saveProgress(questionId, done);
+        if (currentLearner.current === key) await refresh();
+        return data.study;
+      } catch (requestError) {
+        if (currentLearner.current === key) setLocalDone(snapshot);
+        if (currentLearner.current === key) await refresh();
+        throw requestError;
+      }
     },
-    [refresh],
+    [learnerKey, refresh, setLocalDone, snapshotDone],
+  );
+
+  const toggleManyDone = useCallback(
+    async (ids, done) => {
+      if (!learnerKey) throw new Error('Study progress is not ready yet.');
+      const key = learnerKey;
+      const uniqueIds = [...new Set((ids ?? []).filter(Boolean))];
+      if (!uniqueIds.length) return null;
+      const snapshot = snapshotDone(uniqueIds);
+      setLocalDone(uniqueIds.map((id) => [id, done]));
+      try {
+        const data = await saveProgressBulk(uniqueIds, done);
+        if (currentLearner.current === key) await refresh();
+        return data;
+      } catch (requestError) {
+        if (currentLearner.current === key) setLocalDone(snapshot);
+        if (currentLearner.current === key) await refresh();
+        throw requestError;
+      }
+    },
+    [learnerKey, refresh, setLocalDone, snapshotDone],
   );
 
   const toggleFavorite = useCallback(
@@ -100,18 +243,34 @@ export function StudyProvider({ children }) {
 
   const loadState = useCallback((questionId, signal) => statePool.read(questionId, signal), [statePool]);
 
+  const canTrack = Boolean(owner) || Boolean(guestId);
+  let trackingReason = undefined;
+  if (!canTrack) {
+    if (checking || guestStatus === 'idle' || guestStatus === 'starting') {
+      trackingReason = 'Setting up your study progress…';
+    } else if (guestStatus === 'error') {
+      trackingReason = 'Could not start study progress. Reload to try again.';
+    } else {
+      trackingReason = 'Study progress is not ready yet.';
+    }
+  }
+
   const value = useMemo(
     () => ({
-      progress: progressOwner.current === ownerId ? progress : null,
+      progress: progressOwner.current === learnerKey ? progress : null,
       loading,
       error,
       refresh,
       toggleDone,
+      toggleManyDone,
       toggleFavorite,
       saveRevision,
       loadState,
       favoriteTick,
       signedIn: Boolean(owner),
+      canTrack,
+      trackingReason,
+      guestError,
     }),
     [
       progress,
@@ -119,12 +278,16 @@ export function StudyProvider({ children }) {
       error,
       refresh,
       toggleDone,
+      toggleManyDone,
       toggleFavorite,
       saveRevision,
       loadState,
       favoriteTick,
       owner,
-      ownerId,
+      learnerKey,
+      canTrack,
+      trackingReason,
+      guestError,
     ],
   );
 

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Database,
   FileUp,
+  Users,
   X,
 } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle.jsx';
@@ -23,7 +24,10 @@ import { pageForPath } from '../config/pages.js';
 const NAV_GROUPS = [
   {
     label: 'Overview',
-    items: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true }],
+    items: [
+      { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/admin/learners', label: 'Learner progress', icon: Users },
+    ],
   },
   {
     label: 'Code content',

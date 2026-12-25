@@ -20,3 +20,20 @@ export function descendantsOf(id, children, visited = new Set()) {
   const next = new Set(visited).add(id);
   return (children.get(id) ?? []).flatMap(child => [child, ...descendantsOf(child.id, children, next)]);
 }
+
+/**
+ * Learning topics that can be ticked in the study checklist: published learning
+ * articles only. Source references, drafts and pending topics stay outside the
+ * completion totals and do not get a checkbox.
+ */
+export function isMarkableTopic(entity) {
+  if (!entity || entity.kind !== 'article' || entity.role === 'reference') return false;
+  if (entity.source === 'file') {
+    return !entity.contentStatus || entity.contentStatus === 'published';
+  }
+  return true;
+}
+
+export function markableTopicIds(id, children) {
+  return descendantsOf(id, children).filter(isMarkableTopic).map((entity) => entity.id);
+}

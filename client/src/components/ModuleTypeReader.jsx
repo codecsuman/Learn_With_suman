@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, ExternalLink, ListOrdered, NotebookPen, Table2 } from 'lucide-react';
+import { ExternalLink, ListOrdered, NotebookPen, Table2 } from 'lucide-react';
 import { getModuleContent } from '../api/lms.js';
 import { useApiResource } from '../utilities/useApiResource.js';
 import AnswerRenderer from './AnswerRenderer.jsx';
@@ -7,29 +7,34 @@ import EmptyState from './EmptyState.jsx';
 import ErrorState from './ErrorState.jsx';
 import ExportMenu from './ExportMenu.jsx';
 import PromptCard from './PromptCard.jsx';
+import StudyDoneCheckbox from './StudyDoneCheckbox.jsx';
 import TopicStickyNote from './TopicStickyNote.jsx';
 import { DetailSkeleton } from './LoadingState.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import { formatDate, plural } from '../utilities/format.js';
 
 function ItemHeading({ question, index, icon: Icon }) {
-  const { progress } = useStudy();
+  const { progress, canTrack, trackingReason, toggleDone } = useStudy();
   const done = progress?.doneQuestionIds?.includes(question.id);
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <h2 className="flex items-start gap-2 text-lg font-semibold leading-snug text-ink">
-          {typeof index === 'number' && (
-            <span className="mt-0.5 text-sm font-semibold text-accent">{index + 1}.</span>
-          )}
-          <span>{question.title}</span>
-          {done && (
-            <span title="Done" className="mt-1 inline-flex shrink-0 items-center text-accent">
-              <Check size={14} aria-hidden="true" />
-              <span className="sr-only">Done</span>
-            </span>
-          )}
-        </h2>
+        <div className="flex items-start gap-2">
+          <StudyDoneCheckbox
+            className="-ml-2 -mt-1.5"
+            checked={Boolean(done)}
+            disabled={!canTrack}
+            disabledReason={trackingReason}
+            label={done ? `Mark ${question.title} as not done` : `Mark ${question.title} as done`}
+            onToggle={(next) => toggleDone(question.id, next)}
+          />
+          <h2 className="flex min-w-0 items-start gap-2 text-lg font-semibold leading-snug text-ink">
+            {typeof index === 'number' && (
+              <span className="mt-0.5 text-sm font-semibold text-accent">{index + 1}.</span>
+            )}
+            <span className="min-w-0">{question.title}</span>
+          </h2>
+        </div>
         {question.tags.length > 0 && (
           <p className="mt-1 text-xs text-muted">
             {question.tags.map((tag) => `#${tag}`).join('  ')}

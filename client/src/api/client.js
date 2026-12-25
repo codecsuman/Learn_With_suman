@@ -36,7 +36,7 @@ api.interceptors.response.use(
     // owner state, but never for the two auth probes themselves.
     if (status === 401 && typeof window !== 'undefined') {
       const url = error.config?.url ?? '';
-      if (!/\/(auth\/login|auth\/me)$/.test(url)) {
+      if (!/\/(auth\/login|auth\/me|study\/guest\/session)$/.test(url)) {
         window.dispatchEvent(new CustomEvent('lms:unauthorized'));
       }
     }

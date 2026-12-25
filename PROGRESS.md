@@ -6,9 +6,197 @@ No passwords, tokens or personal learning content belong in this file.
 > **Historical entries note:** phase logs below are retained as written at their snapshot dates. Older
 > statements such as "client has no automated tests", "181 tests", "1,821 modules" or pending-topic counts
 > are superseded by the current entries at the top and by the current code. Current verified totals are
-> 187 server tests / 37 suites, 38 client tests, 1384 content entities / 0 validation errors, 1204 published
-> learning articles / 0 pending topics, a passing client build (1837 modules), and 42 passing Playwright
-> browser tests in Chromium.
+> 199 server tests / 42 suites, 47 client tests, 1384 content entities / 0 validation errors, 1204 published
+> learning articles / 0 pending topics, a passing client build (1844 modules), and 70 Playwright browser
+> tests defined in Chromium (targeted run coverage is recorded in the latest entries).
+
+## Guest checkbox progress + admin learner progress — 2026-12-25
+
+**Verdict: passed (server suite, client unit suite, lint, production build, content validation and targeted Chromium browser/DB checks including guest persistence, isolation and admin reset); full 70-test browser matrix in one run, Firefox/WebKit, physical devices and screen-reader QA not run.**
+
+- **Behaviour:** signed-out visitors no longer get disabled checkboxes. `StudyContext` automatically calls
+  `POST /api/study/guest/session`, which mints an anonymous `guest_<uuid>` identity in a signed HttpOnly
+  `lms_guest` cookie (`SameSite=Lax`, `Secure` in production, default 365 days via `GUEST_SESSION_DAYS`).
+  The same large clickable checkbox blocks now work for guests on database questions and published file
+  learning articles, persist in MongoDB across reloads in that browser, and clear the row when unchecked.
+  Guests only persist `done`; favourites, notes, revision, admin, content writes, backup and auth remain
+  owner-only (`signedIn`/`requireOwner`), while done controls use `canTrack`/`trackingReason`/`requireLearner`.
+  An owner cookie always wins; a guest token placed in `lms_session` is rejected, and stale/expired guest
+  cookies are recovered by bootstrapping a fresh anonymous browser session.
+- **Backend:** separate `GuestStudyState` and `GuestContentStudyState` collections keep guest rows isolated
+  from owner `StudyState` / `ContentStudyState` (never merged). Added `requireLearner` and
+  `studyScope`; owner and guest progress routes now share the learner scope while owner-only fields stay
+  untouched. Added owner-only `GET /api/admin/guests` and `DELETE /api/admin/guests/:guestId/progress`;
+  reset deletes both question and file guest rows. Question deletion now also cascades guest question rows.
+  Owner backup compatibility is unchanged (anonymous guest rows are intentionally not exported).
+- **Admin UI:** new `/admin/learners` page (reusing the `admin-dashboard` page identity to keep frozen theme
+  snapshots unchanged) shows the owner’s own progress across database skills and every file course, plus
+  each anonymous guest browser with last activity, completed-item links and an inline confirmation/reset
+  flow. `AdminShell` adds the **Learner progress** nav item under Overview. Pre-existing owner edits in
+  `client/src/components/ExportMenu.jsx` / `client/e2e/layout-overlap.spec.js` remain untouched.
+- **Files:** server `config/env.js`, `services/authService.js`, `services/guestService.js`,
+  `middleware/requireOwner.js`, new `middleware/requireLearner.js`, new `services/studyScope.js`, new
+  `models/GuestStudyState.js`, new `models/GuestContentStudyState.js`, `controllers/studyController.js`,
+  `controllers/contentStudyController.js`, `services/contentStudyService.js`, new
+  `controllers/guestController.js`, `controllers/questionController.js`, `routes/study.js`,
+  `routes/admin.js`, `routes/index.js`, new `tests/guestStudy.phase18.test.js`; client
+  `context/StudyContext.jsx`, `api/lms.js`, `api/client.js`, `api/admin.js`, checkbox consumers
+  (`CoursesPage`, `ModulePage`, `SkillPage`, `CourseSyllabus`, `ModuleTypeReader`, `PromptCard`),
+  `components/StudyControls.jsx`, `components/course/ArticleReader.jsx`, new
+  `pages/admin/AdminLearnersPage.jsx`, `layouts/AdminShell.jsx`, `routes/AppRoutes.jsx`,
+  `config/pages.js`, `tests/pages.test.js`, rewritten `e2e/study-checkboxes.spec.js`; docs in
+  `PROGRESS.md`, `client/README.md`, `docs/api.md`, `docs/database.md`,
+  `docs/authentication-and-security.md`, `docs/architecture.md`, `docs/project-requirements-document.md`,
+  `docs/readme.md`, `docs/content-testing.md`.
+- **Verified:**
+  - `npm --prefix server test` → 199 tests / 42 suites, 199 passed, 0 failed (`lms_test` only), including
+    new `guestStudy.phase18.test.js` (9 tests: cookie bootstrap/reuse, question+file persistence, bulk
+    toggles/delete-on-uncheck, guest/owner isolation, owner-only boundaries, tampered cookies, admin
+    listing/reset and question-delete cleanup).
+  - `npm --prefix client test` → 47 tests, 47 passed, 0 failed.
+  - `npm run lint` → passed (client + server).
+  - `npm --prefix client run build` → passed (1844 modules; main JS 300.66 kB / gzip 95.66 kB, lazy editor
+    436.86 kB / gzip 138.28 kB, CSS 89.95 kB / gzip 17.71 kB).
+  - `npm --prefix server run content:validate` → 1384 entities, 0 errors.
+  - `npm --prefix client run test:browser -- e2e/study-checkboxes.spec.js` → 7/7 passed (guest block-edge
+    click + question and file-article reload persistence, owner persistence + module bulk, failed-save
+    optimistic rollback, guest isolation from another browser and owner, admin list/visible own progress/
+    reset propagating to guest, and guest owner-only API/admin route boundaries).
+  - `npx playwright test --list` → 70 tests in 6 files; `git diff --check` → no whitespace errors.
+- **Not verified:** full 70-test Playwright matrix in one run, Firefox/WebKit, physical devices, mobile
+  keyboards and screen-reader QA.
+- **Next action:** optional full browser-suite/release pass and commit; all changes remain uncommitted.
+- **Suggested commit message:** `feat(study): add guest checkbox progress and admin learner progress`
+
+## Clickable study checkbox blocks + persisted progress — 2026-12-25
+
+**Verdict: passed (client unit tests, lint, build, server regression suite and targeted Chromium browser/DB persistence checks); full 67-test browser matrix, Firefox/WebKit, physical devices and screen-reader QA not run.**
+
+- **Diagnosis:** the checkbox worked only when the 16 px native `<input>` was clicked precisely, and the
+  controlled input visually reset to its old value until the save request plus full progress refresh
+  finished, which made the block feel unclickable and slow.
+- **Behaviour:** `StudyDoneCheckbox` now wraps the native checkbox in a `<label class="study-check">`
+  click target of `36×36px` on desktop and `44×44px` at `≤639px` / coarse pointers; the whole block
+  (including padding around the 20 px checkbox) toggles it. The checked state updates optimistically on
+  click, shows a small saving spinner, and rolls back with an error marker if the save fails. Single and
+  bulk toggles update the shared done-id lists optimistically in `StudyContext`, then confirm with the
+  server and refresh; failures restore the previous ids.
+- **Persistence:** progress still writes through the owner-only study endpoints to MongoDB
+  (`StudyState` for database questions, `ContentStudyState` for file articles) and loads from
+  `GET /api/study/progress` on reload. Added browser tests confirm both single-question and file-article
+  toggles survive full page reload and that module bulk checkboxes update descendant topics.
+- **Files:** `client/src/components/StudyDoneCheckbox.jsx`,
+  `client/src/context/StudyContext.jsx`, `client/src/styles/components/forms.css`, layout alignment in
+  `client/src/components/course/CourseSyllabus.jsx`, `client/src/pages/CoursesPage.jsx`,
+  `client/src/pages/ModulePage.jsx`, `client/src/components/PromptCard.jsx`,
+  `client/src/components/ModuleTypeReader.jsx`; new `client/e2e/study-checkboxes.spec.js`; docs in
+  `client/README.md` and `PROGRESS.md`. Existing owner edits in `client/src/components/ExportMenu.jsx`
+  and `client/e2e/layout-overlap.spec.js` remain untouched.
+- **Verified:**
+  - `npm --prefix client test` → 47 tests, 47 passed, 0 failed (run before final e2e addition; unit suite
+    unchanged by this pass).
+  - `npm run lint` → passed.
+  - `npm --prefix client run build` → passed (1843 modules; main JS 297.99 kB / gzip 94.86 kB).
+  - `npm --prefix server test` → 190 tests / 38 suites, 190 passed, 0 failed (`lms_test` only).
+  - `npm --prefix client run test:browser -- e2e/study-checkboxes.spec.js` → 4/4 passed, covering the
+    signed-out disabled state + reason + 36 px block, owner block-edge click + DB API + reload
+    persistence + restore (including the module bulk checkbox), failed-save optimistic rollback + error,
+    and file-article persistence across reload.
+  - `npm --prefix client run test:browser -- e2e/layout-overlap.spec.js e2e/sidebar.spec.js` → 15/15
+    passed.
+  - `npm --prefix client run test:browser -- e2e/workflows.spec.js e2e/topic-notes.spec.js` → 10/10
+    passed.
+  - Visual screenshot check of `/courses/file%3Ajava` in light/dark at `1440×900` and mobile `390×844`
+    (touch block measured `44×44px`).
+- **Not verified:** full 67-test Playwright suite in one run (responsive spec not re-run in this pass),
+  Firefox/WebKit, physical devices, mobile keyboards and screen-reader QA.
+- **Next action:** optional full browser-suite/release pass and commit.
+- **Suggested commit message:** `fix(study): enlarge checkbox targets and optimistically persist progress`
+
+## Collapsible learner sidebar — 2026-12-25
+
+**Verdict: passed (client unit tests, lint, build and targeted Chromium browser checks including light/dark and mobile); full Playwright matrix, Firefox/WebKit, physical devices and screen-reader/touch-keyboard QA not run.**
+
+- **Behaviour:** the learner desktop sidebar now has an open/close button at the top right beside the
+  `Learn With Suman` brand. Open mode keeps the existing labels, progress card, question-skill list and
+  footer text. Closed mode is a `72px` (`4.5rem`) icon rail with tooltips (`title`) on primary links,
+  brand, admin link, theme toggle and compact API status; section titles, progress card, question-skill
+  list, brand text and footer labels are hidden. The main grid column expands/shrinks with a `200ms`
+  transition. The choice persists in `localStorage['lms-sidebar-collapsed']` (`true`/`false`) across
+  refresh. Mobile behaviour is unchanged: the desktop sidebar is hidden below `lg`, and the existing
+  header/bottom-bar menu buttons open the full expanded sidebar in the drawer. All chrome uses existing
+  page/semantic tokens, so both themes are supported without token changes.
+- **Client files:** `client/src/components/Sidebar.jsx`, `client/src/components/ApiStatus.jsx`
+  (optional `compact` prop), `client/src/layouts/AppShell.jsx`, `client/src/styles/layouts/shell.css`,
+  new `client/src/utilities/sidebarStorage.js`, new `client/tests/sidebarStorage.test.js`, new
+  `client/e2e/sidebar.spec.js`, plus docs in `client/README.md` and `docs/design.md`.
+  Existing owner edits in `client/src/components/ExportMenu.jsx` and
+  `client/e2e/layout-overlap.spec.js` remain untouched. `AdminShell` was intentionally left unchanged.
+- **Verified:**
+  - `npm --prefix client test` → 47 tests, 47 passed, 0 failed (2 new sidebar-storage tests).
+  - `npm run lint` → passed.
+  - `npm --prefix client run build` → passed (1843 modules; main JS 297.91 kB / gzip 94.83 kB, lazy
+    editor 436.86 kB / gzip 138.29 kB, CSS 88.80 kB / gzip 17.56 kB).
+  - Chromium Playwright against isolated `lms_browser_test`:
+    `npm --prefix client run test:browser -- e2e/sidebar.spec.js e2e/layout-overlap.spec.js` → 15/15
+    passed (3 new sidebar checks: desktop collapse/expand/persistence/tooltips/width/transition,
+    dark short-viewport icon-rail overflow/overlap checks, mobile drawer; 12 existing layout-overlap
+    checks). After adding the transition-property assertion, `e2e/sidebar.spec.js` was re-run → 3/3
+    passed.
+  - `npm --prefix client run test:browser -- e2e/responsive.spec.js -g "drawers contain focus|accessibility scans"`
+    → 2/2 passed (drawer focus/Escape/restore/resize and axe learner/admin/editor/login/modal scans in
+    both themes).
+  - Visual screenshot inspection in Chromium at 1440×900 for open and closed states in light and dark
+    themes confirmed no brand truncation and no clipping.
+- **Not verified:** full 63-test Playwright suite (responsive route matrix, workflows and topic-note
+  specs were not re-run in this pass), Firefox/WebKit, physical devices, mobile keyboards and
+  screen-reader QA.
+- **Next action:** none required for this request; optional follow-up is a full browser-suite/release
+  pass and commit.
+- **Suggested commit message:** `feat(sidebar): add persisted collapsible desktop navigation`
+
+## Module/topic study checkboxes — 2026-12-25
+
+**Verdict: passed (server, client, build, lint, content validation and Chromium browser checks); real-device/Firefox/WebKit/screen-reader QA not run.**
+
+- **Behaviour:** native `StudyDoneCheckbox` checkboxes appear beside parts, modules/submodules and
+  markable learning topics in the course syllabus and course overview, beside each saved item on Q&A
+  module pages, beside item headings in notes/cheatsheet/roadmap readers, on prompt cards and beside
+  modules on skill pages. Owner ticks persist privately (`done` only); part/module checkboxes derive
+  checked/indeterminate state from descendant topics and toggle them in one bulk request. Signed-out
+  visitors see disabled checkboxes labelled/titled with the sign-in reason. References, pending and
+  draft file topics remain unmarkable and excluded from totals.
+- **Server:** new owner-only `PUT /api/study/progress/bulk` (`{ ids, done }`) validates up to 2000 mixed
+  `file:` article and Mongo question ids before writing, rejects malformed/missing/unpublished ids without
+  partial writes, and preserves favourite/note/revision fields through `$setOnInsert`; route is declared
+  before dynamic `/:questionId` routes and listed in `/api`. Files:
+  `server/src/controllers/studyController.js`, `server/src/routes/study.js`,
+  `server/src/routes/index.js`, `server/tests/contentStudy.phase17.test.js`.
+- **Client:** new `client/src/components/StudyDoneCheckbox.jsx`; markable helpers in
+  `client/src/utilities/contentTree.js`; bulk API/context wiring in `client/src/api/lms.js` and
+  `client/src/context/StudyContext.jsx`; checkbox integration in
+  `client/src/components/course/CourseSyllabus.jsx`, `client/src/pages/CoursesPage.jsx`,
+  `client/src/pages/ModulePage.jsx`, `client/src/components/ModuleTypeReader.jsx`,
+  `client/src/components/PromptCard.jsx` and `client/src/pages/SkillPage.jsx`; tests in
+  `client/tests/contentTree.test.js`. Docs updated: `docs/api.md`, `PROGRESS.md`. Existing owner edits in
+  `client/src/components/ExportMenu.jsx` and `client/e2e/layout-overlap.spec.js` were preserved untouched.
+- **Verified:**
+  - `node --test --test-concurrency=1 tests/contentStudy.phase17.test.js` from `server/` → 9/9 passed.
+  - `npm --prefix server test` → 190 tests / 38 suites, 190 passed, 0 failed (~167 s, `lms_test` only).
+  - `npm --prefix client test` → 45 tests, 45 passed, 0 failed.
+  - `npm --prefix client run build` → passed (1842 modules; main JS 295.20 kB / gzip 94.17 kB, lazy editor
+    436.86 kB / gzip 138.29 kB, CSS 87.88 kB / gzip 17.42 kB).
+  - `npm run lint` → passed; `git diff --check` → no whitespace errors;
+    `npm --prefix server run content:validate` → 1384 entities, 0 errors.
+  - Chromium Playwright against isolated `lms_browser_test`: `workflows.spec.js` +
+    `layout-overlap.spec.js` → 16/16 passed; ad-hoc checkbox spec (removed after run) → 3/3 passed,
+    covering bulk module toggle persistence, checkboxes on all five module types plus course
+    overview/syllabus, and the disabled signed-out state with sign-in reason.
+- **Not verified:** full 60-test Playwright suite (responsive/topic-notes files were not re-run), Firefox/WebKit,
+  physical devices, mobile keyboards and screen-reader QA.
+- **Next action:** none required for this request; optional follow-up is a full browser-suite/release pass
+  and commit.
+- **Suggested commit message:** `feat(study): add owner progress checkboxes to course modules and topics`
 
 ## Admin login cross-site cookie fix + Vercel API proxy — 2026-12-20
 

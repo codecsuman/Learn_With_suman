@@ -1,6 +1,7 @@
 import { ContentStudyState } from '../models/ContentStudyState.js';
 import { badRequest } from '../utils/httpError.js';
 import { serializeContentStudyState } from '../utils/serialize.js';
+import { studyScope } from '../services/studyScope.js';
 import {
   assertContentId,
   contentStateDefault,
@@ -17,7 +18,7 @@ function booleanBody(value, field, message) {
   return value;
 }
 
-function upsertState(ownerId, contentId, update) {
+function upsertOwnerState(ownerId, contentId, update) {
   return ContentStudyState.findOneAndUpdate(
     { ownerId, contentId },
     { $set: update, $setOnInsert: { ownerId, contentId } },
@@ -25,11 +26,12 @@ function upsertState(ownerId, contentId, update) {
   ).lean();
 }
 
-/** GET /api/study/content/:contentId — owner's private state for a file article. */
+/** GET /api/study/content/:contentId — learner's (owner or guest) state for a file article. */
 export async function getContentStudyState(req, res) {
   const contentId = assertContentId(req.params.contentId);
   await getPublishedArticle(contentId);
-  const state = await ContentStudyState.findOne({ ownerId: req.owner._id, contentId }).lean();
+  const scope = studyScope(req);
+  const state = await scope.contentModel.findOne(scope.query({ contentId })).lean();
   res.json({
     data: { study: state ? serializeContentStudyState(state) : contentStateDefault(contentId) },
   });
@@ -40,20 +42,37 @@ export async function setContentProgress(req, res) {
   const contentId = assertContentId(req.params.contentId);
   const done = booleanBody(req.body?.done, 'done', 'done must be true or false.');
   await getPublishedArticle(contentId);
-  const state = await upsertState(req.owner._id, contentId, { done });
+  const scope = studyScope(req);
+
+  if (scope.kind === 'guest') {
+    if (!done) {
+      await scope.contentModel.deleteOne(scope.query({ contentId }));
+      res.json({ data: { study: contentStateDefault(contentId) } });
+      return;
+    }
+    const state = await scope.contentModel.findOneAndUpdate(
+      scope.query({ contentId }),
+      { $set: { done: true }, $setOnInsert: scope.insert({ contentId }) },
+      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
+    ).lean();
+    res.json({ data: { study: serializeContentStudyState(state) } });
+    return;
+  }
+
+  const state = await upsertOwnerState(req.owner._id, contentId, { done });
   res.json({ data: { study: serializeContentStudyState(state) } });
 }
 
-/** PUT /api/study/content/:contentId/favorite — only `favorite` is touched. */
+/** PUT /api/study/content/:contentId/favorite — owner only; only `favorite` is touched. */
 export async function setContentFavorite(req, res) {
   const contentId = assertContentId(req.params.contentId);
   const favorite = booleanBody(req.body?.favorite, 'favorite', 'favorite must be true or false.');
   await getPublishedArticle(contentId);
-  const state = await upsertState(req.owner._id, contentId, { favorite });
+  const state = await upsertOwnerState(req.owner._id, contentId, { favorite });
   res.json({ data: { study: serializeContentStudyState(state) } });
 }
 
-/** PUT /api/study/content/:contentId/note — only `note` is touched. */
+/** PUT /api/study/content/:contentId/note — owner only; only `note` is touched. */
 export async function setContentNote(req, res) {
   const contentId = assertContentId(req.params.contentId);
   const { note } = req.body ?? {};
@@ -68,11 +87,11 @@ export async function setContentNote(req, res) {
     );
   }
   await getPublishedArticle(contentId);
-  const state = await upsertState(req.owner._id, contentId, { note });
+  const state = await upsertOwnerState(req.owner._id, contentId, { note });
   res.json({ data: { study: serializeContentStudyState(state) } });
 }
 
-/** PUT /api/study/content/:contentId/revision — only revision fields are touched. */
+/** PUT /api/study/content/:contentId/revision — owner only; only revision fields are touched. */
 export async function setContentRevision(req, res) {
   const contentId = assertContentId(req.params.contentId);
   const { revisionResult } = req.body ?? {};
@@ -84,7 +103,7 @@ export async function setContentRevision(req, res) {
     );
   }
   await getPublishedArticle(contentId);
-  const state = await upsertState(req.owner._id, contentId, {
+  const state = await upsertOwnerState(req.owner._id, contentId, {
     revisionResult,
     lastReviewedAt: revisionResult ? new Date() : null,
   });

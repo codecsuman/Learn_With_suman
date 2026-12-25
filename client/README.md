@@ -33,7 +33,7 @@ component is styled with Tailwind utility classes; shared visual patterns live i
 ```powershell
 npm --prefix client install
 npm --prefix client run dev      # http://127.0.0.1:5173 (strict port)
-npm --prefix client test         # 29 theme, palette, contrast and highlight tests
+npm --prefix client test         # 47 route, theme, palette, contrast, sidebar and highlight tests
 npm --prefix client run build    # production build into client/dist
 npm --prefix client run preview  # http://127.0.0.1:4173
 ```
@@ -41,15 +41,16 @@ npm --prefix client run preview  # http://127.0.0.1:4173
 `vite.config.js` binds to loopback only and uses `strictPort: true`, so a occupied port
 fails loudly instead of silently moving.
 
-The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **8 test
-files / 38 tests**: `apiBase.test.js`, `highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`,
-`pageThemes.test.js`, `themeStorage.test.js`, `contentTree.test.js` and `requestPool.test.js`.
+The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **10 test
+files / 47 tests**: `apiBase.test.js`, `contentTree.test.js`, `highlightCode.test.js`,
+`lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `requestPool.test.js`,
+`sidebarStorage.test.js`, `themeStorage.test.js` and `topicNotes.test.js`.
 `lightThemeFreeze.test.js` compares against `tests/fixtures/lightTheme.snapshot.json`; updating any
 light-mode token or page block is intentionally a failing change unless the light freeze is explicitly
-revisited. The latest recorded production build emitted **1837 modules** (main JS 294.36 kB / gzip
-93.88 kB, lazy editor chunk 437.14 kB / gzip 138.31 kB, CSS 84.85 kB / gzip 16.75 kB) with no chunk-size
-warning. Playwright + axe cover Chromium at 320–3840 px in both themes; Firefox/WebKit, physical devices
-and screen readers remain unverified.
+revisited. The latest recorded production build emitted **1844 modules** (main JS 300.66 kB / gzip
+95.66 kB, lazy editor chunk 436.86 kB / gzip 138.28 kB, CSS 89.95 kB / gzip 17.71 kB). Playwright + axe
+cover Chromium at 320–3840 px in both themes; Firefox/WebKit, physical devices and screen readers remain
+unverified.
 
 The API base URL comes from `VITE_API_URL` (for example `http://127.0.0.1:5000/api`).
 Loopback pages default to `http://127.0.0.1:5000/api`; HTTPS pages use the same-origin
@@ -72,6 +73,7 @@ client/
 │  ├─ lightThemeFreeze.test.js # frozen light snapshot, CSS/JS hygiene guards
 │  ├─ pages.test.js            # route -> page identity mapping
 │  ├─ pageThemes.test.js       # dark palettes, 16-token blocks, contrast and safeguards
+│  ├─ sidebarStorage.test.js   # lms-sidebar-collapsed preference helper
 │  ├─ themeStorage.test.js     # lms-theme contract and toggling
 │  └─ fixtures/lightTheme.snapshot.json
 └─ src/
@@ -118,6 +120,7 @@ client/
    │  ├─ RichTextEditor.jsx
    │  ├─ Sidebar.jsx
    │  ├─ StudyControls.jsx
+   │  ├─ StudyDoneCheckbox.jsx  # optimistic clickable progress checkbox
    │  ├─ ThemeToggle.jsx
    │  └─ TypeBadge.jsx
    ├─ context/                 # React context providers
@@ -142,6 +145,7 @@ client/
    │  └─ admin/
    │     ├─ AdminLoginPage.jsx
    │     ├─ AdminDashboardPage.jsx
+   │     ├─ AdminLearnersPage.jsx   # /admin/learners, owner + guest progress
    │     ├─ ContentManagerPage.jsx
    │     ├─ SkillsAdminPage.jsx
    │     ├─ ModulesAdminPage.jsx
@@ -181,6 +185,7 @@ client/
       ├─ format.js            # dates, counts and labels
       ├─ highlightCode.js     # lazy highlight.js + sanitised span output
       ├─ moduleTypes.js       # five module type labels/hints
+      ├─ sidebarStorage.js    # lms-sidebar-collapsed read/write helpers
       ├─ themeStorage.js      # shared lms-theme read/write helpers
       └─ useApiResource.js    # loading / error / empty / data hook
 ```
@@ -214,6 +219,7 @@ Routes are declared in `src/routes/AppRoutes.jsx`.
 | --- | --- | --- |
 | `/admin/login` | `AdminLoginPage` | Public login screen |
 | `/admin` | `AdminShell` behind `RequireOwner` | Dashboard |
+| `/admin/learners` | `AdminLearnersPage` | Owner progress + guest browser progress / reset |
 | `/admin/content` | `ContentManagerPage` | File-course tracker |
 | `/admin/skills` | `SkillsAdminPage` | DB CRUD |
 | `/admin/modules` | `ModulesAdminPage` | DB CRUD |
@@ -233,10 +239,15 @@ bundle does not pay for the ~500 kB editor.
 
 ### `AppShell` (learner)
 
-- Fixed left sidebar `w-64` from the `lg` breakpoint up; content offset with `lg:pl-64`.
-- Below `lg`: sticky 14-unit header with menu button, logo, search shortcut and compact
-  theme toggle.
-- Mobile navigation is an overlay drawer (`w-72`, `max-w-[85vw]`), closed by backdrop,
+- Sticky left sidebar from the `lg` breakpoint up in a CSS grid; the content column fills
+  the remaining space.
+- Desktop sidebar toggles between the open view (icons + labels + skills/footer text) and a
+  `4.5rem` icon rail using a `200ms` grid-column transition. The chosen state persists in
+  `localStorage['lms-sidebar-collapsed']`; collapsed links use `title` tooltips and section
+  titles/skill text are hidden.
+- Below `lg`: the desktop sidebar is hidden; a sticky 14-unit header and bottom bar expose
+  menu buttons that open the full navigation in a drawer.
+- Mobile navigation is an overlay drawer (`min(18rem, 85vw)`), closed by backdrop,
   Escape or route change; body scroll is locked while open.
 - Includes the skip link (`#main-content`), a focus-managed `<main>` (`tabIndex={-1}`)
   that receives focus on navigation, and a small footer.
@@ -246,8 +257,8 @@ bundle does not pay for the ~500 kB editor.
 ### `AdminShell` (owner)
 
 - Same responsive shell pattern, but the sidebar groups admin destinations:
-  **Overview** (Dashboard), **Code content** (Content Manager),
-  **Database library** (Skills, Modules, Questions), **Data** (Import, Backup).
+  **Overview** (Dashboard, Learner progress), **Code content** (Content Manager),
+  **Database library** (Skills, Modules, Questions), **Data** (Import, Backup), **System** (API status).
 - Only implemented screens are listed ("no dead admin links").
 - Sidebar footer shows the signed-in owner, a "View as learner" link, logout and the
   full theme toggle.
@@ -272,7 +283,7 @@ ThemeProvider
 | --- | --- |
 | `ThemeContext` | `light` / `dark` state, `toggleTheme`, persistence and the `dark` class on `<html>` |
 | `AuthContext` | Owner session (`/auth/me`, login, logout) and the `lms:unauthorized` event |
-| `StudyContext` | Progress, favourites, notes and revision state for the signed-in owner |
+| `StudyContext` | Bootstraps an anonymous guest session when signed out; checkbox progress (`canTrack`) works for owner and guest with optimistic single/bulk toggles and rollback on failure. Favourites, notes and revision remain owner-only (`signedIn`). |
 | `SkillsContext` | Shared skill/module summary data for navigation and pages |
 
 Data fetching in pages goes through `useApiResource` (loading / error / empty / data)
@@ -293,8 +304,11 @@ and the `api/*` modules; components never call `fetch` directly.
   cookie is host-only and `SameSite=Lax`, so mixing the two spellings would silently
   drop the cookie.
 - Axios instance: `withCredentials: true`, 15 s timeout, JSON `Accept` header.
+- Signed-out visitors use `ensureGuestSession()` (`POST /study/guest/session`) from `api/lms.js`; the
+  server sets the HttpOnly `lms_guest` cookie and the browser never stores the guest token in JS.
 - Response interceptor normalises failures into `ApiError { message, status, code, details }`
-  and emits `lms:unauthorized` on protected 401s (except the auth probes themselves).
+  and emits `lms:unauthorized` on protected 401s (except the auth probes and guest bootstrap). For a
+  stale guest cookie, `StudyContext` starts a fresh anonymous session automatically.
 - Network and timeout failures get explicit, actionable messages.
 
 ---
@@ -319,7 +333,8 @@ and the `api/*` modules; components never call `fetch` directly.
 | `ModuleTypeReader` | Chooses the reader for the five module types |
 | `LessonArticle` / `LessonView` / `ArticleReader` | Course article presentation |
 | `CourseSyllabus` | Course outline with filters and status |
-| `StudyControls` / `NoteEditor` | Done, favourite, notes and revision controls |
+| `StudyDoneCheckbox` | Native progress checkbox with an optimistic state and a large `36px` (`44px` touch) click block; enabled for both guests and the owner |
+| `StudyControls` / `NoteEditor` | Done checkbox for owner or guest; favourite, revision and notes remain owner-only |
 | `ExportMenu` | PDF / Word / PowerPoint download menu |
 | `PromptCard` | Prompt preview, tags, expand/collapse, exact copy |
 | `ConfirmDialog` | Destructive-action confirmation |
@@ -348,7 +363,7 @@ src/styles/index.css        (imports only)
    │                          + dark-only bridge from global roles to page roles
    ├─ layouts/shell.css     → app shell, sidebar, mobile header/nav, auth, PageHeader
    ├─ components/surfaces.css → @layer components: cards, labels, rise animation
-   ├─ components/forms.css  → control-boundary colours + native accent colours
+   ├─ components/forms.css  → control-boundary colours, native accents, .study-check hit targets
    ├─ learning/reader.css   → @layer components: progress, TOC, syllabus, .skeleton
    ├─ learning/prose.css    → .prose-answer lesson typography
    ├─ learning/code.css     → code shell, copy button, syntax tokens
@@ -541,6 +556,8 @@ on the page identity:
   `danger`, `success`, `warning`, `info` and `favorite` are never recoloured by the page identity.
 - Theme persistence still uses the `lms-theme` localStorage key and the pre-paint script
   in `index.html` prevents a theme flash.
+- The desktop sidebar preference is separate: `utilities/sidebarStorage.js` reads/writes
+  `lms-sidebar-collapsed` (`true` / `false`), defaulting to open when missing or invalid.
 
 #### Module palette (12 colours)
 
@@ -798,7 +815,7 @@ Tailwind's default breakpoints apply:
 | (base) | 0 px+ | Single column, mobile header, drawer navigation. The Playwright matrix now covers 320–3840 px in both themes in Chromium; Firefox/WebKit and physical devices remain unverified |
 | `sm` | 640 px | Larger page padding, headers switch from stacked to inline |
 | `md` | 768 px | Wider grids and tables |
-| `lg` | 1024 px | Fixed 256 px sidebar appears; mobile header/drawer disappear; content padded left |
+| `lg` | 1024 px | Sidebar appears in the grid (`clamp(15rem, 12vw, 19rem)`, or `4.5rem` when collapsed); mobile header/menu drawer disappear; main content expands to fill the remaining width |
 | `xl` / `2xl` | 1280 / 1536 px | Wider content up to `max-w-7xl` |
 
 Long content (code blocks, wide tables) scrolls inside its own container
@@ -841,3 +858,4 @@ From `docs/agents.md`:
 | Add an admin nav item | `NAV_GROUPS` in `src/layouts/AdminShell.jsx` |
 | Add an API call | The matching module in `src/api/`, then `useApiResource` in the page |
 | Change theme persistence | `src/utilities/themeStorage.js` + `src/context/ThemeContext.jsx` + the pre-paint script in `index.html` |
+| Change sidebar collapse persistence/layout | `src/utilities/sidebarStorage.js` + `src/layouts/AppShell.jsx` + `src/components/Sidebar.jsx` + `src/styles/layouts/shell.css` |

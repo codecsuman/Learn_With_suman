@@ -14,20 +14,24 @@ Public `/api/content` routes and file exports continue excluding unpublished art
 validation: **1384 entities / 0 errors** (68 containers + 1316 articles/references; 1204 published learning
 articles, 112 references, 0 pending topics).
 
-File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)`.
-`GET/PUT /api/study/content/:contentId` plus `/progress`, `/favorite`, `/note` and `/revision` manage only
-published `file:` articles with owner-scoped, field-limited writes. Existing `/api/study/progress`,
-`/api/study/favorites`, `/api/study/revision` and `/api/search` add published file results and rollups while
-preserving their database fields (`source` and `href` identify each result; progress adds
-`contentOverall`, `doneContentIds`, `favoriteContentIds`, `courses`, `parts`, `contentModules`). Reference
-extracts (`role: reference`) are searchable/favoritable but excluded from progress and revision totals.
-Backups keep `schemaVersion: 1` and include optional `data.contentStudyStates` /
-`counts.contentStudyStates` only when file study state exists. See [content schema](content-schema.md) and
+File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)` for the
+owner and `GuestContentStudyState` keyed by `(guestId, contentId)` for anonymous guest browsers.
+`GET/PUT /api/study/content/:contentId` plus `/progress` manage only published `file:` articles for either
+the owner or a guest learner; `/favorite`, `/note` and `/revision` remain owner-scoped, field-limited writes.
+Existing `/api/study/progress`, `/api/study/favorites`, `/api/study/revision` and `/api/search` add published
+file results and rollups while preserving their database fields (`source` and `href` identify each result;
+progress adds `contentOverall`, `doneContentIds`, `favoriteContentIds`, `courses`, `parts`,
+`contentModules`). Reference extracts (`role: reference`) are searchable/favoritable but excluded from
+progress and revision totals. Backups keep `schemaVersion: 1` and include optional
+`data.contentStudyStates` / `counts.contentStudyStates` only when file study state exists; anonymous guest
+rows are separate and not exported by the owner backup contract. See [content schema](content-schema.md) and
 the root README for the endpoint/screen map.
 
 Base URL: `http://127.0.0.1:5000/api`
 Content type: `application/json; charset=utf-8`
-Auth: HttpOnly cookie `lms_session`. Public reads require no auth; every write requires the owner session.
+Auth: HttpOnly cookie `lms_session` for the owner, plus the anonymous checkbox-only cookie `lms_guest` for
+signed-out visitors. Public reads require no auth; owner writes require `lms_session`, while checkbox
+progress writes require either the owner session or a valid signed guest cookie.
 
 ## Conventions
 
@@ -206,6 +210,8 @@ after a refresh or a direct link.
 | `POST` | `/api/auth/logout` | — | `204`, clears `lms_session` |
 | `GET` | `/api/admin/stats` | — | Owner only. Real counts + the 5 most recently updated questions |
 | `GET` | `/api/admin/system` | — | Owner only. Read-only API version/uptime, database state/name, content registry counts/errors and owner-session status. Never returns secrets |
+| `GET` | `/api/admin/guests` | — | Owner only. Anonymous guest browsers with checkbox progress: `{ total, guests: [{ id, createdAt, lastActivityAt, doneCount, doneQuestionIds[], doneContentIds[], items: [{ id, kind: "database" \| "file", title, href, updatedAt }] }] }` |
+| `DELETE` | `/api/admin/guests/:guestId/progress` | — | Owner only. Deletes all guest checkbox rows for that anonymous browser; returns `{ guestId, deletedQuestions, deletedContent, deleted }`. Invalid ids → `400 INVALID_ID`. |
 
 ### Login
 
@@ -417,32 +423,48 @@ Every `/api/backup/*` route requires the owner session, including export and val
 The safety snapshot is written to `BACKUP_DIR` (default `server/backups/`, git-ignored) as
 `pre-restore-<timestamp>.json`.
 
-### Study state (Phases 8–11 + hybrid content study) — owner only
+### Study state (Phases 8–11 + hybrid content study + guest checkboxes)
 
-Every `/api/study/*` route requires the owner session. Each database-question `PUT` is a field-scoped
-upsert (`$set` only its own field plus `$setOnInsert: { ownerId, questionId }`), so marking done never
-clears a favourite, note or revision result. Successful writes return `{ data: { study } }` with the
-complete state: `{ questionId, done, favorite, note, revisionResult, lastReviewedAt, updatedAt }`.
-For file articles, owner-only routes `GET /api/study/content/:contentId` and
+Owner study state requires the `lms_session` cookie. Anonymous browsers can call
+`POST /api/study/guest/session` once to receive/refresh a signed `lms_guest` HttpOnly `SameSite=Lax`
+cookie; `GET /api/study/progress`, `PUT /api/study/progress/bulk`, `GET /api/study/:questionId`,
+`PUT /api/study/:questionId/progress`, `GET /api/study/content/:contentId` and
+`PUT /api/study/content/:contentId/progress` accept either the owner session or a valid guest cookie.
+The owner session always wins when both cookies are present. Favourites, notes and revision
+(`/favorites`, `/revision`, `.../favorite`, `.../note`, `.../revision`) remain strictly owner-only and
+still return `401 UNAUTHORIZED` for guests.
+
+Each database-question owner `PUT` is a field-scoped upsert (`$set` only its own field plus
+`$setOnInsert: { ownerId, questionId }`), so marking done never clears a favourite, note or revision
+result. Successful writes return `{ data: { study } }` with the complete state:
+`{ questionId, done, favorite, note, revisionResult, lastReviewedAt, updatedAt }`. For file articles,
+routes `GET /api/study/content/:contentId` and
 `PUT /api/study/content/:contentId/{progress,favorite,note,revision}` use the same field-scoped semantics
 against `ContentStudyState` `(ownerId, contentId)` for published `file:` articles only; merged
 `/api/study/progress`, `/favorites`, `/revision` and `/api/search` add `source`/`href` file results and
-`contentOverall`/`doneContentIds`/`favoriteContentIds`/`courses`/`parts`/`contentModules` rollups. See the
-hybrid content section above.
+`contentOverall`/`doneContentIds`/`favoriteContentIds`/`courses`/`parts`/`contentModules` rollups.
+Guest progress lives in separate `GuestStudyState` (`guestId`, `questionId`) and
+`GuestContentStudyState` (`guestId`, `contentId`) rows storing only `done`; unchecking an item deletes
+its guest row, so the admin list only shows actual completed items. See the hybrid content section above.
 
 | Method | Path | Body / query | Notes |
 | --- | --- | --- | --- |
-| `GET` | `/api/study/progress` | — | `{ overall: { done, total, percent }, doneQuestionIds[], favoriteQuestionIds[], skills: [{ id, name, done, total, percent }], modules: [{ id, skillId, title, done, total, percent }] }`. `0 of 0 → 0%`. Owner-scoped, current questions only. |
-| `GET` | `/api/study/favorites` | `q?` | Owner's favourites, newest first: `{ query, terms, total, limit: 100, truncated, results: [{ id, title, tags, snippet, matchedIn, module, skill, updatedAt }] }`. `q` is optional; omitted or blank lists all favourites, longer than 200 characters or repeated → `400 VALIDATION_ERROR`. Search uses the same all-terms plain-text rules as `/api/search`. |
-| `GET` | `/api/study/revision` | `skillId?`, `moduleId?`, `scope?` | `scope` is `review` (default — only questions marked `review`) or `all`. Returns `{ scope, filters: { skillId, moduleId }, total, missedCount, cards: [{ id, title, answer, tags, module, skill, revisionResult, lastReviewedAt, updatedAt }] }`, ordered by module order then question order. `400 INVALID_ID`, `400 VALIDATION_ERROR`, `404 NOT_FOUND`; valid but contradictory filters return an empty deck. |
-| `GET` | `/api/study/:questionId` | — | `{ data: { study } }`; the owner's row or a default state with `updatedAt: null`. |
-| `PUT` | `/api/study/:questionId/progress` | `{ done: boolean }` | Touches only `done`. |
-| `PUT` | `/api/study/:questionId/favorite` | `{ favorite: boolean }` | Touches only `favorite`. |
-| `PUT` | `/api/study/:questionId/note` | `{ note: string }` | Plain text ≤ 20 000 characters; touches only `note`. |
-| `PUT` | `/api/study/:questionId/revision` | `{ revisionResult }` | `""`, `"got-it"` or `"review"`. Sets `lastReviewedAt = now` for a non-empty result, `null` when cleared. |
+| `POST` | `/api/study/guest/session` | `{}` | Public bootstrap; sets/refreshes signed HttpOnly `lms_guest` cookie. Returns `{ guestId, created }`. Repeating in the same browser keeps the same anonymous id; no account or personal data. |
+| `GET` | `/api/study/progress` | — | Owner or guest. `{ overall: { done, total, percent }, doneQuestionIds[], favoriteQuestionIds[], skills: [{ id, name, done, total, percent }], modules: [{ id, skillId, title, done, total, percent }], contentOverall, doneContentIds[], favoriteContentIds[], courses, parts, contentModules }`. `0 of 0 → 0%`. Current questions/articles only; guest favourites are always empty. |
+| `GET` | `/api/study/favorites` | `q?` | Owner only. Owner's favourites, newest first: `{ query, terms, total, limit: 100, truncated, results: [{ id, title, tags, snippet, matchedIn, module, skill, updatedAt }] }`. `q` is optional; omitted or blank lists all favourites, longer than 200 characters or repeated → `400 VALIDATION_ERROR`. Search uses the same all-terms plain-text rules as `/api/search`. |
+| `GET` | `/api/study/revision` | `skillId?`, `moduleId?`, `scope?` | Owner only. `scope` is `review` (default — only questions marked `review`) or `all`. Returns `{ scope, filters: { skillId, moduleId }, total, missedCount, cards: [{ id, title, answer, tags, module, skill, revisionResult, lastReviewedAt, updatedAt }] }`, ordered by module order then question order. `400 INVALID_ID`, `400 VALIDATION_ERROR`, `404 NOT_FOUND`; valid but contradictory filters return an empty deck. |
+| `GET` | `/api/study/:questionId` | — | Owner or guest. `{ data: { study } }`; the learner's row or a default state with `updatedAt: null`. |
+| `PUT` | `/api/study/progress/bulk` | `{ ids: string[], done: boolean }` | Owner or guest bulk `done` write for up to 2000 mixed `file:` article and Mongo question ids. Every id is validated before writing (`400 INVALID_ID`/`VALIDATION_ERROR`, `404 NOT_FOUND`); unpublished/missing ids cause no partial writes. Returns `{ ids, updated, done }`. Owner writes preserve `favorite`/`note`/`revisionResult`/`lastReviewedAt`; guest writes only touch guest progress rows (and delete rows when `done` is false). |
+| `PUT` | `/api/study/:questionId/progress` | `{ done: boolean }` | Owner or guest. Touches only `done`. |
+| `PUT` | `/api/study/:questionId/favorite` | `{ favorite: boolean }` | Owner only. Touches only `favorite`. |
+| `PUT` | `/api/study/:questionId/note` | `{ note: string }` | Owner only. Plain text ≤ 20 000 characters; touches only `note`. |
+| `PUT` | `/api/study/:questionId/revision` | `{ revisionResult }` | Owner only. `""`, `"got-it"` or `"review"`. Sets `lastReviewedAt = now` for a non-empty result, `null` when cleared. |
 
 All question-id routes return `400 INVALID_ID` for a malformed id and `404 NOT_FOUND` for a missing
-question. Notes are never returned by public endpoints, search, favourites snippets or module content.
+question. Checkbox routes return `401 UNAUTHORIZED` without an owner or guest session (or for a tampered
+cookie) and `401 SESSION_EXPIRED` for an expired token. Notes are never returned by public endpoints,
+search, favourites snippets or module content. Deleting a question removes both owner and guest rows for
+that question.
 
 ### Bulk import (Phase 12) — owner only
 

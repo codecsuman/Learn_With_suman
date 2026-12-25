@@ -32,6 +32,7 @@ const EXPECTED_ROUTES = new Map([
   ['/admin/import', 'admin-import'],
   ['/admin/backup', 'admin-backup'],
   ['/admin/api', 'admin-api'],
+  ['/admin/learners', 'admin-dashboard'],
   ['/admin', 'admin-dashboard'],
 ]);
 

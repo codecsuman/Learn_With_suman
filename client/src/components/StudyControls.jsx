@@ -4,11 +4,12 @@ import { useStudy } from '../context/StudyContext.jsx';
 import { messageFor } from '../utilities/apiMessages.js';
 
 /**
- * Owner-only done toggle for one question. Loads its own state so the public
- * lesson page does not need a second request for signed-out readers.
+ * Done toggle for one question or file article. Checkbox progress is available
+ * to owners and anonymous guest browsers; favourite and revision controls are
+ * shown only for the signed-in owner.
  */
 export default function StudyControls({ questionId, showRevision = false }) {
-  const { signedIn, loadState, toggleDone, toggleFavorite, saveRevision } = useStudy();
+  const { signedIn, canTrack, loadState, toggleDone, toggleFavorite, saveRevision } = useStudy();
   const [study, setStudy] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -17,7 +18,7 @@ export default function StudyControls({ questionId, showRevision = false }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!signedIn || !questionId) {
+    if (!canTrack || !questionId) {
       setStudy(null);
       return undefined;
     }
@@ -32,9 +33,9 @@ export default function StudyControls({ questionId, showRevision = false }) {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [questionId, signedIn, loadState]);
+  }, [questionId, canTrack, loadState]);
 
-  if (!signedIn) return null;
+  if (!canTrack) return null;
 
   const done = Boolean(study?.done);
   const favorite = Boolean(study?.favorite);
@@ -105,28 +106,30 @@ export default function StudyControls({ questionId, showRevision = false }) {
         {done ? 'Done' : 'Mark as done'}
       </button>
 
-      <button
-        type="button"
-        onClick={toggleStar}
-        disabled={loading || savingFavorite}
-        aria-pressed={favorite}
-        className={[
-          'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
-          favorite
-            ? 'border-favorite/50 bg-favorite/10 text-favorite'
-            : 'border-line bg-surface text-ink hover:bg-surface-2',
-        ].join(' ')}
-      >
-        {savingFavorite ? (
-          <Loader2 size={15} aria-hidden="true" className="animate-spin" />
-        ) : (
-          <Star size={15} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} />
-        )}
-        {favorite ? 'Favorited' : 'Favorite'}
-      </button>
+      {signedIn && (
+        <button
+          type="button"
+          onClick={toggleStar}
+          disabled={loading || savingFavorite}
+          aria-pressed={favorite}
+          className={[
+            'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+            favorite
+              ? 'border-favorite/50 bg-favorite/10 text-favorite'
+              : 'border-line bg-surface text-ink hover:bg-surface-2',
+          ].join(' ')}
+        >
+          {savingFavorite ? (
+            <Loader2 size={15} aria-hidden="true" className="animate-spin" />
+          ) : (
+            <Star size={15} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} />
+          )}
+          {favorite ? 'Favorited' : 'Favorite'}
+        </button>
+      )}
 
-      {showRevision && (
+      {showRevision && signedIn && (
         <>
           <span className="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
           <button

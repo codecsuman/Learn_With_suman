@@ -1,13 +1,15 @@
 import jwt from 'jsonwebtoken';
 import { authConfigured, env, isProduction } from '../config/env.js';
 import { HttpError } from '../utils/httpError.js';
+import { isGuestId } from './guestService.js';
 
 const ISSUER = 'learn-with-suman';
 const ALGORITHM = 'HS256';
 
 export const sessionTtlMs = () => env.sessionTtlHours * 60 * 60 * 1000;
+export const guestSessionTtlMs = () => env.guestSessionDays * 24 * 60 * 60 * 1000;
 
-export function signSessionToken(owner) {
+function assertAuthConfigured() {
   if (!authConfigured) {
     throw new HttpError(
       503,
@@ -15,16 +17,43 @@ export function signSessionToken(owner) {
       'Authentication is not configured. Add JWT_SECRET (32+ characters) to server/.env and restart the API.',
     );
   }
+}
 
-  return jwt.sign({ sub: String(owner._id), username: owner.username }, env.jwtSecret, {
+export function signSessionToken(owner) {
+  assertAuthConfigured();
+  return jwt.sign(
+    { sub: String(owner._id), kind: 'owner', username: owner.username },
+    env.jwtSecret,
+    {
+      algorithm: ALGORITHM,
+      expiresIn: `${env.sessionTtlHours}h`,
+      issuer: ISSUER,
+    },
+  );
+}
+
+export function signGuestToken(guestId) {
+  assertAuthConfigured();
+  return jwt.sign({ sub: guestId, kind: 'guest' }, env.jwtSecret, {
     algorithm: ALGORITHM,
-    expiresIn: `${env.sessionTtlHours}h`,
+    expiresIn: `${env.guestSessionDays}d`,
     issuer: ISSUER,
   });
 }
 
 export function verifySessionToken(token) {
   return jwt.verify(token, env.jwtSecret, { algorithms: [ALGORITHM], issuer: ISSUER });
+}
+
+/** Only tokens explicitly minted for anonymous guest checkboxes are accepted. */
+export function verifyGuestToken(token) {
+  const payload = verifySessionToken(token);
+  if (payload?.kind !== 'guest' || !isGuestId(payload.sub)) {
+    const error = new Error('Not a guest token.');
+    error.name = 'JsonWebTokenError';
+    throw error;
+  }
+  return payload;
 }
 
 /**
@@ -49,5 +78,15 @@ export function clearSessionCookieOptions() {
     sameSite: 'lax',
     secure: secureCookie(),
     path: '/',
+  };
+}
+
+export function guestSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: secureCookie(),
+    path: '/',
+    maxAge: guestSessionTtlMs(),
   };
 }

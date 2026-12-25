@@ -20,6 +20,22 @@ button[class~='border-line']:not(:focus) {
   }
 }
 
+/* Study progress checkboxes: keep the native control but give it a large,
+   comfortable click/tap block in course lists. */
+@layer components {
+  .study-check {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .study-check {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
 /* Dark-only input treatment: every text field uses the active page's input
    tone (sidebar/header level, inset against page cards), calm placeholder
    colour and readable disabled text. Light mode rules above are untouched. */

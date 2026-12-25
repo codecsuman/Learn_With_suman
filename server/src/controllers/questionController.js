@@ -2,6 +2,7 @@ import { Question } from '../models/Question.js';
 import { Module } from '../models/Module.js';
 import { Skill } from '../models/Skill.js';
 import { StudyState } from '../models/StudyState.js';
+import { GuestStudyState } from '../models/GuestStudyState.js';
 import { serializeQuestion, serializeQuestionSummary } from '../utils/serialize.js';
 import { invalidId, notFound } from '../utils/httpError.js';
 import { idOf, isObjectId, normalizeTags } from '../utils/normalize.js';
@@ -192,7 +193,10 @@ export async function deleteQuestion(req, res) {
   const question = await Question.findById(id);
   if (!question) throw notFound('That question does not exist.');
 
-  await StudyState.deleteMany({ questionId: question._id });
+  await Promise.all([
+    StudyState.deleteMany({ questionId: question._id }),
+    GuestStudyState.deleteMany({ questionId: question._id }),
+  ]);
   await question.deleteOne();
   res.status(204).end();
 }

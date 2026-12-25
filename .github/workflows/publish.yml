@@ -14,7 +14,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci
+      - name: Validate content
+        working-directory: server
+        run: npm run content:validate
+      - name: Test server
+        working-directory: server
+        run: npm test
+        env:
+          MONGODB_URI_TEST: mongodb://127.0.0.1:27017/lms_test
+      - name: Test client
+        working-directory: client
+        run: npm test
+      - name: Build client
+        working-directory: client
+        run: npm run build
+
   server-image:
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +73,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
   client-image:
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,7 +1,7 @@
 import { EMPTY_LIST } from '../utilities/contentTree.js';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Check, ListChecks, Loader2, Star } from 'lucide-react';
+import { ListChecks, Loader2, Star } from 'lucide-react';
 import { messageFor } from '../utilities/apiMessages.js';
 import { getModule } from '../api/lms.js';
 import { useApiResource } from '../utilities/useApiResource.js';
@@ -16,6 +16,7 @@ import LessonView from '../components/LessonView.jsx';
 import ModuleTypeReader from '../components/ModuleTypeReader.jsx';
 import ExportMenu from '../components/ExportMenu.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
+import StudyDoneCheckbox from '../components/StudyDoneCheckbox.jsx';
 import TopicStickyNote from '../components/TopicStickyNote.jsx';
 import { DetailSkeleton } from '../components/LoadingState.jsx';
 import { plural } from '../utilities/format.js';
@@ -30,7 +31,7 @@ const TYPE_INTRO = {
 export default function ModulePage() {
   const { moduleId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { progress, signedIn, toggleFavorite } = useStudy();
+  const { progress, signedIn, canTrack, trackingReason, toggleDone, toggleFavorite } = useStudy();
   const [favoriteError, setFavoriteError] = useState(null);
   const [favoriteSavingId, setFavoriteSavingId] = useState(null);
   const { data, error, loading, reload } = useApiResource(
@@ -159,6 +160,14 @@ export default function ModulePage() {
                 const savingFavorite = favoriteSavingId === question.id;
                 return (
                   <li key={question.id} className="flex items-start gap-0.5">
+                    <StudyDoneCheckbox
+                      className="-ml-1 -mt-0.5"
+                      checked={done}
+                      disabled={!canTrack}
+                      disabledReason={trackingReason}
+                      label={done ? `Mark ${question.title} as not done` : `Mark ${question.title} as done`}
+                      onToggle={(next) => toggleDone(question.id, next)}
+                    />
                     <button
                       type="button"
                       onClick={() => setSearchParams({ q: question.id })}
@@ -173,13 +182,6 @@ export default function ModulePage() {
                     >
                       <span className="mt-0.5 w-5 shrink-0 text-xs text-muted">{index + 1}.</span>
                       <span className="min-w-0 flex-1 leading-snug">{question.title}</span>
-                      {done && (
-                        <Check
-                          size={13}
-                          aria-hidden="true"
-                          className="mt-0.5 shrink-0 text-accent"
-                        />
-                      )}
                     </button>
                     {signedIn && (
                       <button

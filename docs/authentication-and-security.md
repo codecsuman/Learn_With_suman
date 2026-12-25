@@ -47,26 +47,39 @@ the quota; a successful sign-in clears the counter for that IP, and blocked requ
 
 ## 3. Authorization
 
-- `requireOwner` middleware: reads cookie → verifies JWT → loads owner → attaches `req.owner`. Missing,
-  expired, malformed or unknown-owner tokens all return `401 UNAUTHORIZED`. No route is "soft" protected.
+- `requireOwner` middleware: reads cookie → verifies JWT → rejects guest-role tokens and malformed
+  owner subjects → loads owner → attaches `req.owner`. Missing, expired, malformed, guest or unknown-owner
+  tokens all return `401 UNAUTHORIZED` (expired token uses `SESSION_EXPIRED`). No route is "soft" protected.
 - Applied to: every database content write (`POST/PATCH/DELETE` on skills, modules and questions),
-  `/api/admin/*` (including `/api/admin/system`), all `/api/backup/*` (including `GET /api/backup/export`
-  and `POST .../validate`), `/api/import/*`, all `/api/study/*` routes (including content study),
+  `/api/admin/*` (including `/api/admin/system`, `/api/admin/guests` and guest reset), all `/api/backup/*`
+  (including `GET /api/backup/export` and `POST .../validate`), `/api/import/*`, owner study routes
+  (`/api/study/favorites`, `/api/study/revision`, and `.../favorite`, `.../note`, `.../revision`),
   `/api/content/owner`, `/api/content/owner/:id` and `/api/content/report`.
+- `requireLearner` middleware resolves checkbox progress: an owner cookie wins when present; otherwise a
+  signed `lms_guest` token is accepted for the checkbox-only routes (`GET /api/study/progress`,
+  `PUT /api/study/progress/bulk`, question/file state and `/progress` writes). Missing, expired, tampered
+  or wrong-role guest tokens return `401` (`UNAUTHORIZED` or `SESSION_EXPIRED`) and clear the bad cookie.
+  `POST /api/study/guest/session` is the only public bootstrap; it mints/reuses a random `guest_<uuid>` id
+  in an HttpOnly `SameSite=Lax` cookie (365-day default via `GUEST_SESSION_DAYS`).
 - Public reads (skills, modules, questions, search, prompts, exports, published `/api/content` and
   `/api/content/:id`) stay unauthenticated by design. File courses have no generic HTTP file-write route;
   they are authored on disk and published through the registry.
-- **Guests never receive** notes, favourites, progress or revision results. Those live in `studystates`
-  (database questions) and `contentstudystates` (file articles) and are only returned through
-  owner-scoped queries. Public content reads exclude pending/draft file articles and references are not
-  counted in progress/revision.
+- **Guests can only access checkbox progress** for database questions and file articles. Their rows live in
+  `gueststudystates` and `guestcontentstudystates`, keyed by the anonymous `guestId` and storing only
+  `done`; owner `studystates` and `contentstudystates` are never mixed with guest rows. Notes, favourites,
+  revision results, admin routes and backups remain owner-only and return `401` for guest sessions. The
+  owner can review anonymous guest progress and reset it from `/admin/learners` via `/api/admin/guests`.
+  Owner backup export/restore keeps its existing schema and does not export guest rows. Public content
+  reads exclude pending/draft file articles and references are not counted in progress/revision.
 
 ## 4. CSRF and origin checks
 
-- Cookie is `SameSite=Lax`, so cross-site form posts do not carry it. The same rule means the UI and
-  API must be same-site in production: Vercel proxies `/api/*` to Render (`client/vercel.json`) and
-  `resolveApiBaseUrl` uses `/api` on HTTPS pages. A cross-site API origin would never receive the
-  cookie on XHR after login.
+- Both `lms_session` and `lms_guest` are `HttpOnly`, `SameSite=Lax` cookies, so cross-site form posts do
+  not carry them. The same rule means the UI and API must be same-site in production: Vercel proxies
+  `/api/*` to Render (`client/vercel.json`) and `resolveApiBaseUrl` uses `/api` on HTTPS pages. A
+  cross-site API origin would never receive the cookies on XHR. Guest bootstrap and checkbox writes pass
+  through the same trusted-origin check; a guest token placed in `lms_session` is rejected by
+  `requireOwner` and `requireLearner`.
 - `requireTrustedOrigin` additionally rejects non-GET requests whose `Origin`/`Referer` is not in
   `ALLOWED_ORIGINS` (`403 FORBIDDEN_ORIGIN`). Requests with no `Origin` header from a local tool are
   allowed only when `NODE_ENV !== "production"`.
@@ -120,8 +133,9 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
 - Rotating `JWT_SECRET` invalidates all sessions — content is untouched. Rotate `OWNER_PASSWORD` with
   `owner:create -- --force` for the same username after backing up the owner document; keep dashboard
   `OWNER_*` values in sync for future `owner:create` runs.
-- Backups exclude `owners`, `passwordHash`, `JWT_SECRET`, cookie values and any token. They contain content,
-  database study state and optional file-article `contentStudyStates`; protect backup files accordingly.
+- Backups exclude `owners`, `passwordHash`, `JWT_SECRET`, cookie values, any token and anonymous guest
+  progress. They contain content, owner database study state and optional file-article
+  `contentStudyStates`; protect backup files accordingly.
 
 ## 8. Error and log hygiene
 
@@ -136,6 +150,9 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
   the owner state, and `RequireOwner` sends the UI to `/admin/login`. The editor keeps its own unsaved text
   only while the component is mounted, so a session expiring mid-save loses changes that were never saved.
   The `beforeunload` guard covers reload/close but not this redirect.
+- Signed-out visitors get a guest session automatically through `StudyContext` (`POST /api/study/guest/session`).
+  If a guest checkbox request returns `401`, the provider drops the stale guest id and bootstraps a fresh
+  anonymous browser session; owner-only controls stay hidden because `signedIn` is true only for the owner.
 - A session expiring, a closed browser or an exhausted AI-agent token budget never deletes content: only
   explicit owner deletes do. Signing in again and re-pasting is the recovery path; content that reached
   MongoDB before the expiry is safe.
@@ -165,7 +182,7 @@ What is live now:
 | --- | --- |
 | Password storage | bcrypt, cost 12, `passwordHash` has `select: false` |
 | Session token | HS256 JWT, 12 h, `iss` checked on verify, secret ≥ 32 chars required |
-| Cookie | `lms_session`, `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production |
+| Cookie | `lms_session` for the owner and `lms_guest` for anonymous checkbox progress; both `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production |
 | "Remember me" | none — every session expires |
 | Owner re-check | the owner row is re-read on each request; deleting it kills live sessions |
 | Login rate limit | 10 failed attempts / 15 min / IP, cleared on success, in-memory, `429 TOO_MANY_ATTEMPTS` + `Retry-After` |

@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, ClipboardCopy, ExternalLink, MessageSquare } from 'lucide-react';
 import AnswerRenderer from './AnswerRenderer.jsx';
 import ExportMenu from './ExportMenu.jsx';
+import StudyDoneCheckbox from './StudyDoneCheckbox.jsx';
 import TopicStickyNote from './TopicStickyNote.jsx';
+import { useStudy } from '../context/StudyContext.jsx';
 import { copyText } from '../utilities/enhanceAnswer.js';
 
 /**
@@ -15,8 +17,10 @@ import { copyText } from '../utilities/enhanceAnswer.js';
  * (code Copy buttons, language labels) never leaks into the clipboard.
  */
 export default function PromptCard({ question, context = null }) {
+  const { progress, canTrack, trackingReason, toggleDone } = useStudy();
   const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState('idle');
+  const done = Boolean(progress?.doneQuestionIds?.includes(question.id));
   const timer = useRef(null);
   const tags = Array.isArray(question.tags) ? question.tags : [];
   const previewText = question.plainText ?? '';
@@ -47,22 +51,32 @@ export default function PromptCard({ question, context = null }) {
   return (
     <article className="flex flex-col rounded-card border border-line bg-surface p-4 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="flex items-start gap-2 text-base font-semibold leading-snug text-ink">
-            <MessageSquare size={15} aria-hidden="true" className="mt-1 shrink-0 text-muted" />
-            <span className="min-w-0 break-words">{question.title}</span>
-          </h2>
-          {tags.length > 0 && (
-            <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Tags">
-              {tags.map((tag) => (
-                <li key={tag}>
-                  <span className="inline-block rounded-full border border-line bg-bg px-2 py-0.5 text-xs text-muted">
-                    #{tag}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="flex min-w-0 items-start gap-1">
+          <StudyDoneCheckbox
+            className="-ml-2 -mt-1.5"
+            checked={done}
+            disabled={!canTrack}
+            disabledReason={trackingReason}
+            label={done ? `Mark ${question.title} as not done` : `Mark ${question.title} as done`}
+            onToggle={(next) => toggleDone(question.id, next)}
+          />
+          <div className="min-w-0">
+            <h2 className="flex items-start gap-2 text-base font-semibold leading-snug text-ink">
+              <MessageSquare size={15} aria-hidden="true" className="mt-1 shrink-0 text-muted" />
+              <span className="min-w-0 break-words">{question.title}</span>
+            </h2>
+            {tags.length > 0 && (
+              <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Tags">
+                {tags.map((tag) => (
+                  <li key={tag}>
+                    <span className="inline-block rounded-full border border-line bg-bg px-2 py-0.5 text-xs text-muted">
+                      #{tag}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
         {context && (
           <p className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs text-muted">

@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Layers } from 'lucide-react';
-import { getSkill } from '../api/lms.js';
+import { getSkill, listQuestions } from '../api/lms.js';
 import { useApiResource } from '../utilities/useApiResource.js';
 import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -11,12 +11,13 @@ import NotFoundBlock from '../components/NotFoundBlock.jsx';
 import { DetailSkeleton } from '../components/LoadingState.jsx';
 import ExportMenu from '../components/ExportMenu.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
+import StudyDoneCheckbox from '../components/StudyDoneCheckbox.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import { plural } from '../utilities/format.js';
 
 export default function SkillPage() {
   const { skillId } = useParams();
-  const { progress } = useStudy();
+  const { progress, canTrack, trackingReason, toggleManyDone } = useStudy();
   const { data, error, loading, reload } = useApiResource(
     (signal) => getSkill(skillId, signal),
     [skillId],
@@ -48,6 +49,12 @@ export default function SkillPage() {
   const { skill, modules } = data;
   const skillProgress = progress?.skills.find((entry) => entry.id === skill.id);
   const moduleProgress = new Map((progress?.modules ?? []).map((entry) => [entry.id, entry]));
+
+  const toggleModule = async (moduleId, next) => {
+    const items = await listQuestions({ moduleId });
+    const ids = (items ?? []).map((item) => item.id);
+    if (ids.length > 0) await toggleManyDone(ids, next);
+  };
 
   return (
     <div>
@@ -81,45 +88,62 @@ export default function SkillPage() {
         </div>
       ) : (
         <ol className="mt-8 space-y-3">
-          {modules.map((module, index) => (
-            <li key={module.id}>
-              <Link
-                to={`/modules/${module.id}`}
-                className="group flex items-center gap-4 rounded-card border border-line bg-surface p-4 shadow-card transition hover:border-accent/60 hover:shadow-lift"
-              >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-sm font-semibold text-muted">
-                  {index + 1}
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="break-words font-medium text-ink group-hover:text-accent">{module.title}</span>
-                    <TypeBadge type={module.type} />
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted">
-                    {plural(module.questionCount, 'saved item')}
-                  </span>
-                  {moduleProgress.get(module.id)?.total > 0 && (
-                    <span className="mt-2 block">
-                      <ProgressBar
-                        compact
-                        done={moduleProgress.get(module.id).done}
-                        total={moduleProgress.get(module.id).total}
-                        percent={moduleProgress.get(module.id).percent}
-                        label="Progress"
-                      />
-                    </span>
+          {modules.map((module, index) => {
+            const entry = moduleProgress.get(module.id);
+            const trackable = module.questionCount > 0 || entry?.total > 0;
+            const allDone = Boolean(entry?.total > 0 && entry.done === entry.total);
+            return (
+              <li key={module.id}>
+                <div className="group flex items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition hover:border-accent/60 hover:shadow-lift">
+                  {trackable && (
+                    <StudyDoneCheckbox
+                      checked={allDone}
+                      indeterminate={Boolean(entry?.total > 0 && entry.done > 0 && !allDone)}
+                      disabled={!canTrack}
+                      disabledReason={trackingReason}
+                      label={allDone ? `Mark ${module.title} as not done` : `Mark ${module.title} as done`}
+                      onToggle={(next) => toggleModule(module.id, next)}
+                    />
                   )}
-                </span>
+                  <Link
+                    to={`/modules/${module.id}`}
+                    className="flex min-w-0 flex-1 items-center gap-4"
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-sm font-semibold text-muted">
+                      {index + 1}
+                    </span>
 
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                  className="shrink-0 text-muted transition group-hover:text-accent"
-                />
-              </Link>
-            </li>
-          ))}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="break-words font-medium text-ink group-hover:text-accent">{module.title}</span>
+                        <TypeBadge type={module.type} />
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {plural(module.questionCount, 'saved item')}
+                      </span>
+                      {entry?.total > 0 && (
+                        <span className="mt-2 block">
+                          <ProgressBar
+                            compact
+                            done={entry.done}
+                            total={entry.total}
+                            percent={entry.percent}
+                            label="Progress"
+                          />
+                        </span>
+                      )}
+                    </span>
+
+                    <ArrowRight
+                      size={16}
+                      aria-hidden="true"
+                      className="shrink-0 text-muted transition group-hover:text-accent"
+                    />
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
         </ol>
       )}
     </div>

@@ -41,6 +41,9 @@ export const env = {
   ownerPassword: process.env.OWNER_PASSWORD ?? '',
   ownerDisplayName: process.env.OWNER_DISPLAY_NAME?.trim() || '',
   cookieName: 'lms_session',
+  // Anonymous browser identity for study checkboxes (no account required).
+  guestCookieName: 'lms_guest',
+  guestSessionDays: toInt(process.env.GUEST_SESSION_DAYS, 365),
   trustProxy,
   cookieSecure,
   version: '0.15.0',

@@ -68,7 +68,7 @@ Notes:
   flagged, because two different answers to the same question title can be legitimate.
 - `answer` stores HTML produced by the editor and sanitised on the server. `<pre>` content keeps newlines
   and indentation exactly as pasted. Updating a title never rewrites the answer.
-- Deleting a question also deletes its `studystates` rows in the same request.
+- Deleting a question also deletes its `studystates` and `gueststudystates` rows in the same request.
 - There is no `answerText` field, and Phase 4 did **not** require a schema or index migration. Search
   strips HTML into a plain-text projection at query time (§4b).
 
@@ -116,6 +116,20 @@ Parallel collection for file-backed articles. Legacy `studystates` is untouched 
 
 Indexes: `{ ownerId: 1, contentId: 1 }` **unique**. Writes are field-scoped upserts over `/api/study/content/:contentId/*` for published `file:` articles only. Progress rollups exclude `role: reference` articles from totals; favorite/search/revision may include them. Backup schema stays `schemaVersion: 1`: `data.contentStudyStates` and `counts.contentStudyStates` are optional and omitted when there is no file study state.
 
+### 2.4c `gueststudystates` and `guestcontentstudystates` (anonymous checkbox progress)
+
+Separate collections keep signed-out browser progress isolated from owner-only study data.
+
+| Collection | Fields | Rules |
+| --- | --- | --- |
+| `gueststudystates` | `guestId`, `questionId` (ObjectId), `done`, `createdAt`, `updatedAt` | `guestId` is a random `guest_<uuid>` from the signed `lms_guest` cookie; index `{ guestId: 1 }`, `{ questionId: 1 }` and unique `{ guestId: 1, questionId: 1 }`. |
+| `guestcontentstudystates` | `guestId`, `contentId` (`file:<id>`), `done`, `createdAt`, `updatedAt` | unique `{ guestId: 1, contentId: 1 }`; only published `file:` learning articles are writable through the API. |
+
+Guests only have `done`: unchecking deletes the row instead of leaving an empty state, so the owner’s
+`GET /api/admin/guests` list only includes browsers with actual completed items. `DELETE
+/api/admin/guests/:guestId/progress` removes both kinds of rows for one guest. Question deletion cascades
+`gueststudystates`; owner backup export/restore remains owner-state-only and does not include guest rows.
+
 ### 2.5 `owners` (Phase 2 — implemented)
 
 | Field | Type | Rules |
@@ -143,11 +157,15 @@ skills 1 ──── n modules 1 ──── n questions 1 ──── 1 stud
    └─ order        └─ type          └─ tags[], answer(HTML)
 
 owners 1 ──── n contentstudystates (per ownerId + file contentId)
+
+guest_<uuid> 1 ──── n gueststudystates (per guestId + questionId)
+guest_<uuid> 1 ──── n guestcontentstudystates (per guestId + file contentId)
 ```
 
 A question's skill is derived: `question → module → skill`. It is never duplicated onto the question.
 File-backed course entities keep their own hierarchy in the content registry and never insert article
-bodies into MongoDB; only private file-article study state is stored in `contentstudystates`.
+bodies into MongoDB; only private file-article study state is stored in `contentstudystates` and
+`guestcontentstudystates`.
 
 ## 4. Query patterns
 

@@ -43,8 +43,10 @@ A single-owner learning management system. React + Vite reads from an Express AP
 database (owners, skills, modules, questions, per-question study state and per-file-article content study
 state) plus a file-backed Markdown/JSON course registry under `server/content/courses/`. Answers are
 sanitised HTML, stored on disk for file courses and in MongoDB for website content, and can be exported to
-PDF, Word and PowerPoint. Every write requires the owner session; public reads never expose pending or
-draft content. The app never calls an AI provider and never needs an external account. It runs locally,
+PDF, Word and PowerPoint. Owner writes require the owner session; signed-out visitors may save checkbox
+progress for their anonymous browser via a signed guest cookie in separate guest collections, while
+notes/favourites/revision and all admin/backup operations stay owner-only. Public reads never expose
+pending or draft content. The app never calls an AI provider and never needs an external account. It runs locally,
 on Vercel + Render + MongoDB Atlas, or as containers in production (see [`deployment.md`](./deployment.md)).
 The learner UI uses a five-layer token system with frozen light tokens and charcoal per-page dark
 palettes; syntax highlighting, hybrid content study and owner-only Content Manager/API status screens

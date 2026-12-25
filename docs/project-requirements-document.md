@@ -42,8 +42,8 @@ search, and cannot be downloaded in a study-friendly format. I need a personal l
 
 | Actor | Capabilities |
 | --- | --- |
-| Guest (anyone who can reach the app) | Read published database library and file courses, search, prompts, export, read-only learner UI; never sees pending/draft content or private study state |
-| Owner (single account) | Everything a guest can do, plus admin CRUD, ordering, import, Content Manager/report, admin API status, backup/restore, private study data (progress, favourites, notes, revision) for both database and file-course content |
+| Guest (anyone who can reach the app) | Read published database library and file courses, search, prompts, export, and tick study progress checkboxes saved to an anonymous browser-scoped guest session without creating an account; never sees pending/draft content, notes, favourites, revision results, admin data or another browser's progress |
+| Owner (single account) | Everything a guest can do, plus admin CRUD, ordering, import, Content Manager/report, admin API status, backup/restore, private study data (progress, favourites, notes, revision) for both database and file-course content, and review/reset anonymous guest checkbox progress |
 | Owner in learner mode | Same session, learner UI; no sign-out required |
 
 ## 4. Core user journeys

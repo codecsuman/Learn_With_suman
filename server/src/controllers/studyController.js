@@ -4,6 +4,7 @@ import { Skill } from '../models/Skill.js';
 import { StudyState } from '../models/StudyState.js';
 import { ContentStudyState } from '../models/ContentStudyState.js';
 import { contentRegistry } from '../content/contentRegistry.js';
+import { studyScope } from '../services/studyScope.js';
 import { badRequest, invalidId, notFound } from '../utils/httpError.js';
 import { validationError } from '../utils/contentHelpers.js';
 import { idOf, isObjectId, iso } from '../utils/normalize.js';
@@ -26,6 +27,7 @@ import {
 
 const FAVORITES_LIMIT = 100;
 const NOTE_MAX_LENGTH = 20_000;
+const BULK_PROGRESS_MAX = 2000;
 
 function defaultState(questionId) {
   return {
@@ -49,12 +51,13 @@ async function assertQuestionExists(questionId) {
   if (!exists) throw notFound('That question does not exist.');
 }
 
-/** GET /api/study/:questionId — current owner's private state. */
+/** GET /api/study/:questionId — current learner's (owner or guest) progress state. */
 export async function getStudyState(req, res) {
   const questionId = assertQuestionId(req.params.questionId);
   await assertQuestionExists(questionId);
 
-  const state = await StudyState.findOne({ ownerId: req.owner._id, questionId }).lean();
+  const scope = studyScope(req);
+  const state = await scope.questionModel.findOne(scope.query({ questionId })).lean();
   res.json({ data: { study: state ? serializeStudyState(state) : defaultState(questionId) } });
 }
 
@@ -70,6 +73,22 @@ export async function setProgress(req, res) {
   }
 
   await assertQuestionExists(questionId);
+  const scope = studyScope(req);
+
+  if (scope.kind === 'guest') {
+    if (!done) {
+      await scope.questionModel.deleteOne(scope.query({ questionId }));
+      res.json({ data: { study: defaultState(questionId) } });
+      return;
+    }
+    const state = await scope.questionModel.findOneAndUpdate(
+      scope.query({ questionId }),
+      { $set: { done: true }, $setOnInsert: scope.insert({ questionId }) },
+      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
+    ).lean();
+    res.json({ data: { study: serializeStudyState(state) } });
+    return;
+  }
 
   const state = await StudyState.findOneAndUpdate(
     { ownerId: req.owner._id, questionId },
@@ -81,6 +100,166 @@ export async function setProgress(req, res) {
   ).lean();
 
   res.json({ data: { study: serializeStudyState(state) } });
+}
+
+/**
+ * PUT /api/study/progress/bulk — mark many questions and/or file articles
+ * done (or not done) in one owner-only request. Used by module/submodule
+ * checkboxes in the course syllabus so a whole section can be ticked at once.
+ * Every id is validated before any state is changed; other fields (favorite,
+ * note, revision) stay untouched.
+ */
+export async function setProgressBulk(req, res) {
+  const { ids, done } = req.body ?? {};
+
+  if (typeof done !== 'boolean') {
+    throw badRequest('VALIDATION_ERROR', 'done must be true or false.', {
+      done: 'done must be true or false.',
+    });
+  }
+  if (!Array.isArray(ids) || ids.length === 0) {
+    throw badRequest('VALIDATION_ERROR', 'ids must be a non-empty list.', {
+      ids: 'Provide at least one question or article id.',
+    });
+  }
+  if (ids.length > BULK_PROGRESS_MAX) {
+    throw badRequest(
+      'VALIDATION_ERROR',
+      `At most ${BULK_PROGRESS_MAX} ids can be updated at once.`,
+      { ids: `At most ${BULK_PROGRESS_MAX} ids can be updated at once.` },
+    );
+  }
+
+  const seen = new Set();
+  const contentIds = [];
+  const questionIds = [];
+  for (const raw of ids) {
+    if (typeof raw !== 'string' || !raw.trim()) {
+      throw badRequest('VALIDATION_ERROR', 'Every id must be a non-empty string.', {
+        ids: 'Every id must be a non-empty string.',
+      });
+    }
+    const id = raw.trim();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (isContentId(id)) contentIds.push(id);
+    else if (isObjectId(id)) questionIds.push(id);
+    else throw invalidId('ids');
+  }
+
+  if (questionIds.length > 0) {
+    const existing = await Question.find({ _id: { $in: questionIds } })
+      .select('_id')
+      .lean();
+    const existingIds = new Set(existing.map((question) => String(question._id)));
+    if (questionIds.some((id) => !existingIds.has(id))) {
+      throw notFound('One or more questions do not exist.');
+    }
+  }
+
+  if (contentIds.length > 0) {
+    await contentRegistry.refresh();
+    for (const id of contentIds) {
+      const entity = contentRegistry.entities.get(id);
+      if (!entity || entity.kind !== 'article' || !contentRegistry.published(entity)) {
+        throw notFound('One or more learning articles do not exist.');
+      }
+    }
+  }
+
+  const scope = studyScope(req);
+
+  if (scope.kind === 'guest') {
+    // Guests only have `done` progress, so unchecked items are removed instead
+    // of keeping empty rows that would clutter the admin learner list.
+    if (contentIds.length > 0) {
+      if (done) {
+        await scope.contentModel.bulkWrite(
+          contentIds.map((contentId) => ({
+            updateOne: {
+              filter: scope.query({ contentId }),
+              update: {
+                $set: { done: true },
+                $setOnInsert: scope.insert({ contentId }),
+              },
+              upsert: true,
+            },
+          })),
+          { ordered: false },
+        );
+      } else {
+        await scope.contentModel.deleteMany(
+          scope.query({ contentId: { $in: contentIds } }),
+        );
+      }
+    }
+
+    if (questionIds.length > 0) {
+      if (done) {
+        await scope.questionModel.bulkWrite(
+          questionIds.map((questionId) => ({
+            updateOne: {
+              filter: scope.query({ questionId }),
+              update: {
+                $set: { done: true },
+                $setOnInsert: scope.insert({ questionId }),
+              },
+              upsert: true,
+            },
+          })),
+          { ordered: false },
+        );
+      } else {
+        await scope.questionModel.deleteMany(
+          scope.query({ questionId: { $in: questionIds } }),
+        );
+      }
+    }
+
+    res.json({ data: { ids: [...seen], updated: seen.size, done } });
+    return;
+  }
+
+  // Explicit setOnInsert keeps the "only touch this field" contract for other fields.
+  const contentInsert = {
+    favorite: false,
+    note: '',
+    revisionResult: '',
+    lastReviewedAt: null,
+  };
+  if (contentIds.length > 0) {
+    await ContentStudyState.bulkWrite(
+      contentIds.map((contentId) => ({
+        updateOne: {
+          filter: { ownerId: req.owner._id, contentId },
+          update: {
+            $set: { done },
+            $setOnInsert: { ownerId: req.owner._id, contentId, ...contentInsert },
+          },
+          upsert: true,
+        },
+      })),
+      { ordered: false },
+    );
+  }
+
+  if (questionIds.length > 0) {
+    await StudyState.bulkWrite(
+      questionIds.map((questionId) => ({
+        updateOne: {
+          filter: { ownerId: req.owner._id, questionId },
+          update: {
+            $set: { done },
+            $setOnInsert: { ownerId: req.owner._id, questionId, ...contentInsert },
+          },
+          upsert: true,
+        },
+      })),
+      { ordered: false },
+    );
+  }
+
+  res.json({ data: { ids: [...seen], updated: seen.size, done } });
 }
 
 /** PUT /api/study/:questionId/favorite — only `favorite` is touched. */
@@ -576,15 +755,18 @@ export async function listRevisionCards(req, res) {
   });
 }
 
-/** GET /api/study/progress — real aggregate counts for the signed-in owner. */
+/** GET /api/study/progress — real aggregate counts for the current learner. */
 export async function getProgress(req, res) {
+  const scope = studyScope(req);
   const [skills, modules, questions, doneStates, favoriteStates, contentProgress] = await Promise.all([
     Skill.find().select('name order').sort({ order: 1, _id: 1 }).lean(),
     Module.find().select('skillId title order').sort({ order: 1, _id: 1 }).lean(),
     Question.find().select('moduleId').lean(),
-    StudyState.find({ ownerId: req.owner._id, done: true }).select('questionId').lean(),
-    StudyState.find({ ownerId: req.owner._id, favorite: true }).select('questionId').lean(),
-    loadContentProgress(req.owner._id),
+    scope.questionModel.find(scope.query({ done: true })).select('questionId').lean(),
+    scope.kind === 'owner'
+      ? StudyState.find({ ownerId: req.owner._id, favorite: true }).select('questionId').lean()
+      : Promise.resolve([]),
+    loadContentProgress(scope),
   ]);
 
   const doneIds = new Set(doneStates.map((state) => String(state.questionId)));

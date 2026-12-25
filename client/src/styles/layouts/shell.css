@@ -6,6 +6,7 @@
 
 @layer components {
   .app-shell {
+    --app-sidebar-width: clamp(15rem, 12vw, 19rem);
     min-height: 100vh;
     isolation: isolate;
     color: rgb(var(--text));
@@ -72,6 +73,7 @@
   .sidebar-content {
     overscroll-behavior-y: contain;
     scrollbar-gutter: stable;
+    overflow-x: hidden;
   }
 
   .sidebar-content > * {
@@ -82,8 +84,23 @@
   @media (min-width: 1024px) {
     .app-shell {
       display: grid;
-      grid-template-columns: clamp(15rem, 12vw, 19rem) minmax(0, 1fr);
+      grid-template-columns: var(--app-sidebar-width) minmax(0, 1fr);
       align-items: start;
+      transition: grid-template-columns 200ms ease;
+    }
+
+    .app-shell[data-sidebar='collapsed'] {
+      --app-sidebar-width: 4.5rem;
+    }
+
+    .app-shell[data-sidebar='collapsed'] .sidebar-content {
+      scrollbar-gutter: auto;
+      scrollbar-width: none;
+    }
+
+    .app-shell[data-sidebar='collapsed'] .sidebar-content::-webkit-scrollbar {
+      width: 0;
+      height: 0;
     }
 
     .app-sidebar {

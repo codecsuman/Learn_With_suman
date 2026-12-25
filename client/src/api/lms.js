@@ -57,10 +57,16 @@ const studyBase = (id) =>
 export const getStudyState = (questionId, signal) =>
   api.get(studyBase(questionId), { signal }).then(unwrap);
 
+export const ensureGuestSession = (signal) =>
+  api.post('/study/guest/session', {}, { signal }).then(unwrap);
+
 export const getProgress = (signal) => api.get('/study/progress', { signal }).then(unwrap);
 
 export const setProgress = (questionId, done) =>
   api.put(`${studyBase(questionId)}/progress`, { done }).then(unwrap);
+
+export const setProgressBulk = (ids, done) =>
+  api.put('/study/progress/bulk', { ids, done }).then(unwrap);
 
 export const setFavorite = (questionId, favorite) =>
   api.put(`${studyBase(questionId)}/favorite`, { favorite }).then(unwrap);

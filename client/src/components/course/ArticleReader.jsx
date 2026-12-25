@@ -19,6 +19,7 @@ import NoteEditor from '../NoteEditor.jsx';
 import TopicStickyNote from '../TopicStickyNote.jsx';
 import SideNotes from '../SideNotes.jsx';
 import StudyControls from '../StudyControls.jsx';
+import { useStudy } from '../../context/StudyContext.jsx';
 import { moduleColor, moduleIcon } from '../../config/modulePalette.js';
 import { difficultyFor } from '../../config/difficulty.js';
 
@@ -69,6 +70,7 @@ function TableOfContents({ toc }) {
 }
 
 export default function ArticleReader({ article, all, courseId }) {
+  const { signedIn } = useStudy();
   const byId = useMemo(() => new Map(all.map((entity) => [entity.id, entity])), [all]);
 
   const prepared = useMemo(() => prepareArticle(article.answerHtml), [article.answerHtml]);
@@ -278,7 +280,9 @@ export default function ArticleReader({ article, all, courseId }) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-ink">Your study controls</h2>
                     <span className="text-xs text-muted">
-                      Progress, favorites, notes and revision are private to your owner account.
+                      {signedIn
+                        ? 'Progress, favorites, notes and revision are private to your owner account.'
+                        : 'Checkbox progress is saved to this browser. Sign in as owner for favorites, notes and revision.'}
                     </span>
                   </div>
                   <StudyControls questionId={article.id} showRevision />

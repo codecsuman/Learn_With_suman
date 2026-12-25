@@ -5,9 +5,14 @@ import { PAGES, pageForPath } from '../config/pages.js';
 import Sidebar from '../components/Sidebar.jsx';
 import Modal from '../components/Modal.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
+import {
+  persistSidebarCollapsed,
+  readSidebarCollapsed,
+} from '../utilities/sidebarStorage.js';
 
 export default function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readSidebarCollapsed());
   const location = useLocation();
   const page = pageForPath(location.pathname);
   const mainRef = useRef(null);
@@ -17,6 +22,10 @@ export default function AppShell() {
   useEffect(() => {
     setDrawerOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    persistSidebarCollapsed(sidebarCollapsed);
+  }, [sidebarCollapsed]);
 
   // Reset scroll and move focus to the content region on navigation.
   useEffect(() => {
@@ -34,13 +43,20 @@ export default function AppShell() {
 
 
   return (
-    <div className="app-shell min-h-screen text-ink" data-page={page.key}>
+    <div
+      className="app-shell min-h-screen text-ink"
+      data-page={page.key}
+      data-sidebar={sidebarCollapsed ? 'collapsed' : 'expanded'}
+    >
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
 
-      <aside className="app-sidebar border-r backdrop-blur">
-        <Sidebar />
+      <aside id="app-sidebar" className="app-sidebar border-r backdrop-blur">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleSidebar={() => setSidebarCollapsed((current) => !current)}
+        />
       </aside>
 
       <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">

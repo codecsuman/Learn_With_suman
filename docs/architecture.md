@@ -28,8 +28,9 @@ native PM2 service. See [`deployment.md`](./deployment.md).
 
 ## 2. Why this architecture
 
-- **One source of truth per content kind.** MongoDB holds website-created content, owners and private
-  study state (including `ContentStudyState` for file articles); the Markdown/JSON course registry on
+- **One source of truth per content kind.** MongoDB holds website-created content, owners, owner study
+  state (including `ContentStudyState` for file articles) and anonymous guest checkbox state
+  (`GuestStudyState` / `GuestContentStudyState`); the Markdown/JSON course registry on
   disk under `server/content/courses/` holds code-course content. Website writes are immediately visible
   on the next fetch; the file registry rescans on demand at most once per two seconds (mtime/size cache)
   and returns published-only data publicly, with owner-only draft/report reads. No client-side content
@@ -38,10 +39,12 @@ native PM2 service. See [`deployment.md`](./deployment.md).
   so the same ordered content loader serves all three formats.
 - **Thin controllers.** Controllers validate input and shape responses; Mongoose models own invariants;
   services own multi-step work.
-- **Read/write split.** Public reads need no session. Every database write and every private study write
-  requires `requireOwner` plus the trusted-origin check for state-changing methods; file courses have no
-  generic file-write API (authored on disk and read through the registry). There has never been a
-  "temporary unauthenticated write".
+- **Read/write split.** Public reads need no session. Every database content write, admin/backup/import
+  write and owner-only study write requires `requireOwner`; checkbox-only progress writes accept either
+  the owner session or a valid signed `lms_guest` cookie via `requireLearner`. All state-changing methods
+  pass the trusted-origin check. File courses have no generic file-write API (authored on disk and read
+  through the registry). There has never been a "temporary unauthenticated write": `POST
+  /api/study/guest/session` only bootstraps a signed anonymous browser cookie and writes no study data.
 
 ## 3. Repository layout
 
@@ -64,16 +67,16 @@ Learn_With_Suman/
 │  │  ├─ index.js, app.js     # boot and Express middleware/routes
 │  │  ├─ config/{env.js,db.js}
 │  │  ├─ content/{contentRegistry,contentSchema,contentTracker}.js
-│  │  ├─ models/{Owner,Skill,Module,Question,StudyState,ContentStudyState}.js
+│  │  ├─ models/{Owner,Skill,Module,Question,StudyState,ContentStudyState,GuestStudyState,GuestContentStudyState}.js
 │  │  ├─ routes/              # health, auth, admin, skills, modules, questions, search, prompts,
 │  │  │                       # exports, backup, study, import, content
 │  │  ├─ controllers/*.js, services/*.js, middleware/*.js, utils/*.js
 │  │  └─ services/export/     # shared loader/HTML blocks + pdf/docx/pptx renderers
-│  └─ tests/                  # 185 node:test + supertest tests (37 suites), lms_test only
+│  └─ tests/                  # 199 node:test + supertest tests (42 suites), lms_test only
 └─ client/
    ├─ .env.example, .env.production.example
    ├─ vite.config.js, tailwind.config.js
-   ├─ tests/                  # 29 client tests + frozen light-theme fixture
+   ├─ tests/                  # 47 client tests + frozen light-theme fixture
    └─ src/
       ├─ main.jsx, App.jsx
       ├─ api/                 # client, lms, content, auth, admin
@@ -107,9 +110,12 @@ Learn_With_Suman/
 - Counts (modules per skill, questions per module) are computed with a single `$lookup`/`$group`
   aggregation per request — no per-row queries.
 - Deleting a skill/module is blocked while it has children — the API returns `409 HAS_CHILDREN` with the
-  blocking count and changes nothing. Deleting a question also deletes only its own `studystates` rows.
-- Database study data is keyed by `(ownerId, questionId)` in `studystates`; file-article study data is
-  keyed by `(ownerId, contentId)` in `contentstudystates`. Neither is exposed on public read endpoints.
+  blocking count and changes nothing. Deleting a question also deletes only its own `studystates` and
+  `gueststudystates` rows.
+- Owner database study data is keyed by `(ownerId, questionId)` in `studystates`; owner file-article study
+  data is keyed by `(ownerId, contentId)` in `contentstudystates`. Anonymous guest checkbox rows live in
+  `gueststudystates` and `guestcontentstudystates` keyed by the signed cookie's `guestId` and store only
+  `done`; none of these collections is exposed on public read endpoints or in owner backups.
 - The file registry is additive and read-only over HTTP; website-created MongoDB content remains editable
   through the Phase 3 admin APIs.
 
@@ -121,8 +127,11 @@ Learn_With_Suman/
   display name comes from the database owner document (`OWNER_DISPLAY_NAME` at creation/update). The login
   page username placeholder is only a deployment hint, not an authentication rule.
 - `POST /api/auth/logout` → clears cookie.
-- `requireOwner` middleware guards every write route, every private study route, `/api/content/owner*`,
-  `/api/content/report`, and `/api/admin/*`.
+- `requireOwner` middleware guards database content writes, admin routes, backups, imports,
+  `/api/content/owner*`, `/api/content/report`, and owner-only study routes (`favorites`, `revision`,
+  favourite/note/revision writes). `requireLearner` resolves either the owner cookie (which wins) or a
+  signed `lms_guest` cookie for checkbox progress routes only; guest tokens placed in `lms_session` are
+  rejected by both middlewares.
 - `requireTrustedOrigin` middleware checks `Origin`/`Referer` against `ALLOWED_ORIGINS` for state-changing
   methods (CSRF defence in depth alongside `SameSite`).
 - The JWT secret lives only in ignored env files (`server/.env`, `server/.env.production`) or the
@@ -235,26 +244,33 @@ response: Content-Type + Content-Disposition: attachment; filename="learn-with-s
 ## 8b. Study-state architecture (Phases 8–11 — implemented)
 
 ```
-client StudyProvider (only when an owner is signed in)
+client StudyProvider (owner session or anonymous guest cookie via ensureGuestSession)
    ├─ GET /api/study/progress        → aggregate bars / done markers / favourite ids
-   ├─ PUT /api/study/:id/progress    → $set { done }
-   ├─ PUT /api/study/:id/favorite    → $set { favorite }
-   ├─ PUT /api/study/:id/note        → $set { note }            (NoteEditor, 800 ms debounced, serialised)
-   └─ PUT /api/study/:id/revision    → $set { revisionResult, lastReviewedAt }
-                                        GET /api/study/revision?scope=review|all&skillId=&moduleId=
+   ├─ PUT /api/study/progress/bulk   → optimistic module/part checkboxes (owner or guest)
+   ├─ PUT /api/study/:id/progress    → $set { done } (guest rows deleted when false)
+   ├─ PUT /api/study/:id/favorite    → $set { favorite }        (owner only)
+   ├─ PUT /api/study/:id/note        → $set { note }            (owner only; NoteEditor, 800 ms debounced, serialised)
+   └─ PUT /api/study/:id/revision    → $set { revisionResult, lastReviewedAt } (owner only)
+                                        GET /api/study/revision?scope=review|all&skillId=&moduleId= (owner only)
 ```
 
-- `/api/study/*` is entirely owner-only (`requireOwner`); the owner id always comes from the session.
-- Database writes are field-scoped upserts (`$set` its own field only, `$setOnInsert` owner/question) so
-  the four study features cannot overwrite each other. File-article study uses the same semantics over
+- Checkbox progress routes accept `requireLearner` (owner or signed guest); favourites, notes and
+  revision remain owner-only (`requireOwner`). The identity always comes from the signed cookie, never
+  from a request body.
+- Owner database writes are field-scoped upserts (`$set` its own field only, `$setOnInsert` owner/question)
+  so the four study features cannot overwrite each other. File-article study uses the same semantics over
   `ContentStudyState` via `/api/study/content/:contentId/{progress,favorite,note,revision}` for published
   `file:` articles; merged progress/favorites/revision/search include file results with `source`/`href`
   and `contentOverall`/`doneContentIds`/`favoriteContentIds`/`courses`/`parts`/`contentModules` rollups,
-  excluding `role: reference` from progress/revision totals.
-- Writes are server-first: the client awaits the save, then calls `refresh()` and bumps `favoriteTick` so
-  lists re-fetch. Failed saves surface an error and leave the previous state.
+  excluding `role: reference` from progress/revision totals. Guest checkbox writes target
+  `GuestStudyState` / `GuestContentStudyState` with `guestId` from the signed cookie; they store only
+  `done` and delete the row when unchecked.
+- Checkbox writes are optimistic in `StudyContext`: the controlled checkbox updates immediately, shows a
+  saving indicator, and rolls back to the previous ids plus an error marker if the request fails.
+  `favoriteTick` still tells owner-only lists to re-fetch after favourite changes.
 - Notes stay in `studystates`/`contentstudystates` only; no public read, search/favourites snippet, export
-  or module-content response reads them.
+  or module-content response reads them. `/admin/learners` shows owner progress plus guest summaries and
+  resets guest rows through owner-only `/api/admin/guests` endpoints.
 
 ## 8c. Bulk import pipeline (Phase 12 — implemented)
 
@@ -329,7 +345,7 @@ unifiedContentService.js → normalize MongoDB + file courses (skill → part �
         │
         ├─ /api/content, /api/content/:id              (public published only)
         ├─ /api/content/owner, /owner/:id, /report     (owner only; report includes tracker/errors)
-        ├─ merged /api/search, /api/study/* endpoints  (file IDs via source/href + ContentStudyState)
+        ├─ merged /api/search, /api/study/* endpoints  (file IDs via source/href + owner/guest content study state)
         └─ /api/exports/:scope/:id                      (existing renderers for published file articles)
 ```
 

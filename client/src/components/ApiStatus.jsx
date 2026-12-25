@@ -6,7 +6,7 @@ import { getHealth } from '../api/lms.js';
  * Small live indicator: proves the browser is talking to the real API and the
  * real database, not to mock data.
  */
-export default function ApiStatus() {
+export default function ApiStatus({ compact = false }) {
   const pending = useRef(null);
   const [status, setStatus] = useState('checking');
   const [detail, setDetail] = useState('Checking the API…');
@@ -38,23 +38,32 @@ export default function ApiStatus() {
   const tone =
     status === 'ok' ? 'text-success' : status === 'down' ? 'text-danger' : 'text-muted';
   const Icon = status === 'ok' ? CheckCircle2 : status === 'down' ? AlertCircle : Loader2;
+  const label =
+    status === 'ok' ? 'API connected' : status === 'down' ? 'API offline' : 'Checking API…';
 
   return (
     <button
       type="button"
       onClick={check}
       title={detail}
-      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-muted transition hover:bg-surface-2"
+      aria-label={compact ? `${label}. ${detail}. Click to re-check the API connection` : undefined}
+      className={
+        compact
+          ? 'grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-surface-2'
+          : 'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-muted transition hover:bg-surface-2'
+      }
     >
       <Icon
-        size={14}
+        size={compact ? 16 : 14}
         aria-hidden="true"
         className={`${tone} ${status === 'checking' ? 'animate-spin' : ''}`}
       />
-      <span className="min-w-0 flex-1 truncate">
-        {status === 'ok' ? 'API connected' : status === 'down' ? 'API offline' : 'Checking API…'}
-      </span>
-      <span className="sr-only">Click to re-check the API connection</span>
+      {!compact && (
+        <>
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+          <span className="sr-only">Click to re-check the API connection</span>
+        </>
+      )}
     </button>
   );
 }

@@ -19,6 +19,7 @@ const RevisionPage = lazy(() => import('../pages/RevisionPage.jsx'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'));
 const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage.jsx'));
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
+const AdminLearnersPage = lazy(() => import('../pages/admin/AdminLearnersPage.jsx'));
 const SkillsAdminPage = lazy(() => import('../pages/admin/SkillsAdminPage.jsx'));
 const ModulesAdminPage = lazy(() => import('../pages/admin/ModulesAdminPage.jsx'));
 const QuestionsAdminPage = lazy(() => import('../pages/admin/QuestionsAdminPage.jsx'));
@@ -60,6 +61,7 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<LazyPage component={AdminDashboardPage} />} />
+        <Route path="learners" element={<LazyPage component={AdminLearnersPage} />} />
         <Route path="content" element={<LazyPage component={ContentManagerPage} />} />
         <Route path="api" element={<LazyPage component={ApiStatusPage} />} />
         <Route path="skills" element={<LazyPage component={SkillsAdminPage} />} />

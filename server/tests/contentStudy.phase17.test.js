@@ -12,6 +12,7 @@ import { Skill } from '../src/models/Skill.js';
 import { Module } from '../src/models/Module.js';
 import { Question } from '../src/models/Question.js';
 import { ContentStudyState } from '../src/models/ContentStudyState.js';
+import { StudyState } from '../src/models/StudyState.js';
 import { contentRegistry } from '../src/content/contentRegistry.js';
 import { hashPassword } from '../src/services/passwordService.js';
 import { resetLoginAttempts } from '../src/middleware/loginRateLimit.js';
@@ -262,6 +263,100 @@ describe('Content study state', () => {
       .send({ done: 'yes' })
       .expect(400);
     assert.equal(badValue.body.error.code, 'VALIDATION_ERROR');
+  });
+});
+
+describe('Bulk progress toggling', () => {
+  test('requires the owner session and validates the payload', async () => {
+    await request(app)
+      .put('/api/study/progress/bulk')
+      .send({ ids: [PUBLISHED], done: true })
+      .expect(401);
+
+    const badDone = await agent
+      .put('/api/study/progress/bulk')
+      .send({ ids: [PUBLISHED], done: 'yes' })
+      .expect(400);
+    assert.equal(badDone.body.error.code, 'VALIDATION_ERROR');
+
+    const empty = await agent
+      .put('/api/study/progress/bulk')
+      .send({ ids: [], done: true })
+      .expect(400);
+    assert.equal(empty.body.error.code, 'VALIDATION_ERROR');
+
+    const malformed = await agent
+      .put('/api/study/progress/bulk')
+      .send({ ids: ['not-an-id'], done: true })
+      .expect(400);
+    assert.equal(malformed.body.error.code, 'INVALID_ID');
+  });
+
+  test('toggles file topics and database questions together without touching other fields', async () => {
+    await agent
+      .put(`/api/study/content/${encodeURIComponent(PUBLISHED)}/favorite`)
+      .send({ favorite: true })
+      .expect(200);
+    await agent
+      .put(`/api/study/content/${encodeURIComponent(PUBLISHED)}/note`)
+      .send({ note: 'Keep this note.' })
+      .expect(200);
+    await agent
+      .put(`/api/study/${dbQuestion._id}/revision`)
+      .send({ revisionResult: 'review' })
+      .expect(200);
+
+    const ids = [PUBLISHED, SECOND, String(dbQuestion._id), PUBLISHED];
+    const marked = await agent
+      .put('/api/study/progress/bulk')
+      .send({ ids, done: true })
+      .expect(200);
+    assert.equal(marked.body.data.updated, 3);
+    assert.equal(marked.body.data.done, true);
+
+    const progress = await agent.get('/api/study/progress').expect(200);
+    const data = progress.body.data;
+    assert.deepEqual(data.contentOverall, { done: 2, total: 2, percent: 100 });
+    assert.deepEqual(data.overall, { done: 1, total: 1, percent: 100 });
+    assert.deepEqual([...data.doneContentIds].sort(), [PUBLISHED, SECOND].sort());
+    assert.deepEqual(data.doneQuestionIds, [String(dbQuestion._id)]);
+
+    const publishedState = await agent
+      .get(`/api/study/content/${encodeURIComponent(PUBLISHED)}`)
+      .expect(200);
+    assert.equal(publishedState.body.data.study.done, true);
+    assert.equal(publishedState.body.data.study.favorite, true);
+    assert.equal(publishedState.body.data.study.note, 'Keep this note.');
+
+    const questionState = await agent.get(`/api/study/${dbQuestion._id}`).expect(200);
+    assert.equal(questionState.body.data.study.done, true);
+    assert.equal(questionState.body.data.study.revisionResult, 'review');
+
+    const cleared = await agent
+      .put('/api/study/progress/bulk')
+      .send({ ids: [PUBLISHED, SECOND, String(dbQuestion._id)], done: false })
+      .expect(200);
+    assert.equal(cleared.body.data.updated, 3);
+
+    const after = await agent.get('/api/study/progress').expect(200);
+    assert.deepEqual(after.body.data.contentOverall, { done: 0, total: 2, percent: 0 });
+    assert.deepEqual(after.body.data.overall, { done: 0, total: 1, percent: 0 });
+    assert.equal(await ContentStudyState.countDocuments(), 2);
+    assert.equal(await StudyState.countDocuments(), 1);
+  });
+
+  test('rejects unpublished articles or unknown ids without partial writes', async () => {
+    await agent
+      .put('/api/study/progress/bulk')
+      .send({ ids: [PUBLISHED, PENDING], done: true })
+      .expect(404);
+    assert.equal(await ContentStudyState.countDocuments(), 0);
+
+    await agent
+      .put('/api/study/progress/bulk')
+      .send({ ids: [String(dbQuestion._id), '000000000000000000000000'], done: true })
+      .expect(404);
+    assert.equal(await StudyState.countDocuments(), 0);
   });
 });
 

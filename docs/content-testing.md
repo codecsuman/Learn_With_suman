@@ -16,7 +16,7 @@
 2. Browse `/courses`, select the course and open its article; check syllabus collapse, TOC anchors, reader progress bar and prev/next.
 3. Check syntax highlighting, code copying, tables, mobile layout (390/768/1024/1440 px), keyboard navigation and both themes (frozen light mode vs charcoal dark palettes, teal accent, contrast).
 4. Change the article filename while retaining its ID; refresh and verify the link still opens.
-5. Signed in: mark a published article Done, Favorite, add a private note, mark it Review again; verify Home/Sidebar progress, `/favorites`, `/revision` and `/search` reflect the file article alongside database content, then verify non-owner/signed-out access stays blocked.
+5. Signed out: mark a published article Done and verify the checkbox survives reload in the same browser and appears on `/admin/learners` when signed in as owner; verify a different browser starts empty and reset works. Signed in: also Favorite, add a private note, mark it Review again; verify Home/Sidebar progress, `/favorites`, `/revision` and `/search` reflect the file article alongside database content, then verify signed-out access to notes/favourites/revision/admin stays blocked.
 6. Make metadata invalid; reload `/admin/content`, inspect errors and verify the prior valid content remains readable; test copy buttons and authoring command snippets.
 7. Check anonymous access to `/api/content/report` returns 401.
 8. Export published file question/module/skill in PDF, DOCX and PPTX and open the resulting files.

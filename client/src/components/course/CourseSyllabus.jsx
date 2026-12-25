@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   FileSearch,
@@ -11,7 +10,10 @@ import {
   Search,
 } from 'lucide-react';
 import ContentStatusBadge from '../learning/ContentStatusBadge.jsx';
+import StudyDoneCheckbox from '../StudyDoneCheckbox.jsx';
+import { useStudy } from '../../context/StudyContext.jsx';
 import { moduleColor, moduleIcon } from '../../config/modulePalette.js';
+import { descendantsOf, isMarkableTopic } from '../../utilities/contentTree.js';
 
 const byOrder = (left, right) =>
   (left.order ?? 0) - (right.order ?? 0) || String(left.id).localeCompare(String(right.id));
@@ -43,6 +45,7 @@ export default function CourseSyllabus({
 }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(() => new Set());
+  const { canTrack, trackingReason, toggleDone, toggleManyDone } = useStudy();
 
   const { byId, childrenByParent } = useMemo(() => {
     const map = new Map(all.map((entity) => [entity.id, entity]));
@@ -123,6 +126,17 @@ export default function CourseSyllabus({
       return next;
     });
 
+  const markableIdsFor = (id) =>
+    descendantsOf(id, childrenByParent).filter(isMarkableTopic).map((entity) => entity.id);
+
+  const checkboxState = (ids) => {
+    const doneCount = ids.reduce((count, id) => count + (doneIds.has(id) ? 1 : 0), 0);
+    return {
+      allDone: ids.length > 0 && doneCount === ids.length,
+      someDone: doneCount > 0 && doneCount < ids.length,
+    };
+  };
+
   const articleHref = (entity) =>
     entity.source === 'file'
       ? `/courses/${encodeURIComponent(courseId)}/articles/${encodeURIComponent(entity.id)}`
@@ -131,20 +145,27 @@ export default function CourseSyllabus({
   const renderArticle = (entity) => {
     const active = entity.id === articleId;
     const done = doneIds.has(entity.id);
+    const markable = isMarkableTopic(entity);
     const Icon = entity.role === 'reference' ? FileSearch : FileText;
     return (
-      <li key={entity.id}>
+      <li key={entity.id} className="flex items-center gap-0.5">
+        {markable && (
+          <StudyDoneCheckbox
+            className="ml-0.5"
+            checked={done}
+            disabled={!canTrack}
+            disabledReason={trackingReason}
+            label={done ? `Mark ${entity.title} as not done` : `Mark ${entity.title} as done`}
+            onToggle={(next) => toggleDone(entity.id, next)}
+          />
+        )}
         <Link
           to={articleHref(entity)}
           aria-current={active ? 'page' : undefined}
-          className="syllabus-link"
+          className="syllabus-link min-w-0 flex-1"
         >
           <span className="mt-0.5 shrink-0 text-muted" aria-hidden="true">
-            {done ? (
-              <CheckCircle2 size={14} className="text-success" />
-            ) : (
-              <Icon size={14} />
-            )}
+            <Icon size={14} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block">{entity.title}</span>
@@ -180,31 +201,46 @@ export default function CourseSyllabus({
     const isOpen = filtering || expanded.has(module.id);
     const color = moduleColor(module);
     const ModuleIcon = moduleIcon(module.title, module.topic);
+    const markableIds = markableIdsFor(module.id);
+    const { allDone, someDone } = checkboxState(markableIds);
 
     return (
       <li key={module.id} data-module={color} className="rounded-xl border border-line/80 bg-surface">
-        <button
-          type="button"
-          onClick={() => toggle(module.id)}
-          aria-expanded={isOpen}
-          className="flex w-full items-start gap-2 rounded-xl px-3 py-2.5 text-left transition hover:bg-surface-2/70"
-        >
-          <span className="mt-0.5 shrink-0 text-muted" aria-hidden="true">
-            {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-          </span>
-          <span className="ctx-bg ctx-text mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md" aria-hidden="true">
-            <ModuleIcon size={13} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-start justify-between gap-2">
-              <span className="text-sm font-semibold leading-snug text-ink">{module.title}</span>
-              <span className="ctx-bg ctx-text shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium">
-                {lessons.length}
-              </span>
+        <div className="flex items-start gap-1.5 rounded-xl px-3 py-2.5 transition hover:bg-surface-2/70">
+          {markableIds.length > 0 && (
+            <StudyDoneCheckbox
+              className="-ml-2 -mt-1.5"
+              checked={allDone}
+              indeterminate={someDone}
+              disabled={!canTrack}
+              disabledReason={trackingReason}
+              label={allDone ? `Mark ${module.title} as not done` : `Mark ${module.title} as done`}
+              onToggle={(next) => toggleManyDone(markableIds, next)}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => toggle(module.id)}
+            aria-expanded={isOpen}
+            className="flex min-w-0 flex-1 items-start gap-2 text-left"
+          >
+            <span className="mt-0.5 shrink-0 text-muted" aria-hidden="true">
+              {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
             </span>
-            <ModuleProgress entry={progressById.get(module.id)} />
-          </span>
-        </button>
+            <span className="ctx-bg ctx-text mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md" aria-hidden="true">
+              <ModuleIcon size={13} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-start justify-between gap-2">
+                <span className="text-sm font-semibold leading-snug text-ink">{module.title}</span>
+                <span className="ctx-bg ctx-text shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium">
+                  {lessons.length}
+                </span>
+              </span>
+              <ModuleProgress entry={progressById.get(module.id)} />
+            </span>
+          </button>
+        </div>
 
         {isOpen && (
           <div className="space-y-3 border-t border-line/70 px-2 pb-3 pt-2">
@@ -255,31 +291,46 @@ export default function CourseSyllabus({
       : children;
     const isOpen = filtering || expanded.has(part.id);
     const entry = progressById.get(part.id);
+    const markableIds = markableIdsFor(part.id);
+    const { allDone, someDone } = checkboxState(markableIds);
     return (
       <li key={part.id} data-topic={part.topic ?? undefined} className="space-y-2">
-        <button
-          type="button"
-          onClick={() => toggle(part.id)}
-          aria-expanded={isOpen}
-          className="ctx-bg flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90"
-        >
-          <span className="mt-0.5 shrink-0 text-muted" aria-hidden="true">
-            {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
-              <FolderOpen size={14} className="ctx-text shrink-0" aria-hidden="true" />
-              <span className="text-xs font-bold uppercase tracking-wide text-ink">
-                {part.title}
-              </span>
+        <div className="flex items-start gap-1.5">
+          {markableIds.length > 0 && (
+            <StudyDoneCheckbox
+              className="-ml-2 -mt-1"
+              checked={allDone}
+              indeterminate={someDone}
+              disabled={!canTrack}
+              disabledReason={trackingReason}
+              label={allDone ? `Mark ${part.title} as not done` : `Mark ${part.title} as done`}
+              onToggle={(next) => toggleManyDone(markableIds, next)}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => toggle(part.id)}
+            aria-expanded={isOpen}
+            className="ctx-bg flex min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90"
+          >
+            <span className="mt-0.5 shrink-0 text-muted" aria-hidden="true">
+              {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
             </span>
-            {entry?.total > 0 && (
-              <span className="mt-1 block text-[10px] tabular-nums text-muted">
-                {entry.done}/{entry.total} topics done
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <FolderOpen size={14} className="ctx-text shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold uppercase tracking-wide text-ink">
+                  {part.title}
+                </span>
               </span>
-            )}
-          </span>
-        </button>
+              {entry?.total > 0 && (
+                <span className="mt-1 block text-[10px] tabular-nums text-muted">
+                  {entry.done}/{entry.total} topics done
+                </span>
+              )}
+            </span>
+          </button>
+        </div>
         {isOpen && (
           <div className="space-y-2 border-l border-line pl-2">
             {visible.map((child) =>

@@ -137,16 +137,18 @@ unverified.
 Desktop ≥1024px                          Mobile <1024px
 ┌──────────┬──────────────────────┐      ┌──────────────────────┐
 │ Sidebar  │ Header (breadcrumb,  │      │ Header ☰  title  🌙  │
-│ 264px    │         theme, admin)│      ├──────────────────────┤
-│          ├──────────────────────┤      │ content (p-4)        │
-│ Learn +  │ content max-w-7xl    │      │                      │
-│ Study    │ (reader: prose + TOC)│      │ drawer: sidebar      │
-│ nav      │                      │      │                      │
+│ 240–304px│         theme, admin)│      ├──────────────────────┤
+│ (72px    ├──────────────────────┤      │ content (p-4)        │
+│ collapsed)│ content max-w-7xl   │      │                      │
+│ Learn +  │ (reader: prose + TOC)│      │ drawer: sidebar      │
+│ Study    │                      │      │                      │
 └──────────┴──────────────────────┘      └──────────────────────┘
 ```
 
-- Sidebar: brand, grouped Learn/Study navigation, course progress mini-card, question-skill list, theme
-  toggle and admin link. Owner admin uses its own grouped `AdminShell`.
+- Sidebar: brand + desktop collapse toggle, grouped Learn/Study navigation, course progress mini-card,
+  question-skill list, theme toggle and admin link. When collapsed to 72px it keeps icon-only links with
+  title tooltips, hides section/skill labels, and persists via `localStorage['lms-sidebar-collapsed']`.
+  Owner admin uses its own grouped `AdminShell` (not collapsible).
 - Mobile: drawer with overlay, closes on route change, `Escape` and overlay click.
 - Breadcrumbs on every nested page; last crumb is plain text with `aria-current="page"`.
 - Course reader: sticky syllabus on the left, article in the centre, generated table of contents on the

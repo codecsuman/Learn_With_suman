@@ -1,5 +1,4 @@
 import { contentRegistry, sortContent } from '../content/contentRegistry.js';
-import { ContentStudyState } from '../models/ContentStudyState.js';
 import { invalidId, notFound } from '../utils/httpError.js';
 
 export const CONTENT_ID_PATTERN = /^file:[a-z0-9][a-z0-9-]{0,119}$/;
@@ -105,17 +104,15 @@ export function flattenPublishedHierarchy(entities) {
  * `role: "reference"` source extracts never inflate totals).
  * Courses, parts and modules aggregate their own descendant topics.
  */
-export async function loadContentProgress(ownerId) {
+export async function loadContentProgress(scope) {
   await contentRegistry.refresh();
   const entities = contentRegistry.list();
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const articles = entities.filter((entity) => entity.kind === 'article');
   const learning = articles.filter((entity) => entity.role !== 'reference');
 
-  const states = await ContentStudyState.find({
-    ownerId,
-    $or: [{ done: true }, { favorite: true }],
-  })
+  const states = await scope.contentModel
+    .find(scope.query({ $or: [{ done: true }, { favorite: true }] }))
     .select('contentId done favorite')
     .lean();
 
