@@ -54,3 +54,41 @@ export function clearFailedLogins(req) {
 export function resetLoginAttempts() {
   attempts.clear();
 }
+
+/* -------------------------------------------------------------------------- */
+/* Sign-up limiter: every register request counts, success included, so a bot  */
+/* cannot create unlimited accounts within the window.                         */
+/* -------------------------------------------------------------------------- */
+
+const SIGNUP_WINDOW_MS = 60 * 60 * 1000;
+const MAX_SIGNUPS = 10;
+
+const signups = new Map();
+
+/**
+ * Runs before validation, so malformed register requests still consume the
+ * quota. Only failures are *not* counted — every attempt is.
+ */
+export function signupRateLimit(req, res, next) {
+  const now = Date.now();
+  const key = keyFor(req);
+  const entry = signups.get(key);
+
+  if (entry && entry.resetAt > now && entry.count >= MAX_SIGNUPS) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+    res.set('Retry-After', String(retryAfterSeconds));
+    return next(
+      new HttpError(429, 'TOO_MANY_ATTEMPTS', 'Too many sign-up attempts. Wait an hour and try again.'),
+    );
+  }
+
+  if (!entry || entry.resetAt <= now) signups.set(key, { count: 1, resetAt: now + SIGNUP_WINDOW_MS });
+  else entry.count += 1;
+
+  return next();
+}
+
+/** Test helper only. */
+export function resetSignupAttempts() {
+  signups.clear();
+}

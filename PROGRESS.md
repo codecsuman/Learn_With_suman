@@ -6,9 +6,73 @@ No passwords, tokens or personal learning content belong in this file.
 > **Historical entries note:** phase logs below are retained as written at their snapshot dates. Older
 > statements such as "client has no automated tests", "181 tests", "1,821 modules" or pending-topic counts
 > are superseded by the current entries at the top and by the current code. Current verified totals are
-> 199 server tests / 42 suites, 47 client tests, 1384 content entities / 0 validation errors, 1204 published
-> learning articles / 0 pending topics, a passing client build (1844 modules), and 70 Playwright browser
-> tests defined in Chromium (targeted run coverage is recorded in the latest entries).
+> 242 server tests / 54 suites, 47 client tests, 1384 content entities / 0 validation errors, 1204 published
+> learning articles / 0 pending topics, a passing client build, and 70 Playwright browser tests
+> defined in Chromium (targeted run coverage is recorded in the latest entries).
+
+## Optional learner accounts, account note boards and admin user review — 2026-12-26
+
+**Verdict: passed (server suite 242/242, client unit suite 47/47, lint, production build, content validation, full 70-test Playwright browser matrix in one run, and a manual browser pass of the new /login flow: sign-up, server-persisted note, admin review); Firefox/WebKit, physical devices and screen-reader QA not run.**
+
+- **Behaviour:** sign-in/sign-up is optional. Browsing without an account is unchanged: guests keep checkbox
+  progress in the signed `lms_guest` cookie and notes in `sessionStorage` for the browser session
+  (existing design decision: viewer checkbox progress stays on the guest system). The new public `/login`
+  page toggles sign-in/sign-up; sign-up creates a `users` document, signs the browser in (`201` + the
+  `lms_session` cookie) and gives the learner server-side storage for private study data (question and
+  file-article study state, favourites, private notes, revision results, sticky/side note boards). The
+  owner still logs in at `/admin/login` (exact credentials required for the admin studio); `/login`
+  also accepts owner credentials and sends the owner to `/admin`. The sidebar shows **Sign in** when
+  signed out and the account name + **Sign out** when signed in; the Admin studio link is hidden for
+  learners.
+- **Backend:** new `User` model (bcrypt cost 12, username 3–60 normalised and unique across `owners` and
+  `users`, password 8–72, `displayName` ≤ 80), new `NoteBoard` model (sticky/side boards, unique
+  `(ownerId, kind, topicId)`), `POST /api/auth/register` (rate-limited 10/hour/IP, counted before
+  validation; owner usernames rejected with `409 DUPLICATE`), dual `POST /api/auth/login` with
+  `kind: "owner" | "user"` in the JWT (legacy kindless tokens remain owner sessions), `requireAccount`
+  for favourites/notes/revision and note boards, `requireOwner` now rejects `kind: "user"` tokens,
+  `studyScope` accepts user ids, note boards `GET/PUT /api/study/boards/:kind/:topicId`, and owner-only
+  `GET /api/admin/users` + `GET /api/admin/users/:userId/study`. Unknown username and wrong password
+  return the same generic `401`. Existing `studystates`/`contentstudystates` need no migration
+  (`ownerId` stores the account `_id`).
+- **Storage split:** accounts store everything server-side. A viewer with an existing `localStorage` note
+  copy (legacy keys `lws:topic-notes:<id>` / `lws:topic-note:<id>`, `lws:session-note:<id>`) seeds the
+  session copy once and the original local copy is never rewritten or removed; on sign-in the client
+  imports the session note into the server copy once (only when the server copy is empty) and then
+  autosaves server-side.
+- **Files:** server new `models/User.js`, `models/NoteBoard.js`, `middleware/requireAccount.js`,
+  `controllers/noteBoardController.js`, `controllers/adminUsersController.js`, tests
+  `userAccounts.test.js`, `userStudy.test.js`, `noteBoards.test.js`, `adminUsers.test.js`; modified
+  `controllers/authController.js`, `services/authService.js`, `middleware/requireOwner.js`,
+  `middleware/requireLearner.js`, `services/studyScope.js`, `controllers/studyController.js`,
+  `controllers/contentStudyController.js`, `routes/auth.js`, `routes/study.js`, `routes/admin.js`,
+  `routes/index.js`, `utils/serialize.js`, `middleware/loginRateLimit.js`; client
+  `context/AuthContext.jsx`, `context/StudyContext.jsx`, `api/auth.js`, `api/lms.js`, `api/admin.js`,
+  new `utilities/noteBoard.js`, new `utilities/sideNotes.js`, `components/NoteEditor.jsx`,
+  `components/SideNotes.jsx`, `components/TopicStickyNote.jsx`, `components/Sidebar.jsx`,
+  new `pages/LoginPage.jsx`, `pages/FavoritesPage.jsx`, `pages/RevisionPage.jsx`,
+  `pages/admin/AdminLoginPage.jsx`, `pages/admin/AdminLearnersPage.jsx`, `routes/AppRoutes.jsx`,
+  `config/pages.js`, `tests/pages.test.js`; docs in `README.md`, `PROGRESS.md`, `docs/api.md`,
+  `docs/database.md`, `docs/authentication-and-security.md`, `docs/architecture.md`,
+  `docs/feature-development.md`, `docs/content-testing.md`, `docs/readme.md`,
+  `docs/project-requirements-document.md`, `docs/design.md`, `LMS_Agent_Guide.md`, `docs/agents.md`,
+  `client/README.md`.
+- **Verified:**
+  - `npm --prefix server test` → 242 tests / 54 suites, 242 passed, 0 failed (`lms_test` only).
+  - `npm --prefix client test` → 47 tests, 47 passed, 0 failed.
+  - `npm run lint` → passed (client + server; fixed the `SideNotes` new-note focus effect and removed dead
+    code in `adminUsersController.js`).
+  - `npm --prefix client run build` → passed (1847 modules, no chunk-size warning).
+  - `npm --prefix server run content:validate` → 1384 entities, 0 errors.
+  - `npm --prefix client run test:browser` → 70/70 passed (full matrix in one run: layout-overlap 12,
+    responsive 34, sidebar 3, study-checkboxes 6, topic-notes 6, workflows 4).
+  - Manual browser pass against the disposable `lms_browser_test` server (one-off Playwright script,
+    removed afterwards): sign-up at `/login` → account name + **Sign out** in the sidebar; a private
+    note on a question autosaved (status "Saved") and survived reload (server storage); after owner
+    sign-in at `/admin/login`, `/admin/learners` listed the registered user and the expanded detail
+    showed the stored note.
+- **Not verified:** Firefox/WebKit, physical devices, mobile keyboards and screen-reader QA.
+- **Next action:** commit; all changes remain uncommitted.
+- **Suggested commit message:** `feat(auth): add optional learner accounts with server-side notes and admin review`
 
 ## Guest checkbox progress + admin learner progress — 2026-12-25
 

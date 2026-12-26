@@ -91,10 +91,10 @@ export async function setProgress(req, res) {
   }
 
   const state = await StudyState.findOneAndUpdate(
-    { ownerId: req.owner._id, questionId },
+    { ownerId: req.account.id, questionId },
     {
       $set: { done },
-      $setOnInsert: { ownerId: req.owner._id, questionId },
+      $setOnInsert: { ownerId: req.account.id, questionId },
     },
     { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
   ).lean();
@@ -231,10 +231,10 @@ export async function setProgressBulk(req, res) {
     await ContentStudyState.bulkWrite(
       contentIds.map((contentId) => ({
         updateOne: {
-          filter: { ownerId: req.owner._id, contentId },
+          filter: { ownerId: req.account.id, contentId },
           update: {
             $set: { done },
-            $setOnInsert: { ownerId: req.owner._id, contentId, ...contentInsert },
+            $setOnInsert: { ownerId: req.account.id, contentId, ...contentInsert },
           },
           upsert: true,
         },
@@ -247,10 +247,10 @@ export async function setProgressBulk(req, res) {
     await StudyState.bulkWrite(
       questionIds.map((questionId) => ({
         updateOne: {
-          filter: { ownerId: req.owner._id, questionId },
+          filter: { ownerId: req.account.id, questionId },
           update: {
             $set: { done },
-            $setOnInsert: { ownerId: req.owner._id, questionId, ...contentInsert },
+            $setOnInsert: { ownerId: req.account.id, questionId, ...contentInsert },
           },
           upsert: true,
         },
@@ -276,10 +276,10 @@ export async function setFavorite(req, res) {
   await assertQuestionExists(questionId);
 
   const state = await StudyState.findOneAndUpdate(
-    { ownerId: req.owner._id, questionId },
+    { ownerId: req.account.id, questionId },
     {
       $set: { favorite },
-      $setOnInsert: { ownerId: req.owner._id, questionId },
+      $setOnInsert: { ownerId: req.account.id, questionId },
     },
     { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
   ).lean();
@@ -306,10 +306,10 @@ export async function setNote(req, res) {
   await assertQuestionExists(questionId);
 
   const state = await StudyState.findOneAndUpdate(
-    { ownerId: req.owner._id, questionId },
+    { ownerId: req.account.id, questionId },
     {
       $set: { note },
-      $setOnInsert: { ownerId: req.owner._id, questionId },
+      $setOnInsert: { ownerId: req.account.id, questionId },
     },
     { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
   ).lean();
@@ -336,11 +336,11 @@ export async function listFavorites(req, res) {
 
   const terms = query ? searchTerms(query) : [];
   const [states, contentStates] = await Promise.all([
-    StudyState.find({ ownerId: req.owner._id, favorite: true })
+    StudyState.find({ ownerId: req.account.id, favorite: true })
       .select('questionId updatedAt')
       .sort({ updatedAt: -1 })
       .lean(),
-    ContentStudyState.find({ ownerId: req.owner._id, favorite: true })
+    ContentStudyState.find({ ownerId: req.account.id, favorite: true })
       .select('contentId updatedAt')
       .sort({ updatedAt: -1 })
       .lean(),
@@ -529,13 +529,13 @@ export async function setRevision(req, res) {
   await assertQuestionExists(questionId);
 
   const state = await StudyState.findOneAndUpdate(
-    { ownerId: req.owner._id, questionId },
+    { ownerId: req.account.id, questionId },
     {
       $set: {
         revisionResult,
         lastReviewedAt: revisionResult ? new Date() : null,
       },
-      $setOnInsert: { ownerId: req.owner._id, questionId },
+      $setOnInsert: { ownerId: req.account.id, questionId },
     },
     { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
   ).lean();
@@ -621,7 +621,7 @@ export async function listRevisionCards(req, res) {
         if (questions.length > 0) {
           const [states, skills] = await Promise.all([
             StudyState.find({
-              ownerId: req.owner._id,
+              ownerId: req.account.id,
               questionId: { $in: questions.map((question) => question._id) },
             })
               .select('questionId revisionResult lastReviewedAt')
@@ -707,7 +707,7 @@ export async function listRevisionCards(req, res) {
 
       const states = rows.length
         ? await ContentStudyState.find({
-            ownerId: req.owner._id,
+            ownerId: req.account.id,
             contentId: { $in: rows.map(({ article }) => article.id) },
           })
             .select('contentId revisionResult lastReviewedAt')
@@ -763,8 +763,8 @@ export async function getProgress(req, res) {
     Module.find().select('skillId title order').sort({ order: 1, _id: 1 }).lean(),
     Question.find().select('moduleId').lean(),
     scope.questionModel.find(scope.query({ done: true })).select('questionId').lean(),
-    scope.kind === 'owner'
-      ? StudyState.find({ ownerId: req.owner._id, favorite: true }).select('questionId').lean()
+    scope.kind !== 'guest'
+      ? StudyState.find({ ownerId: req.account.id, favorite: true }).select('questionId').lean()
       : Promise.resolve([]),
     loadContentProgress(scope),
   ]);

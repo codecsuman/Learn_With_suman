@@ -106,7 +106,7 @@ light code styling is unchanged.
 
 ### 2.2 Theme verification and QA limits
 
-The client test suite (`npm --prefix client test`, 34 tests) enforces the design rules:
+The client test suite (`npm --prefix client test`, 47 tests) enforces the design rules:
 
 - `lightThemeFreeze.test.js` + `tests/fixtures/lightTheme.snapshot.json` freeze the supplied
   `L1–L4` / reference `D1–D4` primitives, global light tokens, the pre-paint `lms-theme` contract and

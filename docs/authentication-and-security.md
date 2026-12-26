@@ -6,9 +6,10 @@ hosting/CORS, (b) another local user/process writing data, (c) malicious HTML pa
 losing content, (e) secrets leaking into Git/history, example files, chat or logs. Security work targets
 those.
 
-## 1. Authentication model (Phase 2)
+## 1. Authentication model (Phase 2 + learner accounts)
 
-- **One owner account.** Created locally or via host environment, no registration endpoint.
+- **One owner account (admin).** Created locally or via host environment, no registration endpoint for
+  the owner itself.
   `npm --prefix server run owner:create` reads `OWNER_USERNAME` / `OWNER_PASSWORD` / optional
   `OWNER_DISPLAY_NAME` from the environment (ignored `server/.env`, `server/.env.production`, or host
   variables), normalises the username (trimmed, NFKC, lower-case), hashes the password with `bcrypt`
@@ -18,6 +19,16 @@ those.
   Sign-in validates against the database owner document and normalises the submitted username; the admin
   login username placeholder (for example `Suman`) is only a UI hint, never validation or a secret.
   `GET /api/auth/me` returns the owner's `displayName`.
+- **Optional registered learners.** Anyone can browse without an account. `POST /api/auth/register`
+  creates a `users` document (username 3–60, password 8–72, optional `displayName` ≤ 80), signs the
+  browser in immediately (`201` + the same `lms_session` cookie) and gives that learner persistent
+  server-side storage for their private study data. Owner normalised usernames are blocked at
+  registration (`409 DUPLICATE`), so the admin can never be shadow-registered. Sign-up is rate-limited
+  to 10 attempts / hour / IP, counted **before** validation (a successful sign-up also counts and is
+  never cleared), which bounds enumeration attempts against the username-uniqueness check.
+- **Anonymous viewers.** No account, no server storage: notes live in `sessionStorage` (gone when the
+  browser session ends) and checkbox progress lives in the signed `lms_guest` cookie. Nothing about a
+  viewer is written to `users`, `studystates` or `noteboards`.
 - **Session = JWT in an HttpOnly cookie.**
   | Attribute | Value | Reason |
   | --- | --- | --- |
@@ -27,8 +38,10 @@ those.
   | `Path` | `/` | sent to `/api/*` |
   | `Secure` | false on `http://127.0.0.1`, true if `NODE_ENV=production` + HTTPS | local HTTP |
   | `Max-Age` | `SESSION_TTL_HOURS * 3600` (12 h default) | expiring session |
-- **JWT claims:** `sub` (owner id), `iat`, `exp`, `iss: "learn-with-suman"`. Signed with `JWT_SECRET`
-  (at least 32 characters required; 48 random bytes / hex recommended). The secret exists only in ignored
+- **JWT claims:** `sub` (account id), `kind` (`"owner"` or `"user"`), `iat`, `exp`,
+  `iss: "learn-with-suman"`. Signed with `JWT_SECRET`
+  (at least 32 characters required; 48 random bytes / hex recommended). Tokens minted before the learner
+  feature (no `kind`) are treated as owner sessions. The secret exists only in ignored
   env files or the hosting dashboard's secret environment store, never in Git or `VITE_*`.
 - **No refresh tokens, no local storage, no tokens in URLs.** The browser holds an opaque cookie.
 
@@ -36,41 +49,54 @@ those.
 
 | Method | Path | Auth | Behaviour |
 | --- | --- | --- | --- |
-| POST | `/api/auth/login` | public, rate-limited | `{username,password}` → sets cookie, returns `{owner}`; wrong credentials → `401` generic message; same timing for unknown user (dummy hash compare) |
-| GET | `/api/auth/me` | cookie | `{owner: {id, username, displayName, lastLoginAt}}` or `401 UNAUTHORIZED` |
+| POST | `/api/auth/login` | public, rate-limited | `{username,password}` → owner first, then registered learner; sets cookie, returns `{account, owner}` or `{account, user}`; wrong credentials → `401` with the **same generic message for both account kinds**; same timing for unknown user (dummy hash compare) |
+| POST | `/api/auth/register` | public, rate-limited | `{username,password,displayName?}` → creates a learner, sets cookie, `201 {account, user}`; owner username → `409 DUPLICATE` (`details.fields.username`); weak/overlong input → `400 VALIDATION_ERROR`; 10 attempts / hour / IP → `429 TOO_MANY_ATTEMPTS` + `Retry-After` |
+| GET | `/api/auth/me` | cookie | `{account: {kind, id, username, displayName, lastLoginAt}, owner: {…}}` or `{account, user: {…}}`; or `401 UNAUTHORIZED` |
 | POST | `/api/auth/logout` | cookie | clears cookie, `204` |
 
-Failed login attempts are limited to 10 per 15 minutes per IP by a small in-memory limiter
+Failed **login** attempts are limited to 10 per 15 minutes per IP by a small in-memory limiter
 (`server/src/middleware/loginRateLimit.js`; no extra dependency). Only `401` credential failures consume
 the quota; a successful sign-in clears the counter for that IP, and blocked requests return
-`429 TOO_MANY_ATTEMPTS` with a `Retry-After` header.
+`429 TOO_MANY_ATTEMPTS` with a `Retry-After` header. Registration uses its own in-memory limiter
+(`server/src/middleware/signupRateLimit.js`, 10 / hour / IP) that counts every attempt including
+successful ones and is never cleared by success.
 
 ## 3. Authorization
 
-- `requireOwner` middleware: reads cookie → verifies JWT → rejects guest-role tokens and malformed
-  owner subjects → loads owner → attaches `req.owner`. Missing, expired, malformed, guest or unknown-owner
-  tokens all return `401 UNAUTHORIZED` (expired token uses `SESSION_EXPIRED`). No route is "soft" protected.
-- Applied to: every database content write (`POST/PATCH/DELETE` on skills, modules and questions),
-  `/api/admin/*` (including `/api/admin/system`, `/api/admin/guests` and guest reset), all `/api/backup/*`
-  (including `GET /api/backup/export` and `POST .../validate`), `/api/import/*`, owner study routes
-  (`/api/study/favorites`, `/api/study/revision`, and `.../favorite`, `.../note`, `.../revision`),
-  `/api/content/owner`, `/api/content/owner/:id` and `/api/content/report`.
-- `requireLearner` middleware resolves checkbox progress: an owner cookie wins when present; otherwise a
-  signed `lms_guest` token is accepted for the checkbox-only routes (`GET /api/study/progress`,
-  `PUT /api/study/progress/bulk`, question/file state and `/progress` writes). Missing, expired, tampered
+- `requireOwner` middleware: reads cookie → verifies JWT → rejects guest-role tokens, **`kind: "user"`
+  tokens** and malformed owner subjects → loads owner → attaches `req.owner`. Missing, expired, malformed,
+  guest, learner or unknown-owner tokens all return `401 UNAUTHORIZED` (expired token uses
+  `SESSION_EXPIRED`). No route is "soft" protected.
+- `requireAccount` middleware: owner **or** registered learner. Sets
+  `req.account = { kind, id, doc }` plus `req.owner` (owner sessions) or `req.user` (learner sessions).
+  Applied to: `/api/study/favorites`, `/api/study/revision`, `.../favorite`, `.../note`, `.../revision`
+  (question and file-article variants) and `/api/study/boards/:kind/:topicId`.
+- `requireLearner` middleware resolves checkbox progress: an owner or learner cookie wins when present;
+  otherwise a signed `lms_guest` token is accepted for the checkbox-only routes (`GET /api/study/progress`,
+  `PUT /api/study/progress/bulk`, question/file state and `/progress` writes). Account sessions get
+  `req.account` / `req.learner = { kind, id }`. Missing, expired, tampered
   or wrong-role guest tokens return `401` (`UNAUTHORIZED` or `SESSION_EXPIRED`) and clear the bad cookie.
   `POST /api/study/guest/session` is the only public bootstrap; it mints/reuses a random `guest_<uuid>` id
   in an HttpOnly `SameSite=Lax` cookie (365-day default via `GUEST_SESSION_DAYS`).
+- Applied `requireOwner` (unchanged surface): every database content write (`POST/PATCH/DELETE` on
+  skills, modules and questions), `/api/admin/*` (including `/api/admin/system`, `/api/admin/guests`,
+  `/api/admin/users*` and guest reset), all `/api/backup/*`
+  (including `GET /api/backup/export` and `POST .../validate`), `/api/import/*`,
+  `/api/content/owner`, `/api/content/owner/:id` and `/api/content/report`. The admin studio therefore
+  shows exactly what the owner sees — plus the registered learners' stored data — and learners can never
+  reach it.
 - Public reads (skills, modules, questions, search, prompts, exports, published `/api/content` and
   `/api/content/:id`) stay unauthenticated by design. File courses have no generic HTTP file-write route;
   they are authored on disk and published through the registry.
-- **Guests can only access checkbox progress** for database questions and file articles. Their rows live in
-  `gueststudystates` and `guestcontentstudystates`, keyed by the anonymous `guestId` and storing only
-  `done`; owner `studystates` and `contentstudystates` are never mixed with guest rows. Notes, favourites,
-  revision results, admin routes and backups remain owner-only and return `401` for guest sessions. The
-  owner can review anonymous guest progress and reset it from `/admin/learners` via `/api/admin/guests`.
-  Owner backup export/restore keeps its existing schema and does not export guest rows. Public content
-  reads exclude pending/draft file articles and references are not counted in progress/revision.
+- **Anonymous visitors can only access checkbox progress** for database questions and file articles. Their
+  rows live in `gueststudystates` and `guestcontentstudystates`, keyed by the anonymous `guestId` and
+  storing only `done`; account `studystates` and `contentstudystates` are never mixed with guest rows.
+  Notes, favourites, revision results, note boards, admin routes and backups require a registered account
+  and return `401` for guests. The owner can review anonymous guest progress and reset it from
+  `/admin/learners` via `/api/admin/guests`, and review each registered learner's full stored data via
+  `/api/admin/users`. Owner backup export/restore keeps its existing schema and does not export guest
+  rows or `users` accounts. Public content reads exclude pending/draft file articles and references are
+  not counted in progress/revision.
 
 ## 4. CSRF and origin checks
 
@@ -133,8 +159,8 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
 - Rotating `JWT_SECRET` invalidates all sessions — content is untouched. Rotate `OWNER_PASSWORD` with
   `owner:create -- --force` for the same username after backing up the owner document; keep dashboard
   `OWNER_*` values in sync for future `owner:create` runs.
-- Backups exclude `owners`, `passwordHash`, `JWT_SECRET`, cookie values, any token and anonymous guest
-  progress. They contain content, owner database study state and optional file-article
+- Backups exclude `owners`, `users`, `passwordHash`, `JWT_SECRET`, cookie values, any token and anonymous
+  guest progress. They contain content, account database study state and optional file-article
   `contentStudyStates`; protect backup files accordingly.
 
 ## 8. Error and log hygiene
@@ -152,7 +178,8 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
   The `beforeunload` guard covers reload/close but not this redirect.
 - Signed-out visitors get a guest session automatically through `StudyContext` (`POST /api/study/guest/session`).
   If a guest checkbox request returns `401`, the provider drops the stale guest id and bootstraps a fresh
-  anonymous browser session; owner-only controls stay hidden because `signedIn` is true only for the owner.
+  anonymous browser session; owner-only controls stay hidden because `signedIn` is true only for a
+  registered account (owner or learner). The sidebar hides the Admin studio entry for learners.
 - A session expiring, a closed browser or an exhausted AI-agent token budget never deletes content: only
   explicit owner deletes do. Signing in again and re-pasting is the recovery path; content that reached
   MongoDB before the expiry is safe.
@@ -208,7 +235,7 @@ origin rejection, rate limiting (including successful sign-ins clearing the fail
 forged signature, deleted owner, protected admin route. The owner display-name/username flow was also
 verified locally and against production with `/api/auth/login` + `/api/auth/me` on 2026-12-19 without
 recording credentials; the `owner:create` no-op behavior for an existing username was verified, and the
-full current server suite passes **187 tests / 37 suites**.
+full current server suite passes **242 tests / 54 suites**.
 
 ## 13. Phase 3 security status (implemented)
 
@@ -261,3 +288,32 @@ markup-name checks, plus `contentStudy.phase17.test.js` for merged search/study 
 Tests covering the post-14 work: `contentStudy.phase17.test.js` (6), `adminSystem.test.js` (2),
 `content.phase16.test.js` and related content/Java/registry suites, plus the 29 client tests in
 `client/tests/`.
+
+## 16. Registered learner accounts (implemented)
+
+Optional sign-up: browsing never requires an account, and the owner sees everything a learner sees plus
+their stored data in the admin studio.
+
+| Control | Implementation |
+| --- | --- |
+| Password storage | same bcrypt cost-12 `passwordHash` with `select: false`, in the separate `users` collection |
+| Username rules | 3–60 chars after trim/NFKC/lower-case normalisation, unique across `owners` **and** `users`; owner names are rejected at registration (`409 DUPLICATE`), so the single owner document can never be shadow-created |
+| Password rules | 8–72 chars (bcrypt truncation bound), validated server-side; `displayName` ≤ 80 |
+| Session | identical `lms_session` HttpOnly cookie; JWT gains `kind: "owner" \| "user"`; legacy kindless tokens remain owner sessions |
+| Generic 401 | unknown username and wrong password return the same message **and** the same bcrypt work for both account kinds — no enumeration of owner vs learner vs nonexistent |
+| Sign-up rate limit | 10 attempts / hour / IP, counted before validation, success also counts, never cleared; `429 TOO_MANY_ATTEMPTS` + `Retry-After`; test helper `resetSignupAttempts()` |
+| Login rate limit | unchanged: 10 failed attempts / 15 min / IP, cleared on success |
+| Data isolation | learners only ever read/write their own rows (`req.account.id`); `requireOwner` rejects `kind: "user"` tokens on every admin/backup/content-write route; another learner's data is `404`/empty, never leaked |
+| Admin review | `GET /api/admin/users` + `GET /api/admin/users/:userId/study` are owner-only and list registered learners only (the owner is excluded); notes are returned there because the admin is the data owner's operator |
+| Client storage | viewers keep notes in `sessionStorage` only (seeded from legacy `localStorage` keys, never writing back); accounts migrate an existing session note into the server once when the server copy is empty, then autosave server-side |
+| UI gating | sidebar shows **Sign in** when signed out, the account name + **Sign out** when signed in, and hides **Admin studio** for learners; `/login` is a public page, `/admin/login` stays for the owner |
+
+Known limits, deliberately accepted: no password reset flow for learners (delete/recreate is not exposed
+either — accounts are review-only in the admin UI), no email verification, in-memory rate-limit counters
+cleared by a restart, and no per-user account deletion endpoint.
+
+Tests covering this: `server/tests/userAccounts.test.js` (registration/login/me, rate limit, username
+rules), `server/tests/userStudy.test.js` (learner study data + isolation + owner-visibility),
+`server/tests/noteBoards.test.js` (board validation and persistence) and
+`server/tests/adminUsers.test.js` (owner-only listing and per-user study detail), plus the updated
+client suite (47 tests) and Playwright workflow/note suites.

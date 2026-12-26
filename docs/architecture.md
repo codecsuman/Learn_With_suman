@@ -40,8 +40,10 @@ native PM2 service. See [`deployment.md`](./deployment.md).
 - **Thin controllers.** Controllers validate input and shape responses; Mongoose models own invariants;
   services own multi-step work.
 - **Read/write split.** Public reads need no session. Every database content write, admin/backup/import
-  write and owner-only study write requires `requireOwner`; checkbox-only progress writes accept either
-  the owner session or a valid signed `lms_guest` cookie via `requireLearner`. All state-changing methods
+  write and owner-only report requires `requireOwner`; private study writes (favourites, notes, revision,
+  note boards) accept an account session via `requireAccount` (owner **or** registered learner);
+  checkbox-only progress writes accept an account session or a valid signed `lms_guest` cookie via
+  `requireLearner`. All state-changing methods
   pass the trusted-origin check. File courses have no generic file-write API (authored on disk and read
   through the registry). There has never been a "temporary unauthenticated write": `POST
   /api/study/guest/session` only bootstraps a signed anonymous browser cookie and writes no study data.
@@ -119,25 +121,34 @@ Learn_With_Suman/
 - The file registry is additive and read-only over HTTP; website-created MongoDB content remains editable
   through the Phase 3 admin APIs.
 
-## 6. Authentication design (Phase 2)
+## 6. Authentication design (Phase 2 + learner accounts)
 
-- `POST /api/auth/login` → normalises the username, verifies the `bcrypt` hash, signs a 12-hour JWT and
-  sets `lms_session` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production HTTPS).
-- `GET /api/auth/me` → `{ data: { owner: { id, username, displayName, lastLoginAt } } }` or `401`; the
-  display name comes from the database owner document (`OWNER_DISPLAY_NAME` at creation/update). The login
-  page username placeholder is only a deployment hint, not an authentication rule.
+- `POST /api/auth/login` → normalises the username, verifies the `bcrypt` hash against the owner document
+  first and then a registered learner, signs a 12-hour JWT carrying `kind: "owner" | "user"` and sets the
+  `lms_session` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production HTTPS). The 401
+  message is identical for unknown usernames and wrong passwords, whatever the account kind.
+- `POST /api/auth/register` → optional public sign-up: validates (username 3–60, password 8–72,
+  `displayName` ≤ 80), rejects owner usernames, creates a `users` document, sets the same cookie and
+  answers `201 { account, user }`. Rate-limited 10 attempts / hour / IP, counted before validation.
+- `GET /api/auth/me` → `{ data: { account, owner } }` or `{ data: { account, user } }`, or `401`; the
+  display name comes from the signed-in database document (`OWNER_DISPLAY_NAME` at creation/update for
+  the owner). The login page username placeholder is only a deployment hint, not an authentication rule.
 - `POST /api/auth/logout` → clears cookie.
-- `requireOwner` middleware guards database content writes, admin routes, backups, imports,
-  `/api/content/owner*`, `/api/content/report`, and owner-only study routes (`favorites`, `revision`,
-  favourite/note/revision writes). `requireLearner` resolves either the owner cookie (which wins) or a
-  signed `lms_guest` cookie for checkbox progress routes only; guest tokens placed in `lms_session` are
-  rejected by both middlewares.
+- `requireOwner` middleware guards database content writes, admin routes (`/api/admin/*` including
+  `/api/admin/users*`), backups, imports, `/api/content/owner*` and `/api/content/report`; it rejects
+  `kind: "user"` tokens, so learners never reach the admin studio.
+- `requireAccount` accepts an owner **or** learner session for private study routes (favourites, notes,
+  revision and the sticky/side note boards) and sets `req.account`.
+- `requireLearner` resolves an account cookie (owner wins over learner) or a
+  signed `lms_guest` cookie for checkbox progress routes; guest tokens placed in `lms_session` are
+  rejected by all three middlewares.
 - `requireTrustedOrigin` middleware checks `Origin`/`Referer` against `ALLOWED_ORIGINS` for state-changing
   methods (CSRF defence in depth alongside `SameSite`).
 - The JWT secret lives only in ignored env files (`server/.env`, `server/.env.production`) or the
   deployment host's environment store, never in the client or Git. The single owner is created/updated by
   `npm --prefix server run owner:create` (env `OWNER_USERNAME`, `OWNER_PASSWORD`, optional
   `OWNER_DISPLAY_NAME`); it matches normalised username and refuses overwrite unless `-- --force`.
+  Learners are only created by `POST /api/auth/register`.
 
 ## 6b. Content write pipeline (Phase 3 — implemented)
 
@@ -244,19 +255,21 @@ response: Content-Type + Content-Disposition: attachment; filename="learn-with-s
 ## 8b. Study-state architecture (Phases 8–11 — implemented)
 
 ```
-client StudyProvider (owner session or anonymous guest cookie via ensureGuestSession)
+client StudyProvider (account session or anonymous guest cookie via ensureGuestSession)
    ├─ GET /api/study/progress        → aggregate bars / done markers / favourite ids
-   ├─ PUT /api/study/progress/bulk   → optimistic module/part checkboxes (owner or guest)
+   ├─ PUT /api/study/progress/bulk   → optimistic module/part checkboxes (account or guest)
    ├─ PUT /api/study/:id/progress    → $set { done } (guest rows deleted when false)
-   ├─ PUT /api/study/:id/favorite    → $set { favorite }        (owner only)
-   ├─ PUT /api/study/:id/note        → $set { note }            (owner only; NoteEditor, 800 ms debounced, serialised)
-   └─ PUT /api/study/:id/revision    → $set { revisionResult, lastReviewedAt } (owner only)
-                                        GET /api/study/revision?scope=review|all&skillId=&moduleId= (owner only)
+   ├─ PUT /api/study/:id/favorite    → $set { favorite }        (account: owner or learner)
+   ├─ PUT /api/study/:id/note        → $set { note }            (account; NoteEditor, 800 ms debounced, serialised)
+   ├─ PUT /api/study/:id/revision    → $set { revisionResult, lastReviewedAt } (account)
+   │                                   GET /api/study/revision?scope=review|all&skillId=&moduleId= (account)
+   └─ GET/PUT /api/study/boards/:kind/:topicId → NoteBoard per account (sticky/side notes)
 ```
 
-- Checkbox progress routes accept `requireLearner` (owner or signed guest); favourites, notes and
-  revision remain owner-only (`requireOwner`). The identity always comes from the signed cookie, never
-  from a request body.
+- Checkbox progress routes accept `requireLearner` (owner, learner or signed guest); favourites, notes,
+  revision and the sticky/side note boards accept `requireAccount` (owner or learner). Anonymous viewers
+  keep their private notes in `sessionStorage` and never call the board/study-note routes. The identity
+  always comes from the signed cookie, never from a request body.
 - Owner database writes are field-scoped upserts (`$set` its own field only, `$setOnInsert` owner/question)
   so the four study features cannot overwrite each other. File-article study uses the same semantics over
   `ContentStudyState` via `/api/study/content/:contentId/{progress,favorite,note,revision}` for published
@@ -267,7 +280,7 @@ client StudyProvider (owner session or anonymous guest cookie via ensureGuestSes
   `done` and delete the row when unchecked.
 - Checkbox writes are optimistic in `StudyContext`: the controlled checkbox updates immediately, shows a
   saving indicator, and rolls back to the previous ids plus an error marker if the request fails.
-  `favoriteTick` still tells owner-only lists to re-fetch after favourite changes.
+  `favoriteTick` still tells account-only lists to re-fetch after favourite changes.
 - Notes stay in `studystates`/`contentstudystates` only; no public read, search/favourites snippet, export
   or module-content response reads them. `/admin/learners` shows owner progress plus guest summaries and
   resets guest rows through owner-only `/api/admin/guests` endpoints.
@@ -406,5 +419,5 @@ Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules
 
 See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
 file content support and explicit integration limitations. Existing MongoDB models and indexes have not
-been migrated. Automated verification: **187 server tests / 37 suites** and **34 client tests** pass,
-plus 42 Playwright browser tests in Chromium; physical-device QA remains pending.
+been migrated. Automated verification: **242 server tests / 54 suites** and **47 client tests** pass,
+plus 70 Playwright browser tests in Chromium; physical-device QA remains pending.

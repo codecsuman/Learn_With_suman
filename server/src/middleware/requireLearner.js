@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { Owner } from '../models/Owner.js';
+import { User } from '../models/User.js';
 import {
   clearSessionCookieOptions,
   verifyGuestToken,
@@ -10,12 +11,13 @@ import { isObjectId } from '../utils/normalize.js';
 import { asyncHandler } from './asyncHandler.js';
 
 /**
- * Resolves who owns checkbox progress: either the signed-in owner or an
- * anonymous guest browser. Favourites, notes, revision, admin and content
- * writes remain protected by requireOwner elsewhere.
+ * Resolves who owns checkbox progress: a registered account (the owner or a
+ * signed-up learner) or an anonymous guest browser. Favourites, notes and
+ * revision for accounts go through requireAccount elsewhere; admin, backup and
+ * content-owner writes stay behind requireOwner.
  *
- * An owner cookie always wins. If it is present but invalid/expired the request
- * fails with 401 (so the client can clear the owner session and start guest
+ * An account cookie always wins. If it is present but invalid/expired the
+ * request fails with 401 (so the client can clear the session and start guest
  * mode) rather than silently mixing identities.
  */
 export const requireLearner = asyncHandler(async (req, res, next) => {
@@ -33,19 +35,24 @@ export const requireLearner = asyncHandler(async (req, res, next) => {
       return next(unauthorized('Your session is not valid. Sign in again.'));
     }
 
-    if (payload?.kind === 'guest' || !isObjectId(payload?.sub)) {
+    // Tokens minted before multi-user login carry no `kind`; they are owner.
+    const kind = payload?.kind ?? 'owner';
+    if ((kind !== 'owner' && kind !== 'user') || !isObjectId(payload?.sub)) {
       res.clearCookie(env.cookieName, clearSessionCookieOptions());
       return next(unauthorized('Your session is not valid. Sign in again.'));
     }
 
-    const owner = await Owner.findById(payload.sub);
-    if (!owner) {
+    const Model = kind === 'owner' ? Owner : User;
+    const account = await Model.findById(payload.sub);
+    if (!account) {
       res.clearCookie(env.cookieName, clearSessionCookieOptions());
       return next(unauthorized('Your session is no longer valid. Sign in again.'));
     }
 
-    req.owner = owner;
-    req.learner = { kind: 'owner', id: String(owner._id) };
+    req.account = { kind, id: String(account._id), doc: account };
+    if (kind === 'owner') req.owner = account;
+    else req.user = account;
+    req.learner = { kind, id: String(account._id) };
     return next();
   }
 

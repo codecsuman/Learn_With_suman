@@ -195,7 +195,7 @@ dependencies, backup/recovery and MongoDB/port troubleshooting. No ESLint config
 build + tests served as the lint-equivalent gate.
 
 **Exit criteria** — no regressions: full suite 143/143 passing and build passing at handoff (current
-suite: 187 server + 38 client + 42 Playwright tests); documentation covers prerequisites, setup, env vars,
+suite: 242 server + 47 client + 70 Playwright tests); documentation covers prerequisites, setup, env vars,
 owner creation, startup, tests, import examples, export dependencies, backup/recovery, MongoDB and port
 troubleshooting. ✅ B19–B49 manual walkthroughs are still pending on real devices; the Chromium Playwright
 matrix covers the responsive routes automatically.

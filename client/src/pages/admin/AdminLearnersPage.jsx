@@ -2,11 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
+  ChevronDown,
   FileText,
   ListChecks,
   Loader2,
+  NotebookPen,
   RefreshCw,
   RotateCcw,
+  Star,
+  User,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
@@ -15,7 +20,12 @@ import ErrorState from '../../components/ErrorState.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import ProgressBar from '../../components/ProgressBar.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
-import { listGuestProgress, resetGuestProgress } from '../../api/admin.js';
+import {
+  getRegisteredUserStudy,
+  listGuestProgress,
+  listRegisteredUsers,
+  resetGuestProgress,
+} from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
 import { useStudy } from '../../context/StudyContext.jsx';
 import { formatDate, plural } from '../../utilities/format.js';
@@ -246,6 +256,277 @@ function GuestCard({ guest, confirming, resetting, onAskReset, onCancelReset, on
   );
 }
 
+function revisionLabel(result) {
+  if (result === 'got-it') return 'Got it';
+  if (result === 'review') return 'Review again';
+  return null;
+}
+
+function StudyRow({ icon: Icon, kindLabel, title, state }) {
+  const revision = revisionLabel(state.revisionResult);
+  return (
+    <li className="px-4 py-3">
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted">
+          <Icon size={15} aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium text-ink">{title}</span>
+          <span className="mt-0.5 block text-xs text-muted">
+            {kindLabel}
+            {state.done ? ' · done' : ''}
+            {state.favorite ? ' · starred' : ''}
+            {revision ? ` · ${revision}` : ''}
+            {state.updatedAt ? ` · updated ${formatDate(state.updatedAt)}` : ''}
+          </span>
+        </span>
+      </span>
+      {state.note && (
+        <p className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-bg px-3 py-2 text-xs leading-relaxed text-ink">
+          {state.note}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function BoardRow({ board }) {
+  const notes = board.notes ?? [];
+  return (
+    <li className="px-4 py-3">
+      <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+        <NotebookPen size={14} aria-hidden="true" className="text-accent" />
+        {board.kind === 'sticky' ? 'Sticky notes' : 'Side notes'}
+        <code className="break-all rounded bg-bg px-1.5 py-0.5 text-xs font-normal text-muted">
+          {board.topicId}
+        </code>
+      </span>
+      {notes.length === 0 ? (
+        <p className="mt-1.5 text-xs text-muted">No notes on this board.</p>
+      ) : (
+        <ul className="mt-2 space-y-1.5">
+          {notes.map((note) => (
+            <li key={note.id} className="rounded-lg border border-line bg-bg px-3 py-2 text-xs">
+              {note.title && <span className="block font-medium text-ink">{note.title}</span>}
+              <span className="mt-0.5 block whitespace-pre-wrap leading-relaxed text-muted">
+                {note.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/** Everything one registered learner stored on the server, loaded on demand. */
+function UserStudyDetail({ userId }) {
+  const { data, error, loading, reload } = useApiResource(
+    (signal) => getRegisteredUserStudy(userId, signal),
+    [userId],
+  );
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-3 px-4 py-4" aria-busy="true" aria-label="Loading learner study data">
+        <SkeletonLine className="w-1/3" />
+        <SkeletonLine className="w-full" />
+        <SkeletonLine className="w-2/3" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="px-4 py-4">
+        <p role="alert" className="text-sm text-danger">
+          Could not load this learner’s data: {messageFor(error)}
+        </p>
+        <Button variant="secondary" size="sm" className="mt-2" onClick={reload}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  const questions = data?.questions ?? [];
+  const content = data?.content ?? [];
+  const boards = data?.boards ?? [];
+  const isEmpty = questions.length === 0 && content.length === 0 && boards.length === 0;
+
+  return (
+    <div className="px-1 pb-3">
+      {isEmpty ? (
+        <p className="px-3 py-3 text-sm text-muted">
+          This learner has not stored any notes or progress yet.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {(questions.length > 0 || content.length > 0) && (
+            <section aria-label="Saved study data">
+              <h4 className="px-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                Checkboxes, notes and revision
+              </h4>
+              <ul className="mt-1">
+                {questions.map((state) => (
+                  <StudyRow
+                    key={`q-${state.id}`}
+                    icon={ListChecks}
+                    kindLabel="Database question"
+                    title={state.title}
+                    state={state}
+                  />
+                ))}
+                {content.map((state) => (
+                  <StudyRow
+                    key={`c-${state.id}`}
+                    icon={FileText}
+                    kindLabel={state.kind === 'article' ? 'Learning article' : 'Course content'}
+                    title={state.title}
+                    state={state}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {boards.length > 0 && (
+            <section aria-label="Saved note boards">
+              <h4 className="px-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                Sticky and side notes
+              </h4>
+              <ul className="mt-1">
+                {boards.map((board) => (
+                  <BoardRow key={`${board.kind}-${board.topicId}`} board={board} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Registered accounts: everything they chose to keep on the server. */
+function RegisteredUsers() {
+  const { data, error, loading, reload } = useApiResource(
+    (signal) => listRegisteredUsers(signal),
+    [],
+  );
+  const [openId, setOpenId] = useState(null);
+  const users = data?.users ?? [];
+
+  return (
+    <section aria-label="Registered users" className="mt-6">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold text-ink">Registered users</h2>
+          <p className="mt-1 text-sm text-muted">
+            Accounts created from the Sign in page. Their notes, favorites and progress are
+            stored on the server, so everything they saved is reviewable here.
+          </p>
+        </div>
+        {data && (
+          <span className="shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
+            {plural(data.total, 'registered user')}
+          </span>
+        )}
+      </div>
+
+      {error ? (
+        <ErrorState
+          error={error}
+          onRetry={reload}
+          title="Could not load registered users"
+        />
+      ) : loading && !data ? (
+        <div className="grid gap-4" aria-busy="true" aria-label="Loading registered users">
+          {[0, 1].map((item) => (
+            <div key={item} className="rounded-card border border-line bg-surface p-4 shadow-card">
+              <SkeletonLine className="w-1/3" />
+              <SkeletonLine className="mt-3 w-2/3" />
+            </div>
+          ))}
+        </div>
+      ) : users.length === 0 ? (
+        <EmptyState
+          icon={UserPlus}
+          title="No registered users yet"
+          description="Visitors can create an account from the Sign in page in the sidebar. Their notes and progress will then be listed here."
+          hint="Anonymous visitors never send their notes to the server — only checkbox progress appears under Guest progress."
+        />
+      ) : (
+        <ul className="grid gap-4">
+          {users.map((user) => {
+            const open = openId === user.id;
+            return (
+              <li key={user.id} className="rounded-card border border-line bg-surface shadow-card">
+                <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                      <User size={15} aria-hidden="true" className="text-accent" />
+                      <span className="truncate">{user.displayName || user.username}</span>
+                      {user.displayName && (
+                        <code className="break-all rounded bg-bg px-1.5 py-0.5 text-xs font-normal text-muted">
+                          {user.username}
+                        </code>
+                      )}
+                    </h3>
+                    <p className="mt-1 text-xs text-muted">
+                      Joined {formatDate(user.createdAt) || '—'}
+                      {user.lastLoginAt ? ` · last sign-in ${formatDate(user.lastLoginAt)}` : ' · never signed in'}
+                      {user.lastActivityAt ? ` · last activity ${formatDate(user.lastActivityAt)}` : ''}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">
+                        {plural(user.counts.notes, 'private note')}
+                      </span>
+                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">
+                        {plural(user.counts.boards, 'note board')}
+                      </span>
+                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">
+                        {user.counts.done} done
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">
+                        <Star size={10} aria-hidden="true" /> {user.counts.favorites}
+                      </span>
+                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">
+                        {user.counts.reviewed} reviewed
+                      </span>
+                    </div>
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setOpenId(open ? null : user.id)}
+                    aria-expanded={open}
+                    aria-controls={`user-study-${user.id}`}
+                  >
+                    {open ? 'Hide details' : 'View notes & progress'}
+                    <ChevronDown
+                      size={14}
+                      aria-hidden="true"
+                      className={open ? 'rotate-180 transition' : 'transition'}
+                    />
+                  </Button>
+                </div>
+
+                {open && (
+                  <div id={`user-study-${user.id}`} className="border-t border-line">
+                    <UserStudyDetail userId={user.id} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function AdminLearnersPage() {
   const { data, error, loading, reload } = useApiResource(
     (signal) => listGuestProgress(signal),
@@ -281,7 +562,7 @@ export default function AdminLearnersPage() {
       <PageHeader
         eyebrow="Progress"
         title="Learner progress"
-        description="Track your own progress across every course and review or reset checkbox progress saved by anonymous guest browsers."
+        description="Review your own progress, everything registered users stored on the server, and checkbox progress saved by anonymous guest browsers."
         actions={
           <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
             <RefreshCw
@@ -295,6 +576,8 @@ export default function AdminLearnersPage() {
       />
 
       <OwnerProgress />
+
+      <RegisteredUsers />
 
       <section aria-label="Guest browsers" className="mt-6">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

@@ -12,11 +12,12 @@ import {
 } from '../api/lms.js';
 
 /**
- * Shared study state for the signed-in owner and anonymous guest browsers.
+ * Shared study state for any learner: the owner, a registered user or an
+ * anonymous guest browser.
  *
- * Checkbox progress (`canTrack`) works for both identities and is stored in
- * MongoDB. Owner-only tools (favourites, notes, revision) keep using
- * `signedIn`, which is true only for the owner account.
+ * Checkbox progress (`canTrack`) works for every identity and is stored in
+ * MongoDB. Account tools (favourites, notes, revision) use `signedIn`, which
+ * is true for the owner and registered users alike.
  */
 const StudyContext = createContext(null);
 
@@ -24,7 +25,7 @@ const isCanceled = (error) =>
   error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError' || error?.name === 'AbortError';
 
 export function StudyProvider({ children }) {
-  const { owner, checking } = useAuth();
+  const { account, checking } = useAuth();
   const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -34,10 +35,14 @@ export function StudyProvider({ children }) {
   const [guestError, setGuestError] = useState(null);
   const [guestAttempt, setGuestAttempt] = useState(0);
 
-  const ownerId = owner?.id ?? null;
-  const learnerKey = ownerId ? `owner:${ownerId}` : guestId ? `guest:${guestId}` : null;
-  const currentOwner = useRef(ownerId);
-  currentOwner.current = ownerId;
+  const accountId = account?.id ?? null;
+  const learnerKey = accountId
+    ? `${account.kind}:${accountId}`
+    : guestId
+      ? `guest:${guestId}`
+      : null;
+  const currentAccount = useRef(accountId);
+  currentAccount.current = accountId;
   const currentLearner = useRef(learnerKey);
   currentLearner.current = learnerKey;
   const refreshGeneration = useRef(0);
@@ -46,10 +51,10 @@ export function StudyProvider({ children }) {
   progressRef.current = progressOwner.current === learnerKey ? progress : null;
 
   // Signed-out visitors get an anonymous browser session stored in a signed
-  // HttpOnly cookie. The owner cookie always takes precedence when present.
+  // HttpOnly cookie. An account session always takes precedence when present.
   useEffect(() => {
     if (checking) return undefined;
-    if (owner) {
+    if (account) {
       setGuestId(null);
       setGuestStatus('idle');
       setGuestError(null);
@@ -75,14 +80,15 @@ export function StudyProvider({ children }) {
       cancelled = true;
       controller.abort();
     };
-  }, [checking, owner, guestAttempt]);
+  }, [checking, account, guestAttempt]);
 
   // If a guest cookie expires while the page is open, start a fresh anonymous
-  // session instead of leaving the checkboxes stuck. Owner 401s are handled by
-  // AuthContext first; once owner becomes null this effect boots guest mode.
+  // session instead of leaving the checkboxes stuck. Session 401s are handled
+  // by AuthContext first; once the account becomes null this effect boots
+  // guest mode.
   useEffect(() => {
     const onUnauthorized = () => {
-      if (currentOwner.current) return;
+      if (currentAccount.current) return;
       if (!currentLearner.current?.startsWith('guest:')) return;
       setGuestId(null);
       setGuestStatus('idle');
@@ -243,7 +249,7 @@ export function StudyProvider({ children }) {
 
   const loadState = useCallback((questionId, signal) => statePool.read(questionId, signal), [statePool]);
 
-  const canTrack = Boolean(owner) || Boolean(guestId);
+  const canTrack = Boolean(account) || Boolean(guestId);
   let trackingReason = undefined;
   if (!canTrack) {
     if (checking || guestStatus === 'idle' || guestStatus === 'starting') {
@@ -267,7 +273,7 @@ export function StudyProvider({ children }) {
       saveRevision,
       loadState,
       favoriteTick,
-      signedIn: Boolean(owner),
+      signedIn: Boolean(account),
       canTrack,
       trackingReason,
       guestError,
@@ -283,7 +289,7 @@ export function StudyProvider({ children }) {
       saveRevision,
       loadState,
       favoriteTick,
-      owner,
+      account,
       learnerKey,
       canTrack,
       trackingReason,

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, Download, Pin, Plus, Search, StickyNote, Trash2, Undo2, X } from 'lucide-react';
 import { copyText } from '../utilities/enhanceAnswer.js';
+import { useNoteBoard } from '../utilities/noteBoard.js';
 import {
   createTopicNote, MAX_NOTE_LENGTH, MAX_NOTE_TITLE, MAX_TOPIC_NOTES, NOTE_COLORS,
   readTopicNotes, saveTopicNotes, topicNotesText,
@@ -10,17 +11,8 @@ const actionClass = 'inline-flex min-h-9 items-center justify-center gap-1.5 rou
 const fieldClass = 'block w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25';
 const colorLabels = { default: 'Theme', gold: 'Gold', green: 'Green', blue: 'Blue', rose: 'Rose' };
 
-function load(topicId) {
-  try {
-    return { notes: readTopicNotes(localStorage, topicId), error: null, saved: false };
-  } catch {
-    return { notes: [createTopicNote()], error: 'load', saved: false };
-  }
-}
-
 function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
   const inputId = useId();
-  const [state, setState] = useState(() => load(topicId));
   const [query, setQuery] = useState('');
   const [deleted, setDeleted] = useState(null);
   const [message, setMessage] = useState('');
@@ -28,7 +20,23 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
   const titleInputs = useRef(new Map());
   const addButton = useRef(null);
   const Heading = `h${headingLevel}`;
-  const { notes, error, saved } = state;
+
+  // Accounts store the board on the server; anonymous viewers keep it in
+  // sessionStorage for the lifetime of the browser session.
+  const { notes, loading, error, saved, mode, persist, retry } = useNoteBoard({
+    kind: 'sticky',
+    topicId,
+    readLocal: (storage) => {
+      const stored = storage.getItem(`lws:topic-notes:${topicId}`)
+        ?? storage.getItem(`lws:topic-note:${topicId}`);
+      if (stored === null) return null;
+      return readTopicNotes(storage, topicId); // throws on corrupt data
+    },
+    writeLocal: (storage, next) => saveTopicNotes(storage, topicId, next),
+    createEmpty: () => [createTopicNote()],
+  });
+
+  const busy = loading || error === 'load';
 
   useEffect(() => {
     if (focusId) titleInputs.current.get(focusId)?.focus();
@@ -45,13 +53,7 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
   }, [error]);
 
   function save(nextNotes) {
-    let nextError = null;
-    try {
-      saveTopicNotes(localStorage, topicId, nextNotes);
-    } catch {
-      nextError = 'save';
-    }
-    setState({ notes: nextNotes, error: nextError, saved: !nextError });
+    persist(nextNotes);
   }
 
   function update(id, changes) {
@@ -60,7 +62,7 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
   }
 
   function addNote() {
-    if (notes.length >= MAX_TOPIC_NOTES) return;
+    if (busy || notes.length >= MAX_TOPIC_NOTES) return;
     const note = createTopicNote();
     save([...notes, note]);
     setQuery('');
@@ -77,7 +79,7 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
   }
 
   function undoDelete() {
-    if (!deleted || notes.length >= MAX_TOPIC_NOTES) return;
+    if (!deleted || busy || notes.length >= MAX_TOPIC_NOTES) return;
     const next = [...notes];
     next.splice(deleted.index, 0, deleted.note);
     save(next);
@@ -113,6 +115,14 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
     .filter((note) => `${note.title}\n${note.text}`.toLowerCase().includes(normalized))
     .sort((left, right) => Number(right.pinned) - Number(left.pinned));
 
+  const statusText = loading
+    ? 'Loading notes…'
+    : error
+      ? 'Notes could not be saved.'
+      : saved
+        ? (mode === 'server' ? 'All notes saved to your account.' : 'All notes saved in this browser.')
+        : 'Notes save automatically as you type.';
+
   return (
     <section className="topic-sticky-note" aria-labelledby={`${inputId}-heading`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -122,10 +132,10 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
           <span className="rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums text-muted">{notes.length}/{MAX_TOPIC_NOTES}</span>
         </Heading>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={downloadNotes} disabled={!notes.length || error === 'load'} className={actionClass}>
+          <button type="button" onClick={downloadNotes} disabled={!notes.length || busy} className={actionClass}>
             <Download size={14} aria-hidden="true" /> Download
           </button>
-          <button ref={addButton} type="button" onClick={addNote} disabled={notes.length >= MAX_TOPIC_NOTES || error === 'load'} className={actionClass}>
+          <button ref={addButton} type="button" onClick={addNote} disabled={notes.length >= MAX_TOPIC_NOTES || busy} className={actionClass}>
             <Plus size={14} aria-hidden="true" /> Add note
           </button>
         </div>
@@ -154,13 +164,13 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
               <span className="text-xs font-semibold text-muted">{note.pinned ? 'Pinned note' : 'Note'}</span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button type="button" aria-pressed={note.pinned} aria-label={`${note.pinned ? 'Unpin' : 'Pin'} ${note.title || 'note'}`}
-                  onClick={() => update(note.id, { pinned: !note.pinned })} disabled={error === 'load'} className={actionClass}>
+                  onClick={() => update(note.id, { pinned: !note.pinned })} disabled={busy} className={actionClass}>
                   <Pin size={13} aria-hidden="true" fill={note.pinned ? 'currentColor' : 'none'} /> {note.pinned ? 'Unpin' : 'Pin'}
                 </button>
                 <button type="button" onClick={() => copyNote(note)} disabled={!note.text && !note.title} className={actionClass}>
                   <Copy size={13} aria-hidden="true" /> Copy
                 </button>
-                <button type="button" onClick={() => removeNote(note)} disabled={error === 'load'} aria-label={`Delete ${note.title || 'note'}`} className={`${actionClass} hover:text-danger`}>
+                <button type="button" onClick={() => removeNote(note)} disabled={busy} aria-label={`Delete ${note.title || 'note'}`} className={`${actionClass} hover:text-danger`}>
                   <Trash2 size={13} aria-hidden="true" /> Delete
                 </button>
               </div>
@@ -169,16 +179,16 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
             <input id={`${inputId}-${note.id}-title`} ref={(element) => {
               if (element) titleInputs.current.set(note.id, element);
               else titleInputs.current.delete(note.id);
-            }} value={note.title} maxLength={MAX_NOTE_TITLE} disabled={error === 'load'}
+            }} value={note.title} maxLength={MAX_NOTE_TITLE} disabled={busy}
               onChange={(event) => update(note.id, { title: event.target.value })} placeholder="Give this reminder a title" className={`mt-1.5 ${fieldClass}`} />
             <label htmlFor={`${inputId}-${note.id}-text`} className="mt-3 block text-xs font-medium text-ink">Your reminder</label>
-            <textarea id={`${inputId}-${note.id}-text`} value={note.text} maxLength={MAX_NOTE_LENGTH} rows={4} disabled={error === 'load'}
+            <textarea id={`${inputId}-${note.id}-text`} value={note.text} maxLength={MAX_NOTE_LENGTH} rows={4} disabled={busy}
               onChange={(event) => update(note.id, { text: event.target.value })} aria-describedby={`${inputId}-storage ${inputId}-${note.id}-count`}
               placeholder="Key idea, example, or something to revisit…" className={`mt-1.5 resize-y leading-relaxed ${fieldClass}`} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
                 <label htmlFor={`${inputId}-${note.id}-color`}>Color</label>
-                <select id={`${inputId}-${note.id}-color`} value={note.color} disabled={error === 'load'} onChange={(event) => update(note.id, { color: event.target.value })}
+                <select id={`${inputId}-${note.id}-color`} value={note.color} disabled={busy} onChange={(event) => update(note.id, { color: event.target.value })}
                   className="min-w-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink">
                   {NOTE_COLORS.map((color) => <option key={color} value={color}>{colorLabels[color]}</option>)}
                 </select>
@@ -192,14 +202,20 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
 
       {!visible.length && <p className="py-4 text-sm text-muted">{notes.length ? 'No matching notes. Clear your search to see all notes.' : 'No notes yet. Add a note to capture your first reminder.'}</p>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <p role="status" className="flex items-center gap-1.5">{saved && !error && <Check size={13} aria-hidden="true" />}{message || (error ? 'Notes could not be saved.' : saved ? 'All notes saved in this browser.' : 'Notes save automatically as you type.')}</p>
-        {deleted && <button type="button" onClick={undoDelete} disabled={notes.length >= MAX_TOPIC_NOTES} className={actionClass}><Undo2 size={13} aria-hidden="true" /> Undo delete</button>}
+        <p role="status" className="flex items-center gap-1.5">{saved && !error && !loading && <Check size={13} aria-hidden="true" />}{message || statusText}</p>
+        {deleted && <button type="button" onClick={undoDelete} disabled={busy || notes.length >= MAX_TOPIC_NOTES} className={actionClass}><Undo2 size={13} aria-hidden="true" /> Undo delete</button>}
       </div>
-      <p id={`${inputId}-storage`} className="mt-3 text-xs leading-relaxed text-muted">Saved only in this browser. Shared by people using this browser profile; does not sync across devices. Download a copy to keep a backup.</p>
+      {!loading && (
+        <p id={`${inputId}-storage`} className="mt-3 text-xs leading-relaxed text-muted">
+          {mode === 'server'
+            ? 'Saved to your account, so they follow you across devices. The site owner can review these notes from the admin panel. Download a copy to keep a backup.'
+            : 'Saved only in this browser. Shared by people using this browser profile; does not sync across devices. Download a copy to keep a backup.'}
+        </p>
+      )}
       {error && (
         <div role="alert" className="mt-3 rounded-lg border border-danger/30 bg-surface p-3 text-xs text-danger">
           <p>{error === 'load' ? 'Could not load existing notes. Retry loading before editing to protect your saved notes.' : 'Could not save notes. Your changes are still on this page. Retry or download a backup before leaving.'}</p>
-          <button type="button" onClick={() => error === 'load' ? setState(load(topicId)) : save(notes)} className="mt-2 rounded px-2 py-1 font-semibold underline">
+          <button type="button" onClick={retry} className="mt-2 rounded px-2 py-1 font-semibold underline">
             {error === 'load' ? 'Retry loading' : 'Retry save'}
           </button>
         </div>

@@ -1,14 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getMe, loginRequest, logoutRequest } from '../api/auth.js';
+import { getMe, loginRequest, logoutRequest, registerRequest } from '../api/auth.js';
 
 /**
- * Owner session state. The cookie is HttpOnly, so the only source of truth is
- * `GET /api/auth/me` — never localStorage.
+ * Registered session state — the owner (admin) or a signed-up learner.
+ * The cookie is HttpOnly, so the only source of truth is `GET /api/auth/me` —
+ * never localStorage. Anonymous visitors have no account at all: browsing and
+ * session-scoped notes work without one.
  */
 const AuthContext = createContext(null);
 
+/** One account shape from any auth payload, with a legacy fallback. */
+function accountFrom(data) {
+  if (data?.account) return data.account;
+  if (data?.owner) return { kind: 'owner', ...data.owner };
+  if (data?.user) return { kind: 'user', ...data.user };
+  return null;
+}
+
 export function AuthProvider({ children }) {
-  const [owner, setOwner] = useState(null);
+  const [account, setAccount] = useState(null);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState(null);
   const generation = useRef(0);
@@ -20,11 +30,11 @@ export function AuthProvider({ children }) {
     try {
       const data = await getMe(signal);
       if (!active()) return;
-      setOwner(data.owner);
+      setAccount(accountFrom(data));
       setError(null);
     } catch (requestError) {
       if (!active()) return;
-      setOwner(null);
+      setAccount(null);
       // 401 is the normal "not signed in" answer, not a failure worth showing.
       setError(requestError.status === 401 ? null : requestError);
     } finally {
@@ -40,36 +50,54 @@ export function AuthProvider({ children }) {
 
   // Any protected request that returns 401 clears the session immediately.
   useEffect(() => {
-    const onUnauthorized = () => { generation.current += 1; setChecking(false); setOwner(null); };
+    const onUnauthorized = () => { generation.current += 1; setChecking(false); setAccount(null); };
     window.addEventListener('lms:unauthorized', onUnauthorized);
     return () => window.removeEventListener('lms:unauthorized', onUnauthorized);
   }, []);
 
-  const login = useCallback(async (username, password) => {
-    generation.current += 1;
-    const data = await loginRequest({ username, password });
-    setOwner(data.owner);
+  const applySession = useCallback((data) => {
+    const next = accountFrom(data);
+    setAccount(next);
     setChecking(false);
     setError(null);
-    return data.owner;
+    return next;
   }, []);
+
+  const login = useCallback(
+    async (username, password) => {
+      generation.current += 1;
+      return applySession(await loginRequest({ username, password }));
+    },
+    [applySession],
+  );
+
+  const register = useCallback(
+    async ({ username, password, displayName = '' }) => {
+      generation.current += 1;
+      return applySession(await registerRequest({ username, password, displayName }));
+    },
+    [applySession],
+  );
 
   const logout = useCallback(async () => {
     generation.current += 1;
-    setOwner(null);
+    setAccount(null);
     setChecking(false);
     try {
       await logoutRequest();
     } catch {
       // Even if the request fails, the local session state must not survive.
     } finally {
-      setOwner(null);
+      setAccount(null);
     }
   }, []);
 
+  // Only the owner (admin) account unlocks /admin and owner-only content.
+  const owner = account?.kind === 'owner' ? account : null;
+
   const value = useMemo(
-    () => ({ owner, checking, error, refresh, login, logout }),
-    [owner, checking, error, refresh, login, logout],
+    () => ({ account, owner, checking, error, refresh, login, register, logout }),
+    [account, owner, checking, error, refresh, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

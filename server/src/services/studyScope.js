@@ -4,9 +4,12 @@ import { GuestStudyState } from '../models/GuestStudyState.js';
 import { GuestContentStudyState } from '../models/GuestContentStudyState.js';
 
 /**
- * Maps a resolved learner (owner or guest) to the matching checkbox collections.
- * Only progress endpoints use this helper; owner-only study fields keep writing
- * to StudyState / ContentStudyState directly.
+ * Maps a resolved learner (owner account, registered learner or guest) to the
+ * matching checkbox collections. Account sessions share StudyState /
+ * ContentStudyState with `ownerId` holding the account's _id, so the owner can
+ * review every learner's progress from the admin panel. Only progress
+ * endpoints use this helper; account study fields (favourite, note, revision)
+ * keep writing to StudyState / ContentStudyState directly.
  */
 export function studyScope(req) {
   if (req.learner?.kind === 'guest') {
@@ -20,13 +23,14 @@ export function studyScope(req) {
     };
   }
 
-  if (!req.owner) {
-    throw new Error('studyScope requires a resolved owner or guest learner.');
+  if (!req.account) {
+    throw new Error('studyScope requires a resolved account or guest learner.');
   }
 
-  const ownerId = req.owner._id;
+  const ownerId = req.account.id;
   return {
-    kind: 'owner',
+    kind: req.account.kind,
+    ownerId,
     questionModel: StudyState,
     contentModel: ContentStudyState,
     query: (extra = {}) => ({ ownerId, ...extra }),

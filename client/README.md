@@ -83,7 +83,7 @@ client/
    │  ├─ client.js             # base URL, ApiError, interceptors
    │  ├─ lms.js                # public library reads
    │  ├─ content.js            # hybrid / file content endpoints
-   │  ├─ auth.js               # owner login / session
+   │  ├─ auth.js               # owner + learner login / register / session
    │  └─ admin.js              # owner-only admin operations
    ├─ config/                 # topics, module palette/icons, pages, statuses, difficulty
    │  ├─ topics.js            # 7 topic families (key, label, icon, order)
@@ -142,6 +142,7 @@ client/
    │  ├─ FavoritesPage.jsx
    │  ├─ RevisionPage.jsx
    │  ├─ NotFoundPage.jsx
+   │  ├─ LoginPage.jsx         # /login, optional sign-in / sign-up
    │  └─ admin/
    │     ├─ AdminLoginPage.jsx
    │     ├─ AdminDashboardPage.jsx
@@ -185,6 +186,8 @@ client/
       ├─ format.js            # dates, counts and labels
       ├─ highlightCode.js     # lazy highlight.js + sanitised span output
       ├─ moduleTypes.js       # five module type labels/hints
+      ├─ noteBoard.js         # shared sticky/side board hook (server or session mode)
+      ├─ sideNotes.js         # side-note parse/create helpers + storage key
       ├─ sidebarStorage.js    # lms-sidebar-collapsed read/write helpers
       ├─ themeStorage.js      # shared lms-theme read/write helpers
       └─ useApiResource.js    # loading / error / empty / data hook
@@ -213,13 +216,19 @@ Routes are declared in `src/routes/AppRoutes.jsx`.
 | `/revision` | `RevisionPage` | Revision mode |
 | `*` | `NotFoundPage` | Learner 404 |
 
+### Public account routes (outside `AppShell`)
+
+| Path | Element | Notes |
+| --- | --- | --- |
+| `/login` | `LoginPage` | Optional sign-in / sign-up; the owner lands on `/admin`, a learner on their destination or `/` |
+
 ### Owner routes
 
 | Path | Element | Notes |
 | --- | --- | --- |
 | `/admin/login` | `AdminLoginPage` | Public login screen |
 | `/admin` | `AdminShell` behind `RequireOwner` | Dashboard |
-| `/admin/learners` | `AdminLearnersPage` | Owner progress + guest browser progress / reset |
+| `/admin/learners` | `AdminLearnersPage` | Owner progress + registered learner accounts + guest browser progress / reset |
 | `/admin/content` | `ContentManagerPage` | File-course tracker |
 | `/admin/skills` | `SkillsAdminPage` | DB CRUD |
 | `/admin/modules` | `ModulesAdminPage` | DB CRUD |
@@ -282,8 +291,8 @@ ThemeProvider
 | Provider | Responsibility |
 | --- | --- |
 | `ThemeContext` | `light` / `dark` state, `toggleTheme`, persistence and the `dark` class on `<html>` |
-| `AuthContext` | Owner session (`/auth/me`, login, logout) and the `lms:unauthorized` event |
-| `StudyContext` | Bootstraps an anonymous guest session when signed out; checkbox progress (`canTrack`) works for owner and guest with optimistic single/bulk toggles and rollback on failure. Favourites, notes and revision remain owner-only (`signedIn`). |
+| `AuthContext` | Account session (`/auth/me`, login, register, logout) for the owner **and** registered learners (`account.kind`), plus the `lms:unauthorized` event |
+| `StudyContext` | Bootstraps an anonymous guest session when signed out; checkbox progress (`canTrack`) works for accounts and guests with optimistic single/bulk toggles and rollback on failure. Favourites, notes, revision and note boards require a signed-in account (`signedIn`); viewers keep private notes in `sessionStorage`. |
 | `SkillsContext` | Shared skill/module summary data for navigation and pages |
 
 Data fetching in pages goes through `useApiResource` (loading / error / empty / data)
@@ -333,8 +342,9 @@ and the `api/*` modules; components never call `fetch` directly.
 | `ModuleTypeReader` | Chooses the reader for the five module types |
 | `LessonArticle` / `LessonView` / `ArticleReader` | Course article presentation |
 | `CourseSyllabus` | Course outline with filters and status |
-| `StudyDoneCheckbox` | Native progress checkbox with an optimistic state and a large `36px` (`44px` touch) click block; enabled for both guests and the owner |
-| `StudyControls` / `NoteEditor` | Done checkbox for owner or guest; favourite, revision and notes remain owner-only |
+| `StudyDoneCheckbox` | Native progress checkbox with an optimistic state and a large `36px` (`44px` touch) click block; enabled for guests and signed-in accounts |
+| `StudyControls` / `NoteEditor` | Done checkbox for guest or account; favourite, revision and notes require an account — `NoteEditor` autosaves to the server when signed in and to `sessionStorage` (session-scoped) when viewing anonymously, migrating a session note to the server on first sign-in |
+| `TopicStickyNote` / `SideNotes` | Sticky/side note boards via `useNoteBoard`: accounts save to `PUT /api/study/boards/:kind/:topicId`, viewers to `sessionStorage` with loading/save-error and retry states |
 | `ExportMenu` | PDF / Word / PowerPoint download menu |
 | `PromptCard` | Prompt preview, tags, expand/collapse, exact copy |
 | `ConfirmDialog` | Destructive-action confirmation |

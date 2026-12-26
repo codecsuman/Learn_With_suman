@@ -19,10 +19,14 @@ function assertAuthConfigured() {
   }
 }
 
-export function signSessionToken(owner) {
+/**
+ * Signs an account session. `kind` distinguishes the single owner (admin)
+ * from registered learners; legacy tokens without a kind are treated as owner.
+ */
+export function signSessionToken(account, kind = 'owner') {
   assertAuthConfigured();
   return jwt.sign(
-    { sub: String(owner._id), kind: 'owner', username: owner.username },
+    { sub: String(account._id), kind, username: account.username },
     env.jwtSecret,
     {
       algorithm: ALGORITHM,

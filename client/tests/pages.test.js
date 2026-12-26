@@ -22,6 +22,7 @@ const EXPECTED_ROUTES = new Map([
   ['/prompts', 'prompts'],
   ['/favorites', 'favorites'],
   ['/revision', 'revision'],
+  ['/login', 'sign-in'],
   ['/admin/login', 'sign-in'],
   ['/admin/content', 'admin-content'],
   ['/admin/skills', 'admin-skills'],

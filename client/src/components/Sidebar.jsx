@@ -5,6 +5,8 @@ import {
   GraduationCap,
   Home,
   Library,
+  LogIn,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -12,6 +14,7 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useSkills } from '../context/SkillsContext.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import ApiStatus from './ApiStatus.jsx';
@@ -71,7 +74,10 @@ function NavGroup({ label, children, collapsed = false }) {
 export default function Sidebar({ onNavigate, collapsed = false, onToggleSidebar }) {
   const { skills, loading, error } = useSkills();
   const { progress } = useStudy();
+  const { account, checking, logout } = useAuth();
   const contentOverall = progress?.contentOverall;
+  // Signed-in learners never see the admin entry; the owner (admin) always does.
+  const showAdminLink = !account || account.kind === 'owner';
 
   return (
     <div
@@ -250,20 +256,73 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleSidebar
         }`}
       >
         <ApiStatus compact={collapsed} />
-        <Link
-          to="/admin"
-          onClick={onNavigate}
-          title={collapsed ? 'Admin studio' : undefined}
-          aria-label={collapsed ? 'Admin studio' : undefined}
-          className={
-            collapsed
-              ? 'grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-pg-hover hover:text-ink'
-              : 'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-pg-hover hover:text-ink'
-          }
-        >
-          <ShieldCheck size={14} aria-hidden="true" />
-          {!collapsed && 'Admin studio'}
-        </Link>
+
+        {!checking && !account && (
+          <Link
+            to="/login"
+            onClick={onNavigate}
+            title={collapsed ? 'Sign in' : undefined}
+            aria-label={collapsed ? 'Sign in' : undefined}
+            className={
+              collapsed
+                ? 'grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-pg-hover hover:text-ink'
+                : 'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-pg-hover hover:text-ink'
+            }
+          >
+            <LogIn size={14} aria-hidden="true" />
+            {!collapsed && 'Sign in'}
+          </Link>
+        )}
+
+        {!checking && account && (
+          <div
+            className={
+              collapsed
+                ? 'flex flex-col items-center gap-1'
+                : 'flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5'
+            }
+          >
+            {!collapsed && (
+              <span
+                className="min-w-0 truncate text-xs font-medium text-ink"
+                title={account.displayName || account.username}
+              >
+                {account.displayName || account.username}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => logout()}
+              title={collapsed ? 'Sign out' : undefined}
+              aria-label="Sign out"
+              className={
+                collapsed
+                  ? 'grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-pg-hover hover:text-ink'
+                  : 'flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-muted transition hover:bg-pg-hover hover:text-ink'
+              }
+            >
+              <LogOut size={13} aria-hidden="true" />
+              {!collapsed && 'Sign out'}
+            </button>
+          </div>
+        )}
+
+        {showAdminLink && (
+          <Link
+            to="/admin"
+            onClick={onNavigate}
+            title={collapsed ? 'Admin studio' : undefined}
+            aria-label={collapsed ? 'Admin studio' : undefined}
+            className={
+              collapsed
+                ? 'grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-pg-hover hover:text-ink'
+                : 'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-pg-hover hover:text-ink'
+            }
+          >
+            <ShieldCheck size={14} aria-hidden="true" />
+            {!collapsed && 'Admin studio'}
+          </Link>
+        )}
         <ThemeToggle compact={collapsed} />
       </div>
     </div>

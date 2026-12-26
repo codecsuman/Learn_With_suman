@@ -7,9 +7,22 @@ import { messageFor } from '../utilities/apiMessages.js';
 const MAX_NOTE_LENGTH = 20_000;
 const AUTOSAVE_DELAY_MS = 800;
 
+/** Viewer notes live in sessionStorage: they vanish when the browser closes. */
+const sessionKeyFor = (questionId) => `lws:session-note:${questionId}`;
+
+function readSessionNote(questionId) {
+  try {
+    return sessionStorage.getItem(sessionKeyFor(questionId)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /**
- * Private note box with debounced autosave. Requests are serialised: if the user
- * keeps typing while a save is in flight, the latest draft is saved next.
+ * Private note box with debounced autosave. Accounts save to the server
+ * (a session note left by an anonymous viewer is migrated once the server copy
+ * is empty); anonymous viewers save to sessionStorage only, so their note
+ * never leaves the device.
  */
 export default function NoteEditor({ questionId }) {
   const { signedIn, loadState } = useStudy();
@@ -26,13 +39,12 @@ export default function NoteEditor({ questionId }) {
   const loadedRef = useRef(false);
   const savingRef = useRef(false);
   const timerRef = useRef(null);
+  const signedInRef = useRef(signedIn);
+  signedInRef.current = signedIn;
 
+  // Accounts: pull the stored note, importing any session draft first.
   useEffect(() => {
-    if (!signedIn || !questionId) {
-      setLoaded(false);
-      loadedRef.current = false;
-      return undefined;
-    }
+    if (!signedIn || !questionId) return undefined;
 
     let cancelled = false;
     const controller = new AbortController();
@@ -48,11 +60,30 @@ export default function NoteEditor({ questionId }) {
     setSaveError(null);
 
     loadState(questionId, controller.signal)
-      .then((data) => {
+      .then(async (data) => {
         if (cancelled) return;
-        const note = data?.study?.note ?? '';
+        const stored = data?.study?.note ?? '';
+        let note = stored;
+        let migrated = false;
+
+        // A viewer who signs in keeps the note they already wrote: import it
+        // once, while the server copy is still empty.
+        if (note === '') {
+          const legacy = readSessionNote(questionId);
+          if (legacy) {
+            note = legacy;
+            try {
+              await setNote(questionId, legacy);
+              migrated = true;
+            } catch {
+              // The server still has nothing, so the autosave below re-sends it.
+            }
+          }
+        }
+        if (cancelled) return;
+
         draftRef.current = note;
-        savedRef.current = note;
+        savedRef.current = migrated ? note : stored;
         loadedRef.current = true;
         setDraft(note);
         setLoaded(true);
@@ -71,10 +102,43 @@ export default function NoteEditor({ questionId }) {
     };
   }, [questionId, signedIn, loadState, reloadToken]);
 
+  // Anonymous viewers: read the session copy synchronously, no request.
+  useEffect(() => {
+    if (signedIn || !questionId) return undefined;
+
+    const value = readSessionNote(questionId);
+    draftRef.current = value;
+    savedRef.current = value;
+    loadedRef.current = true;
+    savingRef.current = false;
+    setDraft(value);
+    setLoaded(true);
+    setLoading(false);
+    setLoadError(null);
+    setStatus('idle');
+    setSaveError(null);
+    return undefined;
+  }, [signedIn, questionId]);
+
   async function flush() {
     if (!loadedRef.current || savingRef.current) return;
     const value = draftRef.current;
     if (value === savedRef.current) return;
+
+    // Viewer mode: the write is synchronous, so success/failure is immediate.
+    if (!signedInRef.current) {
+      setStatus('saving');
+      try {
+        sessionStorage.setItem(sessionKeyFor(questionId), value);
+        savedRef.current = value;
+        setSaveError(null);
+        setStatus(draftRef.current === value ? 'saved' : 'idle');
+      } catch {
+        setSaveError(new Error('Could not write to this browser session. Storage may be full or blocked.'));
+        setStatus('error');
+      }
+      return;
+    }
 
     savingRef.current = true;
     setStatus('saving');
@@ -138,14 +202,23 @@ export default function NoteEditor({ questionId }) {
   useEffect(
     () => () => {
       clearTimeout(timerRef.current);
-      if (loadedRef.current && !savingRef.current && draftRef.current !== savedRef.current) {
-        setNote(questionId, draftRef.current).catch(() => {});
+      if (!loadedRef.current || savingRef.current || draftRef.current === savedRef.current) return;
+      if (!signedInRef.current) {
+        // Viewer: keep the draft in this session instead of losing it.
+        try {
+          sessionStorage.setItem(sessionKeyFor(questionId), draftRef.current);
+          savedRef.current = draftRef.current;
+        } catch {
+          // Nothing else can be done while unmounting.
+        }
+        return;
       }
+      setNote(questionId, draftRef.current).catch(() => {});
     },
     [questionId],
   );
 
-  if (!signedIn) return null;
+  if (!questionId) return null;
 
   const remaining = MAX_NOTE_LENGTH - draft.length;
 
@@ -163,7 +236,9 @@ export default function NoteEditor({ questionId }) {
           My private note
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted">Private · never exported or searched</span>
+          <span className="text-xs text-muted">
+            {signedIn ? 'Private · never exported or searched' : 'Private · this browser session only'}
+          </span>
           {loaded && draft.length > 0 && (
             <button
               type="button"
@@ -227,7 +302,11 @@ export default function NoteEditor({ questionId }) {
                 <span>Unsaved changes</span>
               )}
               {status === 'idle' && draft === savedRef.current && draft.length === 0 && (
-                <span>Notes are saved automatically after you stop typing.</span>
+                <span>
+                  {signedIn
+                    ? 'Notes are saved automatically after you stop typing.'
+                    : 'Notes are saved automatically in this browser session.'}
+                </span>
               )}
             </span>
 

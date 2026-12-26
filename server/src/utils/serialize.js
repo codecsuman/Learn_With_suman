@@ -10,6 +10,26 @@ export function serializeOwner(doc) {
   };
 }
 
+/** Registered learner identity. Same field contract as the owner identity. */
+export function serializeUser(doc) {
+  if (!doc) return null;
+  return {
+    id: idOf(doc._id),
+    username: doc.username,
+    displayName: doc.displayName ?? '',
+    lastLoginAt: iso(doc.lastLoginAt),
+  };
+}
+
+/**
+ * One identity shape for either account kind, returned as `data.account` by
+ * /auth/login, /auth/register and /auth/me. The owner payload stays alongside
+ * for the original `data.owner` contract.
+ */
+export function serializeAccount(kind, doc) {
+  return { kind, ...(kind === 'owner' ? serializeOwner(doc) : serializeUser(doc)) };
+}
+
 /** Public shape of a skill. Counts are passed in from one aggregation per request. */
 export function serializeSkill(doc, counts = {}) {
   return {

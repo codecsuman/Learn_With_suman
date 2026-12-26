@@ -281,8 +281,8 @@ export default function ArticleReader({ article, all, courseId }) {
                     <h2 className="text-sm font-semibold text-ink">Your study controls</h2>
                     <span className="text-xs text-muted">
                       {signedIn
-                        ? 'Progress, favorites, notes and revision are private to your owner account.'
-                        : 'Checkbox progress is saved to this browser. Sign in as owner for favorites, notes and revision.'}
+                        ? 'Progress, favorites, notes and revision are private to your account.'
+                        : 'Checkbox progress is saved to this browser. Sign in for favorites, notes and revision.'}
                     </span>
                   </div>
                   <StudyControls questionId={article.id} showRevision />

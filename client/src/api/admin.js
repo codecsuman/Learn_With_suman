@@ -8,6 +8,12 @@ export const listGuestProgress = (signal) => api.get('/admin/guests', { signal }
 export const resetGuestProgress = (guestId) =>
   api.delete(`/admin/guests/${encodeURIComponent(guestId)}/progress`).then(unwrap);
 
+// Registered learners: what each account stored on the server.
+export const listRegisteredUsers = (signal) =>
+  api.get('/admin/users', { signal }).then(unwrap);
+export const getRegisteredUserStudy = (userId, signal) =>
+  api.get(`/admin/users/${encodeURIComponent(userId)}/study`, { signal }).then(unwrap);
+
 export const createSkill = (payload) => api.post('/skills', payload).then(unwrap);
 export const updateSkill = (id, payload) => api.patch(`/skills/${id}`, payload).then(unwrap);
 export const deleteSkill = (id) => api.delete(`/skills/${id}`);

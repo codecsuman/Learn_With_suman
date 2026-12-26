@@ -28,7 +28,8 @@ export const requireOwner = asyncHandler(async (req, res, next) => {
     return next(unauthorized('Your session is not valid. Sign in again.'));
   }
 
-  if (payload?.kind === 'guest' || !isObjectId(payload?.sub)) {
+  // Registered-learner sessions are valid sessions, but never owner sessions.
+  if (payload?.kind === 'guest' || payload?.kind === 'user' || !isObjectId(payload?.sub)) {
     res.clearCookie(env.cookieName, clearSessionCookieOptions());
     return next(unauthorized('Your session is not valid. Sign in again.'));
   }

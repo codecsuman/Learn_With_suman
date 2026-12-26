@@ -5,7 +5,7 @@ import Button from '../../components/Button.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 export default function AdminLoginPage() {
-  const { owner, checking, login } = useAuth();
+  const { owner, account, checking, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const destination = location.state?.from || '/admin';
@@ -16,18 +16,21 @@ export default function AdminLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  // Already signed in (for example after a refresh): go straight to the dashboard.
+  // Already signed in (for example after a refresh): go straight to the
+  // dashboard. Registered learners never belong in the admin studio.
   useEffect(() => {
-    if (!checking && owner) navigate(destination, { replace: true });
-  }, [checking, owner, destination, navigate]);
+    if (checking) return;
+    if (owner) navigate(destination, { replace: true });
+    else if (account) navigate('/', { replace: true });
+  }, [checking, owner, account, destination, navigate]);
 
   const onSubmit = async (event) => {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      await login(username.trim(), password);
-      navigate(destination, { replace: true });
+      const signedIn = await login(username.trim(), password);
+      navigate(signedIn?.kind === 'owner' ? destination : '/', { replace: true });
     } catch (requestError) {
       setError(requestError);
     } finally {

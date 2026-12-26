@@ -72,11 +72,11 @@ Notes:
 - There is no `answerText` field, and Phase 4 did **not** require a schema or index migration. Search
   strips HTML into a plain-text projection at query time (§4b).
 
-### 2.4 `studystates` (private, owner only)
+### 2.4 `studystates` (private, per account)
 
 | Field | Type | Rules |
 | --- | --- | --- |
-| `ownerId` | ObjectId → `owners` | required, indexed |
+| `ownerId` | ObjectId → `owners` or `users` | required, indexed; stores the `_id` of whichever account wrote the row (no ref, ids never collide across the two collections) |
 | `questionId` | ObjectId → `questions` | required, indexed |
 | `done` | Boolean | default `false` |
 | `favorite` | Boolean | default `false` |
@@ -95,17 +95,18 @@ Implemented in Phases 8–11 (`controllers/studyController.js`): every study wri
 - note → `$set: { note }` (≤ 20 000 characters)
 - revision → `$set: { revisionResult, lastReviewedAt }`
 
-The owner is always taken from the session (`req.owner._id`), never from the request body. No schema
-migration was needed for Phases 8–12 — the `studystates` collection and its indexes existed from Phase 1/2.
+The account is always taken from the session (`req.account.id`), never from the request body. No schema
+migration was needed — existing owner rows keep working because the field only stores an ObjectId; the
+owner document and registered-user documents simply both fit in it.
 
-### 2.4b `contentstudystates` (private, owner only)
+### 2.4b `contentstudystates` (private, per account)
 
 Parallel collection for file-backed articles. Legacy `studystates` is untouched and keeps ObjectId
 `questionId` references.
 
 | Field | Type | Rules |
 | --- | --- | --- |
-| `ownerId` | ObjectId → `owners` | required, indexed |
+| `ownerId` | ObjectId → `owners` or `users` | required, indexed; same account rule as `studystates` |
 | `contentId` | String | required, permanent `file:<id>` (120-char key max) |
 | `done` | Boolean | default `false` |
 | `favorite` | Boolean | default `false` |
@@ -143,20 +144,54 @@ Indexes: unique `username`. Created by `npm --prefix server run owner:create`, w
 `OWNER_USERNAME` / `OWNER_PASSWORD` / optional `OWNER_DISPLAY_NAME` from the environment, normalises the
 username (trimmed, NFKC, lower-case), hashes the password with bcrypt cost 12 and never logs the password.
 It creates a new owner when the normalised username is absent and otherwise reports that the owner already
-exists; `-- --force` resets the password and display name for that same username. No public registration
-endpoint exists. Operationally the app expects **exactly one owner document**: changing `OWNER_USERNAME` on
-a database that already has an owner does not rename the old document and can create a second owner, so
-back up first and update/remove the old owner deliberately. Keep real credentials in ignored env files or
-the deployment host's secret store only.
+exists; `-- --force` resets the password and display name for that same username. `POST /api/auth/register`
+never writes to this collection (owner usernames are rejected with `409 DUPLICATE`, so the owner cannot be
+shadow-registered). Operationally the app expects **exactly one owner document**: changing
+`OWNER_USERNAME` on a database that already has an owner does not rename the old document and can create a
+second owner, so back up first and update/remove the old owner deliberately. Keep real credentials in
+ignored env files or the deployment host's secret store only.
+
+### 2.6 `users` (registered learners)
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `username` | String | required, trimmed, NFKC + lower-case normalised in a `pre('validate')` hook, 3–60 chars after normalisation, **unique across `users` and `owners`** (checked at registration; an owner name → `409 DUPLICATE`) |
+| `passwordHash` | String | bcrypt hash (cost 12), `select: false`; never returned by any endpoint |
+| `displayName` | String | optional, ≤ 80 chars, default = username |
+| `lastLoginAt` | Date \| null | updated on successful sign-in |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Indexes: unique `username`. Created only by `POST /api/auth/register` (rate-limited 10 / hour / IP).
+There is no password-reset flow yet. Deleting users is not exposed through the API — the owner reviews
+them in `/admin/learners`. Study rows written by a user keep `ownerId = user._id`, so owner data and user
+data never mix.
+
+### 2.7 `noteboards` (sticky / side notes for accounts)
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `ownerId` | ObjectId → `owners` or `users` | required; account that owns the board (no ref) |
+| `kind` | String enum | `sticky` \| `side` |
+| `topicId` | String | required, ≤ 200 chars (`module:<id>`, `part:<id>`, `file:<id>`…) |
+| `notes` | Mixed | full board array as saved by the client (validated on write: sticky ≤ 25 items, side ≤ 40) |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Indexes: unique `{ ownerId: 1, kind: 1, topicId: 1 }` — one board per account, kind and page. Written by
+`PUT /api/study/boards/:kind/:topicId` (whole-board replace, unknown fields stripped) and read by
+`GET /api/study/boards/:kind/:topicId`. Anonymous viewers never reach this collection: their boards live
+in `sessionStorage` for the lifetime of the browser session.
 
 ## 3. Relationships
 
 ```
-skills 1 ──── n modules 1 ──── n questions 1 ──── 1 studystates (per owner)
+skills 1 ──── n modules 1 ──── n questions 1 ──── 1 studystates (per account)
    │               │                │
    └─ order        └─ type          └─ tags[], answer(HTML)
 
 owners 1 ──── n contentstudystates (per ownerId + file contentId)
+users  1 ──── n contentstudystates (per ownerId + file contentId)
+
+owners/users 1 ──── n noteboards (per ownerId + kind + topicId)
 
 guest_<uuid> 1 ──── n gueststudystates (per guestId + questionId)
 guest_<uuid> 1 ──── n guestcontentstudystates (per guestId + file contentId)
@@ -251,6 +286,8 @@ db.questions.getIndexes()
 db.studystates.getIndexes()
 db.contentstudystates.getIndexes()
 db.owners.find({}, { passwordHash: 0 }).pretty()
+db.users.find({}, { passwordHash: 0 }).pretty()
+db.noteboards.getIndexes()
 ```
 
 ## 9. Test database safety

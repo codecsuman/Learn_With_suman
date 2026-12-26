@@ -59,7 +59,7 @@ export async function setContentProgress(req, res) {
     return;
   }
 
-  const state = await upsertOwnerState(req.owner._id, contentId, { done });
+  const state = await upsertOwnerState(req.account.id, contentId, { done });
   res.json({ data: { study: serializeContentStudyState(state) } });
 }
 
@@ -68,7 +68,7 @@ export async function setContentFavorite(req, res) {
   const contentId = assertContentId(req.params.contentId);
   const favorite = booleanBody(req.body?.favorite, 'favorite', 'favorite must be true or false.');
   await getPublishedArticle(contentId);
-  const state = await upsertOwnerState(req.owner._id, contentId, { favorite });
+  const state = await upsertOwnerState(req.account.id, contentId, { favorite });
   res.json({ data: { study: serializeContentStudyState(state) } });
 }
 
@@ -87,7 +87,7 @@ export async function setContentNote(req, res) {
     );
   }
   await getPublishedArticle(contentId);
-  const state = await upsertOwnerState(req.owner._id, contentId, { note });
+  const state = await upsertOwnerState(req.account.id, contentId, { note });
   res.json({ data: { study: serializeContentStudyState(state) } });
 }
 
@@ -103,7 +103,7 @@ export async function setContentRevision(req, res) {
     );
   }
   await getPublishedArticle(contentId);
-  const state = await upsertOwnerState(req.owner._id, contentId, {
+  const state = await upsertOwnerState(req.account.id, contentId, {
     revisionResult,
     lastReviewedAt: revisionResult ? new Date() : null,
   });

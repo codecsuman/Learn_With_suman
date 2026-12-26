@@ -85,6 +85,16 @@ export const listFavorites = ({ q } = {}, signal) =>
 export const setRevisionResult = (questionId, revisionResult) =>
   api.put(`${studyBase(questionId)}/revision`, { revisionResult }).then(unwrap);
 
+/**
+ * Sticky / side note boards for registered accounts. Anonymous visitors never
+ * call these — their boards live in sessionStorage (see utilities/noteBoard.js).
+ */
+export const getNoteBoard = (kind, topicId, signal) =>
+  api.get(`/study/boards/${kind}/${encodeURIComponent(topicId)}`, { signal }).then(unwrap);
+
+export const saveNoteBoard = (kind, topicId, notes) =>
+  api.put(`/study/boards/${kind}/${encodeURIComponent(topicId)}`, { notes }).then(unwrap);
+
 export const getRevisionCards = ({ skillId, moduleId, scope = 'review' } = {}, signal) =>
   api
     .get('/study/revision', {

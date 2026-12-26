@@ -22,18 +22,18 @@
 - Mobile and desktop screenshots were visually reviewed. Physical devices, Firefox,
   WebKit and screen readers remain unverified. Earlier results below are historical.
 
-> **Current automated status (2026-12-19/20):**
-> - Server: **187 tests, 187 passed, 0 failed, 37 suites** (~160 s) against `lms_test` using
+> **Current automated status (2026-12-26):**
+> - Server: **242 tests, 242 passed, 0 failed, 54 suites** (~200 s) against `lms_test` using
 >   `npm --prefix server test`.
-> - Client: **38 tests, 34 passed, 0 failed** across 8 files using `npm --prefix client test`
+> - Client: **47 tests, 47 passed, 0 failed** using `npm --prefix client test`
 >   (syntax highlighting, frozen light snapshot/hygiene guards, route page identities, dark/light
->   palettes and WCAG contrast, theme storage, content tree, shared request pool).
+>   palettes and WCAG contrast, theme storage, note storage/migration, shared request pool).
 > - Content validation: **1384 entities, 0 errors** using
 >   `npm --prefix server run content:validate` (68 containers + 1316 articles/references; 1204
 >   published learning articles and 112 source references).
-> - Client production build: **passed, 1837 modules** (main JS 294.36 kB / gzip 93.88 kB; lazy editor
->   437.14 kB / gzip 138.31 kB; CSS 84.85 kB / gzip 16.75 kB; no chunk-size warning).
-> - Browser: **42 Playwright tests passed** in Chromium (local Chrome) using
+> - Client production build: **passed, 1847 modules** (main JS 302.85 kB / gzip 96.17 kB; lazy editor
+>   436.86 kB / gzip 138.29 kB; CSS 90.17 kB / gzip 17.73 kB; no chunk-size warning).
+> - Browser: **70 Playwright tests passed** in Chromium (local Chrome) using
 >   `npm --prefix client run test:browser` against isolated `lms_browser_test` fixtures: 38 responsive
 >   checks (24 route examples × 17 widths 320–3840 px × both themes, plus drawer/dialog/code-table/axe
 >   checks) and 4 workflow regressions. Lighthouse lab runs (390×844, simulated mobile):
@@ -240,9 +240,9 @@ The browser automation tool was still disconnected, so these are **not** verifie
 These suites use `lms_test` only and run in one process
 (`node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/`). The Phase 5–14 handoff run
 (2026-12-17) reported **143 tests, 143 passed, 0 failed, 33 suites, ~126 s** (see section 5j for those
-details). That total is historical: the current suite is **187 tests / 37 suites** including the
+details). That total is historical: the current suite is **242 tests / 54 suites** including the
 post-14 extension suites listed in section 5k. The handoff client build then emitted 1,807 modules and
-has since been rebuilt at 1,837 modules.
+has since been rebuilt.
 
 | Phase | Suite | Tests | What is covered |
 | --- | --- | --- | --- |
@@ -317,7 +317,7 @@ Playwright matrix now covers the responsive routes, keyboard dialogs and copy pa
 ## 5k. Post-14 extensions and current verification (2026-12-19)
 
 These extensions were added after the original 14-phase handoff. Their suites are included in the
-current 187 server tests / 37 suites and the current 38 client tests.
+current 242 server tests / 54 suites and the current 47 client tests.
 
 | Area | Suite(s) | Coverage |
 | --- | --- | --- |

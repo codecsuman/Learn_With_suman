@@ -129,9 +129,8 @@ Current state (verified 2026-12-19): **all 14 feature phases are implemented** p
   secrets. Render dashboard `OWNER_*` variables should be kept in sync for future `owner:create` runs; the
   login placeholder is only a hint.
 
-Automated checks: **187 server tests / 37 suites pass** on `lms_test`, **38 client tests pass** (8 files),
-content validation **1384/0 errors**, and the client production build passes (**1837 modules**, main JS
-294.36 kB / gzip 93.88 kB, lazy editor 437.14 kB / gzip 138.31 kB, CSS 84.85 kB / gzip 16.75 kB; no
+Automated checks: **242 server tests / 54 suites pass** on `lms_test`, **47 client tests pass**,
+content validation **1384/0 errors**, and the client production build passes (no
 chunk-size warning). Playwright + axe pass in Chromium (local Chrome): the responsive matrix covers 17
 widths (320–3840 px) in both themes, plus drawer/dialog/keyboard/a11y checks and 4 workflow regressions
 (create/edit/delete, study persistence, import, backup/restore, retry/empty states). Browser UI checks
@@ -148,8 +147,8 @@ npm --prefix server install
 npm --prefix client install
 npm --prefix server run dev          # terminal A
 npm --prefix client run dev          # terminal B
-npm --prefix server test             # 187 tests / 37 suites, lms_test only
-npm --prefix client test             # 38 theme/palette/contrast/highlight/request-pool tests
+npm --prefix server test             # 242 tests / 54 suites, lms_test only
+npm --prefix client test             # 47 theme/pages/highlighting/request-pool tests
 npm --prefix client run test:browser # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix server run content:validate   # 1384 entities, 0 errors expected
 npm --prefix client run build        # production build

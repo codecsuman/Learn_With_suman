@@ -99,7 +99,7 @@ export default function FavoritesPage() {
       <PageHeader
         eyebrow="Your library"
         title="Favorites"
-        description="Starred library answers and course topics stay here for quick revision. Favorites are private to your owner session."
+        description="Starred library answers and course topics stay here for quick revision. Favorites are private to your account."
       />
 
       {checking ? (
@@ -109,9 +109,9 @@ export default function FavoritesPage() {
           <EmptyState
             icon={Star}
             title="Sign in to see your favorites"
-            description="Favorites are stored privately with your owner account. Sign in from Admin, then star any answer with the Favorite button."
+            description="Favorites are stored privately with your account. Sign in or create a free account, then star any answer with the Favorite button."
             action={
-              <Link to="/admin/login" className={buttonClasses({ variant: 'primary' })}>
+              <Link to="/login" className={buttonClasses({ variant: 'primary' })}>
                 Sign in
               </Link>
             }

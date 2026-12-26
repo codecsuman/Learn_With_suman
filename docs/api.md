@@ -17,7 +17,8 @@ articles, 112 references, 0 pending topics).
 File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)` for the
 owner and `GuestContentStudyState` keyed by `(guestId, contentId)` for anonymous guest browsers.
 `GET/PUT /api/study/content/:contentId` plus `/progress` manage only published `file:` articles for either
-the owner or a guest learner; `/favorite`, `/note` and `/revision` remain owner-scoped, field-limited writes.
+the owner, a registered learner or a guest learner; `/favorite`, `/note` and `/revision` are
+account-scoped (owner or learner), field-limited writes.
 Existing `/api/study/progress`, `/api/study/favorites`, `/api/study/revision` and `/api/search` add published
 file results and rollups while preserving their database fields (`source` and `href` identify each result;
 progress adds `contentOverall`, `doneContentIds`, `favoriteContentIds`, `courses`, `parts`,
@@ -29,9 +30,11 @@ the root README for the endpoint/screen map.
 
 Base URL: `http://127.0.0.1:5000/api`
 Content type: `application/json; charset=utf-8`
-Auth: HttpOnly cookie `lms_session` for the owner, plus the anonymous checkbox-only cookie `lms_guest` for
-signed-out visitors. Public reads require no auth; owner writes require `lms_session`, while checkbox
-progress writes require either the owner session or a valid signed guest cookie.
+Auth: HttpOnly cookie `lms_session` for the owner **and** for registered learners (the token carries
+`kind: "owner" | "kind: user"`), plus the anonymous checkbox-only cookie `lms_guest` for signed-out
+visitors. Public reads require no auth; owner-only routes require an owner session, learner routes accept
+either account kind, while checkbox progress writes require an account session or a valid signed guest
+cookie. Anyone can browse and keep session-scoped notes without an account.
 
 ## Conventions
 
@@ -57,7 +60,7 @@ progress writes require either the owner session or a valid signed guest cookie.
 | `DUPLICATE` | 409 | Unique name/title conflict (`details.fields`) |
 | `HAS_CHILDREN` | 409 | Delete blocked by child records (`details.count`) |
 | `PAYLOAD_TOO_LARGE` | 413 | Body above limit |
-| `TOO_MANY_ATTEMPTS` | 429 | Login rate limit (10 / 15 min / IP) |
+| `TOO_MANY_ATTEMPTS` | 429 | Login rate limit (10 / 15 min / IP) or sign-up rate limit (10 / hour / IP) |
 | `AUTH_NOT_CONFIGURED` | 503 | `JWT_SECRET` missing or too short |
 | `DB_UNAVAILABLE` | 503 | MongoDB not connected |
 
@@ -205,39 +208,79 @@ after a refresh or a direct link.
 
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/login` | `{ username, password }` | Sets the `lms_session` cookie. `401 UNAUTHORIZED` for a wrong password **and** an unknown username (same message). `400 VALIDATION_ERROR` when a field is missing. `429 TOO_MANY_ATTEMPTS` after 10 attempts / 15 min per IP. `403 FORBIDDEN_ORIGIN` for an unknown browser origin. |
-| `GET` | `/api/auth/me` | — | `{ data: { owner: { id, username, displayName, lastLoginAt } } }`; `401 UNAUTHORIZED`, or `SESSION_EXPIRED` for an expired token |
+| `POST` | `/api/auth/login` | `{ username, password }` | Dual login: resolves the owner first, then a registered learner. Sets the `lms_session` cookie. `401 UNAUTHORIZED` for a wrong password **and** an unknown username (same generic message for both account kinds). `400 VALIDATION_ERROR` when a field is missing. `429 TOO_MANY_ATTEMPTS` after 10 attempts / 15 min per IP. `403 FORBIDDEN_ORIGIN` for an unknown browser origin. |
+| `POST` | `/api/auth/register` | `{ username, password, displayName? }` | Public. Creates a registered learner and signs them in (`201` + session cookie). Username 3–60 chars, normalised (trimmed, NFKC, lower-case) and unique across **both** owners and learners (`409 DUPLICATE` when taken — owner usernames are blocked at sign-up). Password 8–72 chars. `displayName` ≤ 80 chars. `429 TOO_MANY_ATTEMPTS` after 10 attempts / hour per IP (counted before validation; a successful sign-up also counts). |
+| `GET` | `/api/auth/me` | — | `{ data: { account: { kind: "owner" \| "user", id, username, displayName, lastLoginAt }, owner: { … } } }` for owner sessions, `{ data: { account, user: { … } } }` for learner sessions. `401 UNAUTHORIZED`, or `SESSION_EXPIRED` for an expired token |
 | `POST` | `/api/auth/logout` | — | `204`, clears `lms_session` |
 | `GET` | `/api/admin/stats` | — | Owner only. Real counts + the 5 most recently updated questions |
 | `GET` | `/api/admin/system` | — | Owner only. Read-only API version/uptime, database state/name, content registry counts/errors and owner-session status. Never returns secrets |
 | `GET` | `/api/admin/guests` | — | Owner only. Anonymous guest browsers with checkbox progress: `{ total, guests: [{ id, createdAt, lastActivityAt, doneCount, doneQuestionIds[], doneContentIds[], items: [{ id, kind: "database" \| "file", title, href, updatedAt }] }] }` |
 | `DELETE` | `/api/admin/guests/:guestId/progress` | — | Owner only. Deletes all guest checkbox rows for that anonymous browser; returns `{ guestId, deletedQuestions, deletedContent, deleted }`. Invalid ids → `400 INVALID_ID`. |
+| `GET` | `/api/admin/users` | — | Owner only. Registered learners (the owner is excluded): `{ total, users: [{ id, username, displayName, createdAt, lastLoginAt, lastActivityAt, counts: { states, done, favorites, notes, reviewed, boards } }] }` |
+| `GET` | `/api/admin/users/:userId/study` | — | Owner only. Everything one learner stored on the server: `{ user, questions: [{ id, title, done, favorite, note, revisionResult, lastReviewedAt, updatedAt }], content: [same shape for `file:` articles], boards: [{ kind: "sticky" \| "side", topicId, notes[], updatedAt }] }`. Invalid ids → `400 INVALID_ID`; unknown learner → `404 NOT_FOUND` |
 
-### Login
+### Login (owner or registered learner)
 
 ```http
 POST /api/auth/login
 Content-Type: application/json
 
-{ "username": "your-owner-name", "password": "…" }
+{ "username": "your-username", "password": "…" }
 ```
 
 ```http
 200 OK
 Set-Cookie: lms_session=…; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax
 
-{ "data": { "owner": { "id": "…", "username": "your-owner-name", "displayName": "Your Name", "lastLoginAt": "…" } } }
+{ "data": {
+    "account": { "kind": "owner", "id": "…", "username": "your-username", "displayName": "Your Name", "lastLoginAt": "…" },
+    "owner": { "id": "…", "username": "your-username", "displayName": "Your Name", "lastLoginAt": "…" }
+} }
 ```
 
-The submitted username is normalised (trimmed, NFKC, lower-case) before lookup; `displayName` comes from
-`OWNER_DISPLAY_NAME` (or falls back to the username) and is stored on the single owner document. The login
-page's username placeholder is only a hint for the configured deployment, never validation. Create/reset
-the owner with `npm --prefix server run owner:create` (reads `OWNER_USERNAME`, `OWNER_PASSWORD`,
-`OWNER_DISPLAY_NAME` from the environment; `--force` resets the password/display name for that same
-normalised username). Changing the username does not rename an existing owner document; back up first
-and never record real credentials in API docs or logs.
+One endpoint signs in both account kinds: the single owner document is resolved first, then the `users`
+collection. A learner session answers with `data.account` (`kind: "user"`) plus `data.user` instead of
+`data.owner`. The 401 message is deliberately identical for an unknown username and a wrong password, and
+does not reveal which account kind was attempted.
 
-The cookie holds a 12 h HS256 JWT (`iss: learn-with-suman`, `sub: owner id`). It is never returned in the
+The submitted username is normalised (trimmed, NFKC, lower-case) before lookup; the owner's `displayName`
+comes from `OWNER_DISPLAY_NAME` (or falls back to the username) and is stored on the single owner document.
+The login page's username placeholder is only a hint for the configured deployment, never validation.
+Create/reset the owner with `npm --prefix server run owner:create` (reads `OWNER_USERNAME`,
+`OWNER_PASSWORD`, `OWNER_DISPLAY_NAME` from the environment; `--force` resets the password/display name
+for that same normalised username). Changing the username does not rename an existing owner document;
+back up first and never record real credentials in API docs or logs.
+
+### Register (optional learner account)
+
+```http
+POST /api/auth/register
+Content-Type: application/json
+
+{ "username": "suman-learner", "password": "…", "displayName": "Suman" }
+```
+
+```http
+201 Created
+Set-Cookie: lms_session=…; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax
+
+{ "data": {
+    "account": { "kind": "user", "id": "…", "username": "suman-learner", "displayName": "Suman", "lastLoginAt": "…" },
+    "user": { "id": "…", "username": "suman-learner", "displayName": "Suman", "createdAt": "…", "lastLoginAt": "…" }
+} }
+```
+
+Browsing never requires an account: anonymous visitors keep notes in `sessionStorage` and checkbox
+progress in the signed `lms_guest` cookie. Registering only persists a learner's private study data
+(question/article study state plus sticky/side note boards) on the server. Owner usernames are blocked
+here (`409 DUPLICATE` with `details.fields.username`), and registration is rate-limited per IP at
+10 attempts / hour — the counter increments before validation, so hammering the endpoint with bad input
+still counts and a successful sign-up also counts.
+
+### Session token
+
+The cookie holds a 12 h HS256 JWT (`iss: learn-with-suman`, `sub: <account id>`, `kind: "owner" | "user"`).
+Tokens minted before this feature (no `kind`) are treated as owner sessions. It is never returned in the
 body and never readable from JavaScript. `Secure` is added when `NODE_ENV=production`.
 
 ### Stats
@@ -423,20 +466,24 @@ Every `/api/backup/*` route requires the owner session, including export and val
 The safety snapshot is written to `BACKUP_DIR` (default `server/backups/`, git-ignored) as
 `pre-restore-<timestamp>.json`.
 
-### Study state (Phases 8–11 + hybrid content study + guest checkboxes)
+### Study state (Phases 8–11 + hybrid content study + guest checkboxes + registered learners)
 
-Owner study state requires the `lms_session` cookie. Anonymous browsers can call
+Account study state requires the `lms_session` cookie (owner **or** registered learner — the routes below
+use `requireAccount` for favourites/notes/revision and `requireLearner` which additionally accepts the
+anonymous guest cookie for checkbox-only reads/writes). Anonymous browsers can call
 `POST /api/study/guest/session` once to receive/refresh a signed `lms_guest` HttpOnly `SameSite=Lax`
 cookie; `GET /api/study/progress`, `PUT /api/study/progress/bulk`, `GET /api/study/:questionId`,
 `PUT /api/study/:questionId/progress`, `GET /api/study/content/:contentId` and
-`PUT /api/study/content/:contentId/progress` accept either the owner session or a valid guest cookie.
-The owner session always wins when both cookies are present. Favourites, notes and revision
-(`/favorites`, `/revision`, `.../favorite`, `.../note`, `.../revision`) remain strictly owner-only and
-still return `401 UNAUTHORIZED` for guests.
+`PUT /api/study/content/:contentId/progress` accept either an account session or a valid guest cookie.
+An account session always wins when both cookies are present. Favourites, notes and revision
+(`/favorites`, `/revision`, `.../favorite`, `.../note`, `.../revision`) require a registered account
+(owner or learner) and still return `401 UNAUTHORIZED` for anonymous guests.
 
-Each database-question owner `PUT` is a field-scoped upsert (`$set` only its own field plus
+Each database-question account `PUT` is a field-scoped upsert (`$set` only its own field plus
 `$setOnInsert: { ownerId, questionId }`), so marking done never clears a favourite, note or revision
-result. Successful writes return `{ data: { study } }` with the complete state:
+result. `ownerId` stores the `_id` of whichever account wrote the row (owner **or** user — the two
+collections never collide because ids are unique across them). Successful writes return
+`{ data: { study } }` with the complete state:
 `{ questionId, done, favorite, note, revisionResult, lastReviewedAt, updatedAt }`. For file articles,
 routes `GET /api/study/content/:contentId` and
 `PUT /api/study/content/:contentId/{progress,favorite,note,revision}` use the same field-scoped semantics
@@ -451,20 +498,22 @@ its guest row, so the admin list only shows actual completed items. See the hybr
 | --- | --- | --- | --- |
 | `POST` | `/api/study/guest/session` | `{}` | Public bootstrap; sets/refreshes signed HttpOnly `lms_guest` cookie. Returns `{ guestId, created }`. Repeating in the same browser keeps the same anonymous id; no account or personal data. |
 | `GET` | `/api/study/progress` | — | Owner or guest. `{ overall: { done, total, percent }, doneQuestionIds[], favoriteQuestionIds[], skills: [{ id, name, done, total, percent }], modules: [{ id, skillId, title, done, total, percent }], contentOverall, doneContentIds[], favoriteContentIds[], courses, parts, contentModules }`. `0 of 0 → 0%`. Current questions/articles only; guest favourites are always empty. |
-| `GET` | `/api/study/favorites` | `q?` | Owner only. Owner's favourites, newest first: `{ query, terms, total, limit: 100, truncated, results: [{ id, title, tags, snippet, matchedIn, module, skill, updatedAt }] }`. `q` is optional; omitted or blank lists all favourites, longer than 200 characters or repeated → `400 VALIDATION_ERROR`. Search uses the same all-terms plain-text rules as `/api/search`. |
-| `GET` | `/api/study/revision` | `skillId?`, `moduleId?`, `scope?` | Owner only. `scope` is `review` (default — only questions marked `review`) or `all`. Returns `{ scope, filters: { skillId, moduleId }, total, missedCount, cards: [{ id, title, answer, tags, module, skill, revisionResult, lastReviewedAt, updatedAt }] }`, ordered by module order then question order. `400 INVALID_ID`, `400 VALIDATION_ERROR`, `404 NOT_FOUND`; valid but contradictory filters return an empty deck. |
-| `GET` | `/api/study/:questionId` | — | Owner or guest. `{ data: { study } }`; the learner's row or a default state with `updatedAt: null`. |
+| `GET` | `/api/study/favorites` | `q?` | Account (owner or learner). The account's favourites, newest first: `{ query, terms, total, limit: 100, truncated, results: [{ id, title, tags, snippet, matchedIn, module, skill, updatedAt }] }`. `q` is optional; omitted or blank lists all favourites, longer than 200 characters or repeated → `400 VALIDATION_ERROR`. Search uses the same all-terms plain-text rules as `/api/search`. |
+| `GET` | `/api/study/revision` | `skillId?`, `moduleId?`, `scope?` | Account (owner or learner). `scope` is `review` (default — only questions marked `review`) or `all`. Returns `{ scope, filters: { skillId, moduleId }, total, missedCount, cards: [{ id, title, answer, tags, module, skill, revisionResult, lastReviewedAt, updatedAt }] }`, ordered by module order then question order. `400 INVALID_ID`, `400 VALIDATION_ERROR`, `404 NOT_FOUND`; valid but contradictory filters return an empty deck. |
+| `GET` | `/api/study/boards/:kind/:topicId` | — | Account (owner or learner). Sticky/side note board for one page: `kind` is `sticky` or `side`; `topicId` is any ≤ 200 char string (`module:<id>`, `part:<id>`, `file:<id>`…). Returns `{ board: { kind, topicId, notes: [...], updatedAt } }`; an empty board returns `notes: []`. `400 VALIDATION_ERROR` for a bad `kind`/`topicId`. Anonymous visitors never call this — their boards stay in `sessionStorage`. |
+| `PUT` | `/api/study/boards/:kind/:topicId` | `{ notes: [...] }` | Account (owner or learner). Replaces the whole board (upsert on the unique `(ownerId, kind, topicId)` index). Server validation mirrors the client: sticky ≤ 25 notes (title ≤ 100, text ≤ 2000, `color` enum, `pinned` bool, `updatedAt` null\|safe int), side ≤ 40 notes (text ≤ 4000, `createdAt` finite ≥ 0), ids ≤ 128 chars and unique per board; unknown fields are stripped. Returns `{ board: [...] }`. |
+| `GET` | `/api/study/:questionId` | — | Account or guest. `{ data: { study } }`; the learner's row or a default state with `updatedAt: null`. |
 | `PUT` | `/api/study/progress/bulk` | `{ ids: string[], done: boolean }` | Owner or guest bulk `done` write for up to 2000 mixed `file:` article and Mongo question ids. Every id is validated before writing (`400 INVALID_ID`/`VALIDATION_ERROR`, `404 NOT_FOUND`); unpublished/missing ids cause no partial writes. Returns `{ ids, updated, done }`. Owner writes preserve `favorite`/`note`/`revisionResult`/`lastReviewedAt`; guest writes only touch guest progress rows (and delete rows when `done` is false). |
-| `PUT` | `/api/study/:questionId/progress` | `{ done: boolean }` | Owner or guest. Touches only `done`. |
-| `PUT` | `/api/study/:questionId/favorite` | `{ favorite: boolean }` | Owner only. Touches only `favorite`. |
-| `PUT` | `/api/study/:questionId/note` | `{ note: string }` | Owner only. Plain text ≤ 20 000 characters; touches only `note`. |
-| `PUT` | `/api/study/:questionId/revision` | `{ revisionResult }` | Owner only. `""`, `"got-it"` or `"review"`. Sets `lastReviewedAt = now` for a non-empty result, `null` when cleared. |
+| `PUT` | `/api/study/:questionId/progress` | `{ done: boolean }` | Account or guest. Touches only `done`. |
+| `PUT` | `/api/study/:questionId/favorite` | `{ favorite: boolean }` | Account (owner or learner). Touches only `favorite`. |
+| `PUT` | `/api/study/:questionId/note` | `{ note: string }` | Account (owner or learner). Plain text ≤ 20 000 characters; touches only `note`. |
+| `PUT` | `/api/study/:questionId/revision` | `{ revisionResult }` | Account (owner or learner). `""`, `"got-it"` or `"review"`. Sets `lastReviewedAt = now` for a non-empty result, `null` when cleared. |
 
 All question-id routes return `400 INVALID_ID` for a malformed id and `404 NOT_FOUND` for a missing
-question. Checkbox routes return `401 UNAUTHORIZED` without an owner or guest session (or for a tampered
-cookie) and `401 SESSION_EXPIRED` for an expired token. Notes are never returned by public endpoints,
-search, favourites snippets or module content. Deleting a question removes both owner and guest rows for
-that question.
+question. Checkbox routes return `401 UNAUTHORIZED` without an account or guest session (or for a tampered
+cookie) and `401 SESSION_EXPIRED` for an expired token. Favourites/notes/revision return `401 UNAUTHORIZED`
+for anonymous visitors. Notes are never returned by public endpoints, search, favourites snippets or
+module content. Deleting a question removes both account and guest rows for that question.
 
 ### Bulk import (Phase 12) — owner only
 

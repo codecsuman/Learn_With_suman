@@ -56,8 +56,8 @@ Paste a formatted answer from any AI chat, organize it by **Skill → Module →
 
 </div>
 
-Automated verification currently covers **187 server tests** (37 suites, `lms_test`), **44 client
-tests** and **48 Chromium browser tests** (responsive layouts, accessibility, note boards and owner
+Automated verification currently covers **242 server tests** (54 suites, `lms_test`), **47 client
+tests** and **70 Chromium browser tests** (responsive layouts, accessibility, note boards and owner
 workflows). The route matrix covers 320–3840 px in both themes, with extra sidebar/note checks up
 to 5120 px. Physical devices, Firefox/WebKit and screen readers
 remain unverified.
@@ -84,8 +84,14 @@ remain unverified.
   colors, pinning, search, copy, text downloads and undo delete. Existing single notes are preserved.
 - 🛠️ Owner **Content Manager** with preparation tracker and validation
 
-### 🔐 Owner / Admin
-- 🔑 Secure single owner login (bcrypt + HttpOnly cookie)
+### 🔐 Accounts (optional)
+- 🌐 **Browse as a guest** — no sign-up needed; your notes stay in this browser session only
+- 👤 **Free optional account** — sign up at `/login` to keep notes, favorites and progress on the server
+- 🔑 Secure owner login (bcrypt + HttpOnly cookie); the owner signs in at `/admin/login` (or `/login`)
+  and sees everything users see, plus the admin studio
+- 👁️ **Learner studio** (owner only) — review every registered user's stored notes and progress
+
+### 🛠️ Admin
 - ✍️ Rich editor (TipTap) with **Paste Markdown** and live **Preview**
 - 📥 Bulk import from JSON, Markdown and plain text
 - 💾 Backup and restore with a safety snapshot
@@ -133,7 +139,7 @@ remain unverified.
 **Core ideas** 💡
 - 📦 Database content and file content live **side by side**.
 - 🛡️ The server is the source of truth. Everything is validated and sanitized there.
-- 🔒 Study data (notes, progress) is private to the owner.
+- 🔒 Study data (notes, progress) is private to your account — accounts store it on the server, guests keep it in the browser session.
 - 🚫 No secrets in the client. The only client variable is `VITE_API_URL` (optional; production uses the same-origin `/api` proxy).
 
 ---
@@ -254,8 +260,8 @@ See [`docs/deployment.md`](docs/deployment.md) for Docker, PM2, Atlas, HTTPS and
 ## 🧪 Tests & Checks
 
 ```bash
-npm --prefix server test                   # 187 server tests (37 suites, lms_test)
-npm --prefix client test                   # 44 client tests, including note storage and migration
+npm --prefix server test                   # 242 server tests (54 suites, lms_test)
+npm --prefix client test                   # 47 client tests, including note storage and migration
 npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix client run build              # production build
 npm --prefix server run content:validate   # 1384 entities, 0 errors
@@ -293,7 +299,7 @@ Learn_With_Suman/
 │  │  ├─ services/         # Business logic, unified content, exports, backup
 │  │  ├─ models/           # Mongoose models + content study state
 │  │  └─ middleware/       # Auth, origin check, rate limit
-│  └─ tests/               # 187 server tests (37 suites)
+│  └─ tests/               # 242 server tests (54 suites)
 ├─ docs/                   # Full documentation (start at docs/readme.md)
 ├─ package.json            # Convenience scripts (prod:check, content tools)
 └─ README.md
@@ -303,10 +309,10 @@ Learn_With_Suman/
 
 ## 🔐 Security
 
-- 🔑 One owner account, password hashed with **bcrypt (cost 12)**
+- 🔑 Owner account plus optional registered learners, passwords hashed with **bcrypt (cost 12)**
 - 🍪 Session in an **HttpOnly** cookie, never readable by JavaScript
 - 🧼 All HTML is sanitized on the server **and** in the browser
-- 🚦 Login rate limit: 10 failed tries per 15 minutes
+- 🚦 Login rate limit: 10 failed tries per 15 minutes · sign-up rate limit: 10 tries per hour per IP
 - 🌐 Origin check on every write request
 - 🙈 Backups never include passwords or secrets
 
@@ -315,6 +321,7 @@ Learn_With_Suman/
 ## 🛣️ Roadmap
 
 - [x] Owner login and admin dashboard
+- [x] Optional learner sign-up (`/login`) with server-side notes and admin review
 - [x] Paste editor, bulk import, backup and restore
 - [x] Progress, favorites, notes and revision mode
 - [x] PDF, Word and PowerPoint export

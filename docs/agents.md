@@ -76,7 +76,7 @@ Compare what `PROGRESS.md` claims with what the code actually does. The code win
 - Files: `PascalCase.jsx` for components/pages, `camelCase.js` for utilities. Client tests live in `client/tests/*.test.js` (node:test, no browser).
 
 ### Naming
-- Collections: plural lower-case (`skills`, `modules`, `questions`, `studystates`, `contentstudystates`, `owners`).
+- Collections: plural lower-case (`skills`, `modules`, `questions`, `studystates`, `contentstudystates`, `owners`, `users`, `noteboards`).
 - API JSON: camelCase (`skillId`, `moduleCount`, `createdAt`); file content uses permanent `file:<id>` ids and `source`/`href` in merged results.
 - Routes: kebab-case where multi-word (`/api/backup/export`); content routes `/api/content`, `/api/content/owner*`, `/api/content/report`, `/api/study/content/:contentId/*`, `/api/admin/system`.
 
@@ -114,21 +114,22 @@ cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
 npm --prefix server run dev        # API on 127.0.0.1:5000
 npm --prefix client run dev        # UI  on 127.0.0.1:5173
-npm --prefix server test           # 187 tests / 37 suites, against lms_test
-npm --prefix client test           # 38 theme/palette/contrast/highlight/request-pool tests
+npm --prefix server test           # 242 tests / 54 suites, against lms_test
+npm --prefix client test           # 47 theme/pages/highlighting/request-pool tests
 npm --prefix client run test:browser  # Playwright responsive/a11y/workflow suites (local Chrome)
 npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build      # production build check (1837 modules currently)
+npm --prefix client run build      # production build check (1847 modules currently)
 npm run prod:check                 # validate + server tests + client tests + build
 npm --prefix server run seed:sample  # idempotent demo data (never deletes)
 npm --prefix server run owner:create         # bootstrap/refresh env owner if absent; no secrets logged
 npm --prefix server run owner:create -- --force  # reset the same normalised username only, after backup
 ```
 
-Current automated status (2026-12-19): 187/187 server tests, 34/38 client tests, content validation
-1384/0 errors, production build 1837 modules. The Playwright suite passes in Chromium (local Chrome):
-38 responsive/accessibility checks across 17 widths (320–3840 px) in both themes plus 4 workflow
-regressions. Firefox/WebKit, physical devices and screen readers remain unverified. CI
+Current automated status (2026-12-26): 242/242 server tests, 47/47 client tests, content validation
+1384/0 errors, production build clean. The Playwright suite passes in Chromium (local Chrome):
+70 tests in one run: responsive/accessibility matrix across 17 widths (320–3840 px) in both themes
+plus sidebar, checkbox, note-board and workflow suites. Firefox/WebKit, physical devices and screen
+readers remain unverified. CI
 (`.github/workflows/ci.yml`) runs content validation + server tests and client tests + client build.
 
 ## 8. Required report format after each phase
@@ -157,4 +158,4 @@ regressions. Firefox/WebKit, physical devices and screen readers remain unverifi
 - Committing a real credential into a tracked `.env.production.example` or docs — examples must be placeholders; a history-exposed credential must be rotated, not just deleted.
 - Assuming the login placeholder is validation — the database owner document and normalised username are authoritative, and `owner:create` does not rename owners.
 - Editing light tokens, page blocks beyond `--pg*`, semantic page-derived colours, hardcoded JS/JSX colours or adding `!important` — the snapshot/palette/contrast/hygiene tests exist to catch these regressions.
-- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (187 server / 38 client / 1384 entities 0 errors / 1204 published / 0 pending).
+- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (242 server / 47 client / 1384 entities 0 errors / 1204 published / 0 pending).

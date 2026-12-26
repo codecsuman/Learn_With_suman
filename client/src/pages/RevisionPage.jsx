@@ -254,9 +254,9 @@ export default function RevisionPage() {
           <EmptyState
             icon={Brain}
             title="Sign in to start a revision session"
-            description="Revision results are saved privately to your owner account so you can repeat only the questions you missed."
+            description="Revision results are saved privately to your account so you can repeat only the questions you missed."
             action={
-              <Link to="/admin/login" className={buttonClasses({ variant: 'primary' })}>
+              <Link to="/login" className={buttonClasses({ variant: 'primary' })}>
                 Sign in
               </Link>
             }

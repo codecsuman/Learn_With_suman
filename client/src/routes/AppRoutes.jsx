@@ -17,6 +17,7 @@ const PromptLibraryPage = lazy(() => import('../pages/PromptLibraryPage.jsx'));
 const FavoritesPage = lazy(() => import('../pages/FavoritesPage.jsx'));
 const RevisionPage = lazy(() => import('../pages/RevisionPage.jsx'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'));
+const LoginPage = lazy(() => import('../pages/LoginPage.jsx'));
 const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage.jsx'));
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
 const AdminLearnersPage = lazy(() => import('../pages/admin/AdminLearnersPage.jsx'));
@@ -49,6 +50,9 @@ export default function AppRoutes() {
         <Route path="revision" element={<LazyPage component={RevisionPage} />} />
         <Route path="*" element={<LazyPage component={NotFoundPage} />} />
       </Route>
+
+      {/* Optional learner sign-in / sign-up */}
+      <Route path="/login" element={<LazyPage component={LoginPage} />} />
 
       {/* Owner admin */}
       <Route path="/admin/login" element={<LazyPage component={AdminLoginPage} />} />

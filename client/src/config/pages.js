@@ -197,6 +197,7 @@ export const ROUTE_PAGES = [
   [/^\/prompts\/?$/, 'prompts'],
   [/^\/favorites\/?$/, 'favorites'],
   [/^\/revision\/?$/, 'revision'],
+  [/^\/login\/?$/, 'sign-in'],
   [/^\/admin\/login\/?$/, 'sign-in'],
   [/^\/admin\/content\/?$/, 'admin-content'],
   [/^\/admin\/skills\/?$/, 'admin-skills'],
