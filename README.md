@@ -401,6 +401,14 @@ npm run prod:check
 - Content validation must pass whenever file-backed content changes.
 - Never reset/reseed the real `lms` database or production Atlas; take backups before any destructive operation.
 
+### Whole-project review (2026-12-28)
+
+- Reviewed client routes, API router connections, owner/learner access, shared preferences, deployment configuration and existing performance safeguards.
+- Passed **277 server tests across 58 suites**, **67 client tests**, lint, content validation (**1,384 entries; zero errors**) and the production build. The initial JavaScript bundle is **104.22 kB gzip**; admin/editor screens remain separate lazy-loaded chunks.
+- The complete Chromium batch passed **77 of 78 checks**, including all **420 route visits** (30 learner/admin route variants at 320, 390, 768, 1024, 1366, 1920 and 3840 pixels, in light and dark modes), accessibility scans, sidebar, settings, notes, publishing, import, backup and export workflows.
+- The remaining check assumed a shared owner's file article was initially incomplete. Updated it to verify a change from either saved state, persistence after reload, and restoration of the original state. The entire affected progress suite then passed **7/7**. This was a test-state assumption; no application source change was required in this review.
+- Verification used local production assets and disposable test databases. This does not certify every physical device, Firefox/WebKit, hosting cold-start latency or the subsequent hosted deployment.
+
 ### Latest deployment verification (2026-12-28)
 
 - Added the admin desktop sidebar toggle beside the brand, using the shared responsive grid and saved sidebar preference. The collapsed icon rail keeps account, theme and appearance controls accessible; mobile retains its navigation drawer.

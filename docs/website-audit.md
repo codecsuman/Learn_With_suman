@@ -1,5 +1,11 @@
 # Website audit - 27 December 2026
 
+## Follow-up verification - 28 December 2026
+
+The whole-project review passed 277 server tests (58 suites), 67 client tests, lint, validation of 1,384 content entries and the production build. Startup JavaScript is 104.22 kB gzip. Client/API route connections, deployment configuration and the existing loading safeguards were reviewed.
+
+The full 78-case Chromium batch passed 77 checks, including the 420 route visits described below. One progress test assumed a shared owner's article was initially incomplete. It now verifies both progress transitions from the actual saved state, reload persistence and restoration. All seven progress tests passed on rerun. No application source changes were needed. These results establish local Chromium coverage, not physical-device or live-host certification.
+
 This audit uses the local production build and disposable MongoDB fixtures. It does not access or reset the real learning database.
 
 ## Coverage

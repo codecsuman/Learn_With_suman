@@ -162,24 +162,26 @@ test('file article checkbox persists in the database and survives reload', async
   await expect(row).toBeVisible();
   const block = row.locator(':scope > label.study-check');
   const checkbox = block.locator('input[type="checkbox"]');
-  await expect(checkbox).not.toBeChecked();
+  // Other workflow tests may already have completed this shared owner's article.
+  // Verify both transitions without assuming a pristine account.
+  const initiallyDone = await checkbox.isChecked();
   const href = await row.locator('a[href*="/articles/"]').first().getAttribute('href');
   const articleId = decodeURIComponent(href.split('/articles/')[1]);
 
   await block.click({ position: { x: 4, y: 4 } });
-  await expect(checkbox).toBeChecked();
-  await expectDone(page, 'doneContentIds', articleId, true);
+  await expect(checkbox).toBeChecked({ checked: !initiallyDone });
+  await expectDone(page, 'doneContentIds', articleId, !initiallyDone);
 
   await page.reload();
   await page.waitForLoadState('networkidle');
   const reloaded = page.locator(`main a[href*="/articles/${encodeURIComponent(articleId)}"]`)
     .locator('xpath=ancestor::li[1]')
     .locator(':scope > label.study-check input[type="checkbox"]');
-  await expect(reloaded).toBeChecked();
+  await expect(reloaded).toBeChecked({ checked: !initiallyDone });
 
   await reloaded.locator('xpath=..').click({ position: { x: 4, y: 4 } });
-  await expect(reloaded).not.toBeChecked();
-  await expectDone(page, 'doneContentIds', articleId, false);
+  await expect(reloaded).toBeChecked({ checked: initiallyDone });
+  await expectDone(page, 'doneContentIds', articleId, initiallyDone);
 });
 
 test('guest progress is isolated to one browser and from the owner account', async ({ browser, page }) => {
