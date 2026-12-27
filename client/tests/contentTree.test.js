@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, descendantsOf, isMarkableTopic, markableTopicIds } from '../src/utilities/contentTree.js';
+import { buildTree, descendantsOf, fileCourseSummaries, isMarkableTopic, markableTopicIds } from '../src/utilities/contentTree.js';
 
 test('course trees retain stable order, IDs and descendant traversal', () => {
   const rows = [{id:'course',order:0},{id:'module',parentRef:'course',order:0},{id:'b',parentRef:'module',order:1},{id:'a',parentRef:'module',order:1}];
@@ -33,4 +33,31 @@ test('only published learning topics are markable for module and topic checkboxe
   assert.equal(isMarkableTopic(rows[5]), false);
   assert.equal(isMarkableTopic(rows[6]), true);
   assert.deepEqual(markableTopicIds('module', children), ['published', 'no-status', 'database', 'nested']);
+});
+
+test('admin code-course summaries include only file-backed courses with real topic counts', () => {
+  const rows = [
+    { id: 'file:later', kind: 'skill', source: 'file', title: 'Later course', order: 2 },
+    { id: 'file:first', kind: 'skill', source: 'file', title: 'First course', order: 1 },
+    { id: 'file:module', kind: 'module', source: 'file', parentRef: 'file:first', order: 1 },
+    { id: 'file:published', kind: 'article', source: 'file', parentRef: 'file:module', contentStatus: 'published', order: 1 },
+    { id: 'file:draft', kind: 'article', source: 'file', parentRef: 'file:module', contentStatus: 'draft', order: 2 },
+    { id: 'file:reference', kind: 'article', source: 'file', parentRef: 'file:module', role: 'reference', contentStatus: 'published', order: 3 },
+    { id: 'database-skill', kind: 'skill', source: 'database', title: 'Database skill', order: 0 },
+    { id: 'database-article', kind: 'article', source: 'database', parentRef: 'database-skill', order: 1 },
+  ];
+
+  const summaries = fileCourseSummaries(rows);
+  assert.deepEqual(summaries.map((entry) => entry.course.id), ['file:first', 'file:later']);
+  assert.deepEqual(
+    summaries.map(({ moduleCount, topicCount, publishedTopicCount }) => ({
+      moduleCount,
+      topicCount,
+      publishedTopicCount,
+    })),
+    [
+      { moduleCount: 1, topicCount: 2, publishedTopicCount: 1 },
+      { moduleCount: 0, topicCount: 0, publishedTopicCount: 0 },
+    ],
+  );
 });

@@ -16,6 +16,7 @@ import EmptyState from '../../components/EmptyState.jsx';
 import ErrorState from '../../components/ErrorState.jsx';
 import Button from '../../components/Button.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
+import CodeCoursesPanel from '../../components/admin/CodeCoursesPanel.jsx';
 import { getAdminStats } from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -62,7 +63,7 @@ export default function AdminDashboardPage() {
       <PageHeader
         eyebrow="Admin"
         title="Dashboard"
-        description={`Signed in as ${owner?.displayName || owner?.username}. Every number below is read from your local MongoDB.`}
+        description={`Signed in as ${owner?.displayName || owner?.username}. Database counts come from MongoDB; code courses come from your course files.`}
         actions={
           <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
             <RefreshCw size={14} aria-hidden="true" />
@@ -79,22 +80,26 @@ export default function AdminDashboardPage() {
         )}
 
         {data && (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <StatTile icon={BookOpen} label="Skills" value={counts.skills} hint="Top-level subjects" />
-              <StatTile icon={Layers} label="Modules" value={counts.modules} hint="Groups inside skills" />
-              <StatTile icon={ListChecks} label="Questions" value={counts.questions} hint="Saved items with answers" />
-              <StatTile icon={CheckCircle2} label="Marked done" value={counts.done} hint="Owner study progress" />
-              <StatTile icon={Star} label="Favorites" value={counts.favorites} hint="Starred items" />
-              <StatTile icon={PenLine} label="Notes" value={counts.notes} hint="Private notes written" />
-            </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <StatTile icon={BookOpen} label="Skills" value={counts.skills} hint="Top-level subjects" />
+            <StatTile icon={Layers} label="Modules" value={counts.modules} hint="Groups inside skills" />
+            <StatTile icon={ListChecks} label="Questions" value={counts.questions} hint="Saved items with answers" />
+            <StatTile icon={CheckCircle2} label="Marked done" value={counts.done} hint="Owner study progress" />
+            <StatTile icon={Star} label="Favorites" value={counts.favorites} hint="Starred items" />
+            <StatTile icon={PenLine} label="Notes" value={counts.notes} hint="Private notes written" />
+          </div>
+        )}
 
+        <CodeCoursesPanel />
+
+        {data && (
+          <>
             {isEmpty ? (
               <div className="mt-6">
                 <EmptyState
                   icon={FileText}
-                  title="No content yet"
-                  description="The database is empty, so the learner view correctly shows an empty library."
+                  title="Database library is empty"
+                  description="No website-managed skills or questions are stored in MongoDB yet. File-based code courses stay available above and in the learner view."
                   hint="Create content from Skills → Modules → Questions in the admin menu, or run: npm --prefix server run seed:sample — it only inserts what is missing and never deletes anything."
                   action={
                     <Button variant="secondary" onClick={reload}>
@@ -149,7 +154,8 @@ export default function AdminDashboardPage() {
                 Content editing is live
               </h2>
               <ul className="mt-2 space-y-1.5 text-sm text-muted">
-                <li>• Owner-only create, edit, delete and reorder for skills, modules and questions.</li>
+                <li>• Owner-only create, edit, delete and reorder for database skills, modules and questions.</li>
+                <li>• File-based code courses are read-only here: open them with all learner tools, but edit or delete files in your editor.</li>
                 <li>• Answers pasted from a chat are sanitised on the server before they are stored.</li>
                 <li>• These counts are live queries, not demo data.</li>
               </ul>

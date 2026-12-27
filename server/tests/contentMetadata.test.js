@@ -44,6 +44,10 @@ test('optional metadata is accepted and topic inheritance follows the parent cha
   // The module override wins over the part topic.
   assert.equal(registry.topicOf(article), 'dsa');
   assert.equal(registry.topicOf(part), 'java');
+  // File-backed content is never editable or deletable from the admin UI/API.
+  assert.deepEqual(article.capabilities, { editContent: false, deleteContent: false });
+  assert.deepEqual(module.capabilities, { editContent: false, deleteContent: false });
+  assert.deepEqual(part.capabilities, { editContent: false, deleteContent: false });
 }));
 
 test('unknown topic and colour values fail with a clear message', () => withCourse(async ({ root, write }) => {

@@ -148,6 +148,7 @@ client/src/
 │   ├── AccountMenu.jsx           # Sidebar/mobile account menu with avatar, profile/settings links, theme, sign out
 │   ├── PageColorPicker.jsx       # Quick per-page background picker linked to shared preferences
 │   ├── ApiStatus.jsx, ExportMenu.jsx, PromptCard.jsx, ConfirmDialog.jsx
+│   ├── admin/CodeCoursesPanel.jsx # Read-only file-course cards on admin dashboard
 │   ├── RequireOwner.jsx          # Client guard for /admin routes (owner session)
 │   ├── RequireAccount.jsx        # Client guard for private learner routes (/profile, /settings)
 │   ├── admin/RowControls.jsx     # Admin row reorder/edit/delete controls

@@ -260,8 +260,16 @@ placeholder is not a validation rule. `GET /api/auth/me` returns the owner's
 #### AdminDashboardPage — `/admin`
 
 `PageHeader` (Refresh), six live count tiles (Skills, Modules, Questions, Marked done,
-Favourites, Notes), an empty state, a recent-questions list (`.admin-list`) and a
-content-editing card with links to the library screens.
+Favourites, Notes), a code-courses panel, an empty state, a recent-questions list
+(`.admin-list`) and a content-editing card with links to the library screens.
+
+The code-courses panel (`components/admin/CodeCoursesPanel.jsx`) lists file-backed
+courses from `GET /api/content/owner` as read-only cards with module/topic counts and
+owner progress. Each card links to the normal learner route (`/courses/:id`) so the admin
+can use every learner tool; it never exposes edit or delete actions, because file courses
+are changed in `server/content/courses` and the database write routes reject `file:` ids.
+The empty state now describes only the MongoDB library so it stays accurate when code
+courses exist.
 
 #### AdminLearnersPage — `/admin/learners`
 

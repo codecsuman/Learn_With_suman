@@ -31,6 +31,7 @@ The learner interface uses a five-layer CSS token system with an approved light-
 - Owner login and owner-guarded admin routes (client + server).
 - Dashboard, learner progress review, guest progress management and registered-user study inspection.
 - Content Manager for the hybrid database/file content model.
+- Read-only code-course cards on the admin dashboard: owners can open and study file-backed courses with normal learner tools, while file courses remain uneditable and undeletable in Admin.
 - Skills, Modules and Questions management plus a rich Question Editor.
 - Import preview/commit (JSON, Markdown or text question import), Backup export/validate/restore and API/system status — all owner-only.
 - Public PDF/DOCX/PPTX exports of published learner content (never private notes or study state).

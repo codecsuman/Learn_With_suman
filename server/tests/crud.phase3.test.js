@@ -86,6 +86,33 @@ describe('Write surface is owner-only', () => {
     assert.equal(await Module.countDocuments(), 0);
     assert.equal(await Question.countDocuments(), 0);
   });
+
+  test('owner cannot update or delete file-backed course ids through database routes', async () => {
+    const ids = [
+      ['skills', 'file%3Ajava'],
+      ['modules', 'file%3Ajava-core-java-java-fundamentals'],
+      ['questions', 'file%3Ajava-core-java-java-fundamentals-introduction-to-java'],
+    ];
+    const bodies = {
+      skills: { name: 'Changed from admin' },
+      modules: { title: 'Changed from admin' },
+      questions: { title: 'Changed from admin' },
+    };
+
+    for (const [resource, id] of ids) {
+      const patched = await agent.patch(`/api/${resource}/${id}`).send(bodies[resource]);
+      assert.equal(patched.status, 400, `PATCH /api/${resource}/${id} must reject file ids`);
+      assert.equal(patched.body.error.code, 'INVALID_ID');
+
+      const deleted = await agent.delete(`/api/${resource}/${id}`);
+      assert.equal(deleted.status, 400, `DELETE /api/${resource}/${id} must reject file ids`);
+      assert.equal(deleted.body.error.code, 'INVALID_ID');
+    }
+
+    assert.equal(await Skill.countDocuments(), 0);
+    assert.equal(await Module.countDocuments(), 0);
+    assert.equal(await Question.countDocuments(), 0);
+  });
 });
 
 describe('Skills CRUD', () => {

@@ -331,6 +331,7 @@ Full feature reference: [`docs/account-settings-and-backgrounds.md`](./docs/acco
 - CRUD routers for skills/modules/questions apply owner protection to every mutating endpoint (POST/PATCH/DELETE and reorder routes), while keeping GET reads public for published content.
 - Content/studio pages (`ContentManagerPage`, `AdminImportPage`, `AdminBackupPage`, editor screens) use owner-only data from `/api/content/owner*`, `/api/import*`, `/api/backup*`.
 - `AdminDashboardPage` shows real counts from the database/content report; there are no hardcoded statistics.
+- The admin dashboard also lists file-backed code courses from `/api/content/owner` as read-only cards. Opening one goes to the normal learner route so owner study tools (progress, favorites, notes) work unchanged; file courses expose no Admin edit/delete controls, and database write routes reject `file:` ids.
 
 ### 10.2 Import, export, backup
 
