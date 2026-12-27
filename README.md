@@ -485,3 +485,8 @@ Archived logs are optional diagnostics and can be deleted when no longer needed.
 ## License
 
 Personal project.
+
+
+### Verify the deployed frontend version
+
+Open `/build-info.json` on the production frontend. It reports the Git commit and build timestamp. The HTML also includes an `lws-build` meta tag. Compare this commit with the Vercel production deployment and GitHub main before diagnosing missing features. HTML/admin document responses and the build-info file have explicit no-store headers; hashed JavaScript/CSS assets retain normal caching. These safeguards require Vercel to build and promote the new commit; they cannot update an unrelated or disconnected Vercel project.

@@ -1,4 +1,10 @@
 {
+  "headers": [
+    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
+    { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
+    { "source": "/admin/:path*", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
+    { "source": "/build-info.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
