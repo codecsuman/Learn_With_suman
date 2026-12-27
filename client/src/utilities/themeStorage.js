@@ -1,8 +1,8 @@
 export const THEME_STORAGE_KEY = 'lms-theme';
-export const THEMES = ['light', 'dark'];
+export const THEMES = ['light', 'dark', 'system'];
 
 export function isValidTheme(value) {
-  return value === 'light' || value === 'dark';
+  return value === 'light' || value === 'dark' || value === 'system';
 }
 
 /** Safe browser storage access (private mode / SSR returns null). */
@@ -28,7 +28,8 @@ export function readStoredTheme(storage = browserStorage()) {
  * Invalid stored values are ignored so they never lock the UI to one theme.
  */
 export function resolveInitialTheme({ storage = browserStorage(), prefersDark = false } = {}) {
-  return readStoredTheme(storage) ?? (prefersDark ? 'dark' : 'light');
+  const stored = readStoredTheme(storage);
+  return stored && stored !== 'system' ? stored : (prefersDark ? 'dark' : 'light');
 }
 
 export function persistTheme(theme, storage = browserStorage()) {

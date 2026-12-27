@@ -28,68 +28,82 @@ native PM2 service. See [`deployment.md`](./deployment.md).
 
 ## 2. Why this architecture
 
-- **One source of truth per content kind.** MongoDB holds website-created content, owners, owner study
-  state (including `ContentStudyState` for file articles) and anonymous guest checkbox state
-  (`GuestStudyState` / `GuestContentStudyState`); the Markdown/JSON course registry on
-  disk under `server/content/courses/` holds code-course content. Website writes are immediately visible
-  on the next fetch; the file registry rescans on demand at most once per two seconds (mtime/size cache)
-  and returns published-only data publicly, with owner-only draft/report reads. No client-side content
-  cache is treated as authoritative.
+- **One source of truth per content kind.** MongoDB holds website-created content, owners/registered
+  learners, account profiles/preferences/avatars (`AccountPreference`, `AccountAvatar` plus profile fields
+  on `Owner`/`User`), owner and learner study state (including `ContentStudyState` for file articles) and
+  anonymous guest checkbox state (`GuestStudyState` / `GuestContentStudyState`); the Markdown/JSON course
+  registry on disk under `server/content/courses/` holds code-course content. Website writes are
+  immediately visible on the next fetch; the file registry rescans on demand at most once per two seconds
+  (mtime/size cache) and returns published-only data publicly, with owner-only draft/report reads. No
+  client-side content cache is treated as authoritative. Account preferences are cached on-device only as
+  a validated copy of the server document (with explicit conflict resolution); background identifiers and
+  validation rules are shared ESM modules in `shared/` imported by both client and server.
 - **Separated export logic.** PDF/DOCX/PPTX generation lives in `server/src/services/`, not in controllers,
   so the same ordered content loader serves all three formats.
 - **Thin controllers.** Controllers validate input and shape responses; Mongoose models own invariants;
   services own multi-step work.
 - **Read/write split.** Public reads need no session. Every database content write, admin/backup/import
   write and owner-only report requires `requireOwner`; private study writes (favourites, notes, revision,
-  note boards) accept an account session via `requireAccount` (owner **or** registered learner);
-  checkbox-only progress writes accept an account session or a valid signed `lms_guest` cookie via
-  `requireLearner`. All state-changing methods
+  note boards) and all `/api/account/*` profile/preferences/avatar/security/export routes accept an account
+  session via `requireAccount` (owner **or** registered learner); checkbox-only progress writes accept an
+  account session or a valid signed `lms_guest` cookie via `requireLearner`. All state-changing methods
   pass the trusted-origin check. File courses have no generic file-write API (authored on disk and read
   through the registry). There has never been a "temporary unauthenticated write": `POST
   /api/study/guest/session` only bootstraps a signed anonymous browser cookie and writes no study data.
+  Account-bound client calls also carry `X-LWS-Account` as a stale-tab/account-switch guard (server returns
+  `409 ACCOUNT_CHANGED` on mismatch) and `/api/account/*` always returns `Cache-Control: private, no-store`.
 
 ## 3. Repository layout
 
 ```
 Learn_With_Suman/
 ├─ package.json               # convenience scripts (prod:check, test:server/test:client, content tools)
-├─ README.md, PROGRESS.md, LMS_Agent_Guide.md
-├─ .gitignore                 # ignores .env*, server/backups/, dist/, logs
+├─ README.md, PROGRESS.md, LMS_Agent_Guide.md, THEME_AND_LAYOUT_README.md,
+│  PROJECT_STRUCTURE.md, PROJECT_LOGIC.md, CSS_STRUCTURE.md
+├─ .gitignore, .dockerignore  # ignores .env*, backups, build outputs/logs; trims Docker contexts
 ├─ .github/workflows/         # CI (server validate/test + client test/build) and publish workflow
-├─ docker-compose.yml         # local Mongo + API + nginx client stack
+├─ docker-compose.yml         # local Mongo + API + nginx client stack (root build contexts)
 ├─ docker-compose.prod.yml    # Atlas + API + nginx client stack (needs ignored server/.env.production)
 ├─ ecosystem.config.cjs       # PM2 process definition
+├─ shared/                    # ESM modules imported by client + server
+│  ├─ backgrounds.js          # preset/effect/position/direction IDs + page default triples (no colours)
+│  └─ preferences.js          # default/validation contract for the preference document
 ├─ docs/                      # documentation set (+ retained docs/sources manifests)
 ├─ server/
 │  ├─ .env.example, .env.production.example   # placeholders only
 │  ├─ package.json
 │  ├─ content/                # file-backed Java/DSA course (Markdown + JSON) + templates
-│  ├─ scripts/                # owner:create, seed, content create/validate/report/benchmark helpers
+│  ├─ scripts/                # owner:create, seed, content create/validate/report/benchmark/browser helpers
 │  ├─ src/
 │  │  ├─ index.js, app.js     # boot and Express middleware/routes
 │  │  ├─ config/{env.js,db.js}
 │  │  ├─ content/{contentRegistry,contentSchema,contentTracker}.js
-│  │  ├─ models/{Owner,Skill,Module,Question,StudyState,ContentStudyState,GuestStudyState,GuestContentStudyState}.js
-│  │  ├─ routes/              # health, auth, admin, skills, modules, questions, search, prompts,
+│  │  ├─ models/{Owner,User,accountFields,AccountPreference,AccountAvatar,Skill,Module,Question,StudyState,ContentStudyState,GuestStudyState,GuestContentStudyState,NoteBoard}.js
+│  │  ├─ routes/              # health, auth, account, admin, skills, modules, questions, search, prompts,
 │  │  │                       # exports, backup, study, import, content
 │  │  ├─ controllers/*.js, services/*.js, middleware/*.js, utils/*.js
+│  │  ├─ services/            # auth/password/avatar/export/search/study/content/backup/import helpers
 │  │  └─ services/export/     # shared loader/HTML blocks + pdf/docx/pptx renderers
-│  └─ tests/                  # 199 node:test + supertest tests (42 suites), lms_test only
+│  └─ tests/                  # 31 node:test files: 54 suites / 255 tests, lms_test only
 └─ client/
    ├─ .env.example, .env.production.example
-   ├─ vite.config.js, tailwind.config.js
-   ├─ tests/                  # 47 client tests + frozen light-theme fixture
+   ├─ vite.config.js, playwright.config.js, tailwind.config.js
+   ├─ tests/                  # 56 client tests + frozen light-theme fixture
+   ├─ e2e/                    # Playwright specs (account-settings, background-contrast, layout, responsive…)
    └─ src/
       ├─ main.jsx, App.jsx
-      ├─ api/                 # client, lms, content, auth, admin
-      ├─ context/             # Auth, Skills, Study, Theme
-      ├─ components/          # shared UI, readers, editor, study controls, course components
+      ├─ api/                 # client, lms, content, auth, account, admin
+      ├─ context/             # Auth, Skills, Study, Theme, Preferences
+      ├─ components/          # shared UI, readers, editor, study controls, course components, ResizableSplit,
+      │                       # AccountMenu, PageColorPicker, profile/ProfileAvatar
       ├─ layouts/             # AppShell, AdminShell
-      ├─ pages/               # learner pages + admin/ screens
+      ├─ pages/               # learner pages (incl. ProfilePage, SettingsPage) + admin/ screens
       ├─ routes/AppRoutes.jsx
-      ├─ config/              # pages identities, topics, module palette, statuses, difficulty
-      ├─ styles/              # tokens, themes (palette/light/dark), pages/identities, feature CSS
-      └─ utilities/           # highlightCode, themeStorage, enhanceAnswer, format, hooks
+      ├─ config/              # 25 page identities, topics, module palette, statuses, difficulty
+      ├─ styles/              # 21 imported files: tokens, themes (palette/background-palette/light/dark),
+      │                       # pages/identities + background presets/defaults, layouts/background-effects,
+      │                       # components/settings, feature CSS
+      └─ utilities/           # highlightCode, themeStorage, preferencesStorage, usePageBackground, resizableLayout, hooks
 ```
 
 ## 4. Request lifecycle
@@ -99,13 +113,25 @@ Learn_With_Suman/
    `data | error`.
 3. Axios (`api/client.js`) resolves `baseURL` via `utilities/apiBase.js` (same-origin `/api` on HTTPS,
    loopback alignment for local dev) and sets `withCredentials: true` (cookies for Phase 2), normalising
-   failures to `{ message, status, code }`.
-4. Express: `helmet` → `cors` (allow-list) → `express.json({limit:'2mb'})` → route → controller →
-   Mongoose → serialiser → `{ data }`.
-5. Errors flow to `errorHandler`, which maps known errors (validation, duplicate key, not-found, auth) to
-   stable `{ error: { code, message } }` payloads and logs server-side detail.
+   failures to `{ message, status, code }`. Signed-in clients set the `X-LWS-Account: <kind>:<id>` default
+   header. `401` on protected calls emits `lms:unauthorized`; `409 ACCOUNT_CHANGED` emits
+   `lms:account-changed` so `AuthProvider` drops stale state and re-checks the session.
+4. Express: `helmet` → `cors` (allow-list) → `express.json({limit:'2mb'})` (raw 2 MB body for avatar
+   `PUT`) → trusted-origin check → route → middleware (`requireOwner`/`requireAccount`/`requireLearner`,
+   account binding/sessionVersion check, no-store cache header) → controller → Mongoose → serialiser →
+   `{ data }`.
+5. Errors flow to `errorHandler`, which maps known errors (validation, duplicate key, not-found, auth,
+   account conflict/preference conflict/rate limit) to stable `{ error: { code, message } }` payloads and
+   logs server-side detail.
 
-## 5. Data flow rules
+## 5. UI layout note (current)
+
+- Course overview, article reader and module index use one shared resizable split layout (`ResizableSplit.jsx`) with a validated persisted width (`resizableLayout.js`, localStorage key `lws-split-width`, 260–480px; default 272px). The visible sticky separator supports pointer drag, keyboard resizing and double-click reset; mobile stacks the panels below 640px.
+- This keeps syllabus/index and content visible together on desktop while stacking on small screens.
+- `AppShell`/`AdminShell` set `data-page` for all 25 route identities and spread `usePageBackground(page)` renderer attributes (`data-bg*`, intensity variables). `ThemeProvider` resolves selected `light|dark|system` to `.dark`; `PreferencesProvider` applies root typography/reading/density/motion/decoration attributes and syncs account preferences.
+- `/profile` and `/settings/:section?` are private learner routes under `RequireAccount` + `AppShell`; `/admin/profile` and `/admin/settings/:section?` are owner routes under `RequireOwner` + `AdminShell`. Both reuse `ProfilePage`/`SettingsPage`. `AccountMenu` lives in sidebar and mobile header; `PageColorPicker` gives immediate per-page background selection.
+
+## 6. Data flow rules
 
 - Parent filters are **indexed** (`skillId`, `moduleId`).
 - Lists sort by `order` ascending, `_id` ascending as a stable tie-breaker.
@@ -114,31 +140,40 @@ Learn_With_Suman/
 - Deleting a skill/module is blocked while it has children — the API returns `409 HAS_CHILDREN` with the
   blocking count and changes nothing. Deleting a question also deletes only its own `studystates` and
   `gueststudystates` rows.
-- Owner database study data is keyed by `(ownerId, questionId)` in `studystates`; owner file-article study
+- Owner/learner database study data is keyed by `(ownerId, questionId)` in `studystates`; file-article study
   data is keyed by `(ownerId, contentId)` in `contentstudystates`. Anonymous guest checkbox rows live in
   `gueststudystates` and `guestcontentstudystates` keyed by the signed cookie's `guestId` and store only
   `done`; none of these collections is exposed on public read endpoints or in owner backups.
+- Account preferences live in `accountpreferences`, unique on `(accountKind, accountId)`, with a validated
+  `preferences` document and optimistic `revision` (compare-and-swap on update, `409 PREFERENCE_CONFLICT`
+  on stale writes). Avatars live separately in `accountavatars`, unique on the same account scope, with
+  binary `bytes` excluded by default and only private/no-store authenticated reads. `Owner`/`User` carry
+  additive `profile.*`, `sessionVersion`, `avatarPresent` and `avatarVersion` fields.
 - The file registry is additive and read-only over HTTP; website-created MongoDB content remains editable
   through the Phase 3 admin APIs.
 
 ## 6. Authentication design (Phase 2 + learner accounts)
 
 - `POST /api/auth/login` → normalises the username, verifies the `bcrypt` hash against the owner document
-  first and then a registered learner, signs a 12-hour JWT carrying `kind: "owner" | "user"` and sets the
-  `lms_session` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production HTTPS). The 401
-  message is identical for unknown usernames and wrong passwords, whatever the account kind.
-- `POST /api/auth/register` → optional public sign-up: validates (username 3–60, password 8–72,
-  `displayName` ≤ 80), rejects owner usernames, creates a `users` document, sets the same cookie and
-  answers `201 { account, user }`. Rate-limited 10 attempts / hour / IP, counted before validation.
+  first and then a registered learner, signs a 12-hour JWT carrying `kind: "owner" | "user"` plus
+  `sv` (`sessionVersion`) and sets the `lms_session` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`,
+  `Secure` in production HTTPS). The 401 message is identical for unknown usernames and wrong passwords,
+  whatever the account kind.
+- `POST /api/auth/register` → optional public sign-up: validates (username 3–60, password 8–72 UTF-8 bytes,
+  `displayName` ≤ 80), rejects owner usernames with `409 USERNAME_TAKEN`, creates a `users` document, sets
+  the same cookie and answers `201 { account, user }`. Rate-limited 10 attempts / hour / IP, counted
+  before validation including successful sign-ups.
 - `GET /api/auth/me` → `{ data: { account, owner } }` or `{ data: { account, user } }`, or `401`; the
   display name comes from the signed-in database document (`OWNER_DISPLAY_NAME` at creation/update for
   the owner). The login page username placeholder is only a deployment hint, not an authentication rule.
 - `POST /api/auth/logout` → clears cookie.
 - `requireOwner` middleware guards database content writes, admin routes (`/api/admin/*` including
   `/api/admin/users*`), backups, imports, `/api/content/owner*` and `/api/content/report`; it rejects
-  `kind: "user"` tokens, so learners never reach the admin studio.
+  `kind: "user"` tokens, checks `sv` against the owner's `sessionVersion`, enforces `X-LWS-Account`
+  binding, and sets `req.owner`, so learners and stale sessions never reach the admin studio.
 - `requireAccount` accepts an owner **or** learner session for private study routes (favourites, notes,
-  revision and the sticky/side note boards) and sets `req.account`.
+  revision, note boards), `/api/auth/me` and every `/api/account/*` route; it checks the token `sv`
+  against the account's `sessionVersion`, enforces the account binding header and sets `req.account`.
 - `requireLearner` resolves an account cookie (owner wins over learner) or a
   signed `lms_guest` cookie for checkbox progress routes; guest tokens placed in `lms_session` are
   rejected by all three middlewares.
@@ -149,6 +184,34 @@ Learn_With_Suman/
   `npm --prefix server run owner:create` (env `OWNER_USERNAME`, `OWNER_PASSWORD`, optional
   `OWNER_DISPLAY_NAME`); it matches normalised username and refuses overwrite unless `-- --force`.
   Learners are only created by `POST /api/auth/register`.
+
+## 6a. Account profile, preferences, avatar and background pipeline (implemented)
+
+```
+ProfilePage / SettingsPage / AccountMenu / PageColorPicker / AppShell
+        │ authenticated axios + X-LWS-Account header
+        ▼
+routes/account.js → requireAccount (cookie/sessionVersion/account binding)
+        │ → Cache-Control: private, no-store → sensitiveLimit on password/session/avatar writes
+        ▼
+accountController.js
+        ├─ Owner/User profile fields (allow-list, length/URL validation)
+        ├─ AccountPreference (shared validatePreferences, revision CAS 0→1 insert / findOneAndUpdate)
+        ├─ AccountAvatar (raw 2 MB PNG/JPEG/WebP body → validateAvatar signature/dimensions → upsert bytes)
+        ├─ password change / session revoke (current-password check, bcrypt hash CAS, ++sessionVersion, fresh cookie)
+        ├─ stats (StudyState + ContentStudyState + NoteBoard + Question/contentRegistry labels)
+        └─ export (personal profile/preferences/study rows/boards only)
+```
+
+Client side: `ThemeProvider` owns selected `light|dark|system` mode and resolved `.dark` class;
+`AuthProvider` owns the session and sets/removes the `X-LWS-Account` header; `PreferencesProvider` hydrates
+from `lws-preferences:v1:<identity>` (`localStorage` confirmed cache + per-tab `sessionStorage` dirty
+draft) then the server, debounces saves 600 ms, tracks optimistic revision, presents explicit conflict
+resolution on 409, applies theme silently and sets root preference attributes. `usePageBackground(page)`
+maps the current account/device background override (or `shared/backgrounds.js` page default) to
+`data-bg*` attributes and intensity CSS variables consumed by `background-effects.css`. `ProfileAvatar`
+fetches the private avatar as a Blob URL with initials fallback. Shared validation/identifiers live in
+`shared/preferences.js` and `shared/backgrounds.js` so client and server cannot drift.
 
 ## 6b. Content write pipeline (Phase 3 — implemented)
 
@@ -369,21 +432,34 @@ filters, command snippets). File content is read-only over HTTP; no generic file
 Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules, 1316 Markdown files:
 1204 published learning articles, 112 references, 0 pending topics).
 
-## 8f. Frontend theme architecture (post-14 redesign)
+## 8f. Frontend theme and background architecture (post-14 redesign + account feature)
 
 - Five token layers: primitives (`themes/palette.css`: supplied L1–L4, reference D1–D4, `--dc-*` dark
-  raw values, `--dk-*` page families/admin foundation), global themes (`themes/light.css` + `dark.css`),
-  page identity (`pages/identities.css`: `--pg*` only; dark blocks declare 16 `--pg*` roles via
+  raw values, `--dk-*` page families/admin foundation; `themes/background-palette.css`: independent
+  `--bg-*` background RGB colours), global themes (`themes/light.css` + `dark.css`), page identity
+  (`pages/identities.css`: 25 page keys × `--pg*`-only blocks; dark blocks declare 16 `--pg*` roles via
   `var(--dk-* | --dc-*)`), semantic (`tokens.css`: status/topic/syntax/code), component shared values.
-- Light mode is frozen by `client/tests/fixtures/lightTheme.snapshot.json` + `lightThemeFreeze.test.js`.
-  Semantic tokens never depend on the current page; dark semantic/code values come from `--dc-*`; the
-  page bridge remaps global surface roles only inside `.dark [data-page]`.
+- Light mode surface/page tokens are frozen by `client/tests/fixtures/lightTheme.snapshot.json` +
+  `lightThemeFreeze.test.js`; the four new page keys reuse existing light roles and are validated
+  separately. Semantic tokens never depend on the current page; dark semantic/code values come from
+  `--dc-*`; the page bridge remaps global surface roles only inside `.dark [data-page]`.
+- Backgrounds are an independent renderer layered after identities/shell (`pages/background-presets.css`,
+  `layouts/background-effects.css`, `pages/background-defaults.css`) owning only `--page-bg-*`/backdrop
+  variables. Presets/page defaults come from `shared/backgrounds.js`; validation/caching from
+  `shared/preferences.js` + `PreferencesContext`/`usePageBackground`. Card, dialog, editor, semantic and
+  code surfaces stay independent. `themes/background-palette.css` holds 21 supplied dark RGB colours,
+  neutral foundations and light ground/glow/end triples.
 - Tailwind maps colours through space-separated RGB triplets and preserves `<alpha-value>`. JS/JSX have
   no colour literals, stylesheets add no new `!important`, and `index.html` + `themeStorage.js` preserve
-  the `lms-theme` key and pre-paint class/color-scheme script.
-- Tests (`client/tests/pageThemes.test.js` etc.) check exact palettes, distinct learner/admin palettes,
-  luminance hierarchy, blue-channel safeguard and computed WCAG contrast. Playwright + axe cover
-  Chromium rendering in both themes; Firefox/WebKit and physical devices remain unverified.
+  the `lms-theme` key (`light`/`dark`/`system`) and pre-paint class/color-scheme script; `ThemeContext`
+  listens to OS `prefers-color-scheme` changes and bridges to preferences via `lms:theme-selected`.
+- Settings typography/reading/density/motion/decoration preferences are root data attributes mapped by
+  `components/settings.css` (21st stylesheet order includes components/responsive.css last).
+- Tests (`pageThemes.test.js`, `backgroundPalette.test.js`, `preferences.test.js`,
+  `themeStorage.test.js` etc.) check exact palettes, colour ownership, distinct learner/admin families,
+  luminance hierarchy, blue-channel safeguard and computed WCAG contrast. Playwright + axe and
+  `background-contrast.spec.js` cover Chromium rendering in both themes and over composited presets;
+  Firefox/WebKit and physical devices remain unverified.
 
 ## 9. Failure modes and handling
 
@@ -395,7 +471,11 @@ Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules
 | Duplicate skill/module | `409 { error.code: "DUPLICATE" }`; the form shows the field message |
 | Delete with children | `409 { error.code: "HAS_CHILDREN" }` (blocking count in `details`); nothing is deleted |
 | Invalid reorder payload | `400 { error.code: "INVALID_ORDER" }`; order is left untouched |
-| Expired session | `401`; the UI redirects to `/admin/login` (unsaved editor text is lost — known limit) |
+| Expired/invalidated session | `401`; the UI drops stale account state and redirects to `/login` or `/admin/login` (unsaved editor text is lost — known limit) |
+| Account switched in another tab | Protected account request with stale `X-LWS-Account` → `409 ACCOUNT_CHANGED`; client re-checks session and clears old identity caches |
+| Stale preference write | `409 PREFERENCE_CONFLICT`; server row untouched; Settings offers Load server / Keep local / Retry |
+| Invalid avatar | `400 INVALID_AVATAR` (or `413 PAYLOAD_TOO_LARGE` over 2 MB); stored avatar unchanged |
+| Account sensitive-action abuse | `429 RATE_LIMITED` for password/session/avatar mutations over 15 requests / 15 min per account |
 | Bad export input | `400`/`422` before any file is generated |
 
 ## 10. Environment and ports
@@ -411,13 +491,24 @@ Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules
 ## 11. Deliberate constraints
 
 - No server-side rendering, no state library, no GraphQL — the app is small and local.
-- No client-side persistence of content (only the `lms-theme` choice and in-memory unsaved-editor guards).
-- No AI provider calls. "AI-free" is a product requirement, not a limitation.
+- No client-side persistence of content. Browser storage holds non-content UI/account state only:
+  `lms-theme`, `lms-sidebar-collapsed`, `lws-split-width`, account/device preference caches
+  (`lws-preferences:v1:*`) and per-tab dirty drafts; legacy picker keys are read without modification.
+  Unsaved editor/profile guards keep text in memory.
+- No AI provider calls. "AI-free" is a product requirement, not a limitation. No email/push delivery,
+  device inventory, account deletion or platform-wide admin appearance tools exist (the UI says so honestly);
+  avatar persistence/rendering uses only local binaries and CSS. No external service was added for accounts,
+  themes or backgrounds.
 
 
 ## Hybrid content extension
 
 See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
-file content support and explicit integration limitations. Existing MongoDB models and indexes have not
-been migrated. Automated verification: **242 server tests / 54 suites** and **47 client tests** pass,
-plus 70 Playwright browser tests in Chromium; physical-device QA remains pending.
+file content support and explicit integration limitations. Existing content MongoDB models and indexes
+have not been migrated; the later account feature adds only additive profile/sessionVersion/avatar metadata
+and new collections with lazy rows. Automated verification on 2026-12-26: **255 server tests / 54 suites**,
+**56 client tests**, **1384 entities / 0 errors**, production build **1862 modules**, lint passed; Playwright
+Chromium suite passed **83/83** in one clean run (22.0 min; `account-settings.spec.js` and
+`background-contrast.spec.js` added to the prior 73-test baseline; see [`PROGRESS.md`](../PROGRESS.md)). Physical-device, Firefox/WebKit and
+screen-reader QA remain pending. The resize tests cover all three learner views, persistence, reset,
+keyboard, overflow and requested viewport/sidebar combinations.

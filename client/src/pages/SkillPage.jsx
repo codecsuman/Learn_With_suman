@@ -68,7 +68,7 @@ export default function SkillPage() {
       />
 
       {skillProgress?.total > 0 && (
-        <div className="mt-4 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
+        <div className="workspace-progress mt-4 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
           <ProgressBar
             done={skillProgress.done}
             total={skillProgress.total}
@@ -94,7 +94,7 @@ export default function SkillPage() {
             const allDone = Boolean(entry?.total > 0 && entry.done === entry.total);
             return (
               <li key={module.id}>
-                <div className="group flex items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition hover:border-accent/60 hover:shadow-lift">
+                <div className="surface-card group flex items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition hover:border-accent/60 hover:shadow-lift">
                   {trackable && (
                     <StudyDoneCheckbox
                       checked={allDone}

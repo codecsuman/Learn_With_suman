@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import ArticleReader from '../components/course/ArticleReader.jsx';
 import CourseSyllabus from '../components/course/CourseSyllabus.jsx';
+import ResizableSplit from '../components/ResizableSplit.jsx';
 import ContentStatusBadge from '../components/learning/ContentStatusBadge.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import ErrorState from '../components/ErrorState.jsx';
@@ -147,7 +148,7 @@ function Catalog({ all, progress, loading, error, reload }) {
             ].map(({ label, value, icon: Icon }) => (
               <div
                 key={label}
-                className="flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card"
+                className="workspace-stat flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card"
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
                   <Icon size={16} aria-hidden="true" />
@@ -163,7 +164,7 @@ function Catalog({ all, progress, loading, error, reload }) {
           </div>
 
           {progress?.contentOverall?.total > 0 && (
-            <div className="mt-4 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
+            <div className="workspace-progress mt-4 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
               <ProgressBar
                 done={progress.contentOverall.done}
                 total={progress.contentOverall.total}
@@ -178,7 +179,7 @@ function Catalog({ all, progress, loading, error, reload }) {
               <p className="section-label">Your catalogue</p>
               <h2 className="mt-1 text-xl font-bold tracking-tight text-ink">All courses</h2>
             </div>
-            <label className="relative block w-full sm:max-w-xs">
+            <label className="workspace-field relative block w-full sm:max-w-xs">
               <span className="sr-only">Find a course</span>
               <Search
                 size={15}
@@ -190,7 +191,7 @@ function Catalog({ all, progress, loading, error, reload }) {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Find a course…"
-                className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                className="workspace-input h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
               />
             </label>
           </div>
@@ -271,6 +272,7 @@ function Catalog({ all, progress, loading, error, reload }) {
 }
 
 function CourseOverview({ course, all, progress, owner }) {
+  const [expandedModules, setExpandedModules] = useState(() => new Set());
   const { canTrack, trackingReason, toggleDone, toggleManyDone } = useStudy();
   const { byId, children } = useMemo(() => buildTree(all), [all]);
   const nodes = useMemo(() => descendantsOf(course.id, children), [course.id, children]);
@@ -373,7 +375,7 @@ function CourseOverview({ course, all, progress, owner }) {
 
         {topicRows.length > 0 ? (
           <ul className="mt-3 space-y-1 border-t border-line/70 pt-3">
-            {topicRows.map((topic) => {
+            {(expandedModules.has(module.id) ? topicRows : topicRows.slice(0, 3)).map((topic) => {
               const locked = topic.contentStatus && topic.contentStatus !== 'published';
               const markable = isMarkableTopic(topic);
               const done = doneIds.has(topic.id);
@@ -412,8 +414,13 @@ function CourseOverview({ course, all, progress, owner }) {
             This module’s material has not been supplied yet.
           </p>
         )}
+        {topicRows.length > 3 && <button type="button" className="mt-3 rounded-lg px-2 py-2 text-sm font-semibold text-ink hover:underline"
+          aria-expanded={expandedModules.has(module.id)} aria-label={`${expandedModules.has(module.id) ? 'Show fewer' : 'Show all'} topics in ${module.title}`}
+          onClick={() => setExpandedModules(previous => { const next = new Set(previous); if (next.has(module.id)) next.delete(module.id); else next.add(module.id); return next; })}>
+          {expandedModules.has(module.id) ? 'Show fewer topics' : `Show all ${topicRows.length} topics`}
+        </button>}
         <div className="mt-4 border-t border-line pt-4">
-          <TopicStickyNote topicId={`module:${module.id}`} title={module.title}
+          <TopicStickyNote deferred topicId={`module:${module.id}`} title={module.title}
             heading={byId.get(module.parentRef)?.kind === 'module' ? 'Submodule notes' : 'Module notes'} headingLevel={4} />
         </div>
       </li>
@@ -533,11 +540,11 @@ function CourseOverview({ course, all, progress, owner }) {
                       </span>
                     </div>
                   )}
-                  <ul className="grid gap-3 md:grid-cols-2">
+                  <ul className="course-overview-topic-list grid gap-3 md:grid-cols-2">
                     {partModules.map(renderModuleCard)}
                   </ul>
                   {part && (
-                    <TopicStickyNote topicId={`part:${part.id}`} title={part.title} heading="Section notes" headingLevel={3} />
+                    <TopicStickyNote deferred topicId={`part:${part.id}`} title={part.title} heading="Section notes" headingLevel={3} />
                   )}
                 </section>
               );
@@ -566,7 +573,7 @@ export default function CoursesPage() {
 
   if (resource.loading && all.length === 0) {
     return (
-      <div className="mt-4">
+      <div className="space-y-5">
         <CardGridSkeleton count={4} />
       </div>
     );
@@ -624,9 +631,9 @@ export default function CoursesPage() {
         </span>
       </div>
 
-      <div className="course-layout">
-        <aside className="min-w-0">
-          <details open className="course-syllabus-panel rounded-2xl border border-line bg-surface p-4 shadow-card">
+      <ResizableSplit
+        left={
+          <details open className="surface-card course-syllabus-panel rounded-2xl border border-line bg-surface p-4 shadow-card">
             <summary className="cursor-pointer text-sm font-semibold text-ink">Browse course syllabus</summary>
             <div className="mt-3">
             <CourseSyllabus
@@ -637,9 +644,9 @@ export default function CoursesPage() {
             />
             </div>
           </details>
-        </aside>
-
-        <div className="min-w-0 space-y-5">
+        }
+        right={
+          <div className="min-w-0 space-y-5">
           {articleId ? (
             selected.loading && !selected.data ? (
               <div className="surface-card p-6" role="status">
@@ -667,8 +674,9 @@ export default function CoursesPage() {
               owner={Boolean(owner)}
             />
           )}
-        </div>
-      </div>
+          </div>
+        }
+      />
     </div>
   );
 }

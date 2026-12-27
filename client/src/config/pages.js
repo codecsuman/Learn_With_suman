@@ -14,6 +14,8 @@ import {
   Search,
   Sparkles,
   Star,
+  UserRound,
+  Settings,
 } from 'lucide-react';
 
 /**
@@ -32,6 +34,10 @@ const light = (primary, secondary, intensity) => ({ primary, secondary, intensit
 const dark = (depth, elevation = 'layered') => ({ foundation: 'charcoal', elevation, depth });
 
 export const PAGES = {
+  profile: { key: 'profile', label: 'Profile', icon: UserRound, theme: { light: light('L2', 'L4', 'balanced'), dark: dark('deep') } },
+  settings: { key: 'settings', label: 'Settings', icon: Settings, theme: { light: light('L2', 'L4', 'minimal'), dark: dark('subtle') } },
+  'admin-profile': { key: 'admin-profile', label: 'Admin Profile', icon: UserRound, admin: true, theme: { light: light('L1', 'L4', 'structured'), dark: dark('structured') } },
+  'admin-settings': { key: 'admin-settings', label: 'Admin Settings', icon: Settings, admin: true, theme: { light: light('L2', 'L3', 'subtle'), dark: dark('subtle') } },
   home: {
     key: 'home',
     label: 'Home',
@@ -187,6 +193,10 @@ export const FALLBACK_PAGE = 'not-found';
  * admin rule is exact so unknown /admin/... paths reach the fallback identity.
  */
 export const ROUTE_PAGES = [
+  [/^\/profile\/?$/, 'profile'],
+  [/^\/settings(?:\/[^/]+)?\/?$/, 'settings'],
+  [/^\/admin\/profile\/?$/, 'admin-profile'],
+  [/^\/admin\/settings(?:\/[^/]+)?\/?$/, 'admin-settings'],
   [/^\/$/, 'home'],
   [/^\/courses\/[^/]+\/articles\/[^/]+\/?$/, 'lesson-reader'],
   [/^\/courses(?:\/[^/]+)?\/?$/, 'courses'],

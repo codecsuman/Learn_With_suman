@@ -13,6 +13,7 @@ import { studyRouter } from './study.js';
 import { importRouter } from './import.js';
 import { authRouter } from './auth.js';
 import { adminRouter } from './admin.js';
+import { accountRouter } from './account.js';
 
 export const apiRouter = Router();
 
@@ -23,7 +24,8 @@ apiRouter.get('/', (_req, res) => {
       version: env.version,
       endpoints: [
         'GET /api/health',
-        'GET /api/content?q=',
+        'GET /api/content?q=&limit=&offset=',
+        'GET /api/content/changes (SSE push refresh)',
         'GET /api/content/:id',
         'GET /api/content/report (owner only)',
         'GET /api/skills',
@@ -41,7 +43,7 @@ apiRouter.get('/', (_req, res) => {
         'DELETE /api/modules/:id (owner only)',
         'GET /api/questions?moduleId=',
         'GET /api/questions/:id',
-        'GET /api/search?q=&skillId=&moduleId=',
+        'GET /api/search?q=&skillId=&moduleId=&limit=&offset=',
         'GET /api/prompts?q=&tag=',
         'GET /api/exports/:scope/:id?format=pdf|docx|pptx',
         'GET /api/backup/export',
@@ -89,6 +91,7 @@ apiRouter.get('/', (_req, res) => {
 
 apiRouter.use(healthRouter);
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/account', accountRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/skills', skillsRouter);
 apiRouter.use('/modules', modulesRouter);

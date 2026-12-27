@@ -8,6 +8,7 @@
 
 export const SEARCH_QUERY_MAX_LENGTH = 200;
 export const SEARCH_RESULT_LIMIT = 50;
+export const SEARCH_PAGE_MAX_LIMIT = 100;
 export const SNIPPET_RADIUS = 90;
 
 const NAMED_ENTITIES = {
@@ -103,10 +104,15 @@ export function evaluateQuestion(question, terms, phrase) {
   return { plainText, score, matchedIn };
 }
 
-/** A short plain-text excerpt around the first matching term. */
-export function buildSnippet(plainText, terms, radius = SNIPPET_RADIUS) {
+/**
+ * A short plain-text excerpt around the first matching term, plus the character
+ * ranges of every term occurrence inside that excerpt. Ranges let the client
+ * highlight exactly what matched without regex-over-snippet guesswork and
+ * without ever receiving HTML.
+ */
+export function buildSnippetRanges(plainText, terms, radius = SNIPPET_RADIUS) {
   const text = String(plainText ?? '').trim();
-  if (!text) return '';
+  if (!text) return { text: '', ranges: [] };
 
   const lower = text.toLowerCase();
   let index = -1;
@@ -116,12 +122,41 @@ export function buildSnippet(plainText, terms, radius = SNIPPET_RADIUS) {
   }
 
   if (index === -1) {
-    return text.length > radius * 2 ? `${text.slice(0, radius * 2).trimEnd()}…` : text;
+    const truncated = text.length > radius * 2;
+    return { text: truncated ? `${text.slice(0, radius * 2).trimEnd()}…` : text, ranges: [] };
   }
 
   const start = Math.max(0, index - radius);
   const end = Math.min(text.length, index + radius);
+  const window = text.slice(start, end);
+  const core = window.trim();
   const prefix = start > 0 ? '…' : '';
   const suffix = end < text.length ? '…' : '';
-  return `${prefix}${text.slice(start, end).trim()}${suffix}`;
+  const coreOffset = prefix.length;
+
+  const coreLower = core.toLowerCase();
+  const ranges = [];
+  for (const term of terms) {
+    if (!term) continue;
+    let from = 0;
+    for (;;) {
+      const at = coreLower.indexOf(term, from);
+      if (at === -1) break;
+      ranges.push([coreOffset + at, coreOffset + at + term.length]);
+      from = at + Math.max(1, term.length);
+    }
+  }
+  ranges.sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+  const merged = [];
+  for (const range of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+    else merged.push([range[0], range[1]]);
+  }
+  return { text: `${prefix}${core}${suffix}`, ranges: merged };
+}
+
+/** A short plain-text excerpt around the first matching term. */
+export function buildSnippet(plainText, terms, radius = SNIPPET_RADIUS) {
+  return buildSnippetRanges(plainText, terms, radius).text;
 }

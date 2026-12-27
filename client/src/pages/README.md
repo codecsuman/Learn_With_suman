@@ -14,12 +14,18 @@ This document explains the learner-facing screens of **Learn With Suman**:
 | Skill | `/skills/:skillId` | `SkillPage.jsx` | `skill` · L2 / L3 |
 | Module | `/modules/:moduleId` | `ModulePage.jsx` | `module` · L1 / L3 |
 | Question | `/questions/:questionId` | `QuestionPage.jsx` | `question` · L1 / L4 |
+| Profile | `/profile` (and owner `/admin/profile`) | `ProfilePage.jsx` | `profile` / `admin-profile` · L2 / L4 (admin: L1 / L4) |
+| Settings | `/settings/:section?` (and owner `/admin/settings/:section?`) | `SettingsPage.jsx` | `settings` / `admin-settings` · L2 / L4 (admin: L2 / L3) |
 
-Every identity also has a dark environment built from its own charcoal family (not the
-old navy D-series): each learner page gets a distinct background/sidebar/card/hover/border
-set plus an identity colour, while admin screens share one admin charcoal foundation.
-Exact dark palettes are documented in [`client/README.md`](../../README.md) §9.3 and
-declared through `--dk-*` primitives in `styles/themes/palette.css`.
+The app defines **25 page identities** in `config/pages.js`: the original learner/admin
+identities plus `profile`, `settings`, `admin-profile` and `admin-settings`. Every
+identity also has a dark environment (not the old navy D-series): each learner page gets a
+distinct background/sidebar/card/hover/border set plus an identity colour (the new
+profile/settings identities reuse the home/search and shared admin families), while admin
+screens share one admin charcoal foundation. Exact light/dark palettes are documented in
+[`client/README.md`](../../README.md) §9.3 and declared through `--dk-*` primitives in
+`styles/themes/palette.css`. Page backgrounds rendered by the independent background
+layer replace only backdrop variables, not these semantic/page colours or card surfaces.
 
 > For the full frontend architecture (providers, API client, design tokens) see
 > [`client/README.md`](../../README.md).
@@ -33,17 +39,24 @@ Every learner page renders inside `layouts/AppShell.jsx`:
 
 - **Desktop (`lg+`)** — sticky sidebar in a reserved grid column, sized with
   `clamp(15rem, 12vw, 19rem)` so navigation and content cannot overlap.
-- **Mobile (`< lg`)** — sticky `h-14` header with menu button, logo, search shortcut and
-  compact theme toggle; navigation opens in an overlay drawer (`w-72 max-w-[85vw]`).
+- **Mobile (`< lg`)** — sticky `h-14` header with menu button, logo and compact account
+  menu/dialog, search shortcut and compact theme toggle; navigation opens in an overlay
+  drawer (`w-72 max-w-[85vw]`). Signed-out visitors see the sign-in route.
 - **Bottom tab bar (`< sm`)** — Home, Courses, Search, Revision, More.
+- **Desktop footer** — signed-in accounts get `AccountMenu` (profile, settings, explicit
+  light/dark flip, sign out), quick `PageColorPicker` and the full `ThemeToggle`; the
+  collapsed icon rail uses a compact account modal/trigger and compact picker/toggle.
 - **Main region** — `.app-main` uses the available width up to 120rem and exposes the
   `workspace` container for layouts that respond to their actual available space.
 - **Skip link** — `Skip to content` → `#main-content`.
 - **Page identity** — `AppShell` sets `data-page={pageForPath(pathname).key}` once on its
-  root element. Components use only page environment tokens (`pg`, `pg-soft`, `pg-line`,
-  `pg-ink`, `pg-bg`, `pg-header-bg`, `pg-section`, `pg-hover`, `pg-border`, …) and never
-  hardcode a page colour. Route → identity mapping and palette intent live in
-  `config/pages.js`; exact light/dark values live in `styles/pages/identities.css`.
+  root element. Resolved `ThemeContext` (`light`/`dark`, with System mode resolved from
+  OS) toggles `.dark`; personal preferences apply root `data-*` attributes for sizing,
+  spacing, motion and decorations, and the background renderer sets backdrop attributes.
+  Components use only page environment tokens (`pg`, `pg-soft`, `pg-line`, `pg-ink`,
+  `pg-bg`, `pg-header-bg`, `pg-section`, `pg-hover`, `pg-border`, …) and never hardcode a
+  page colour. Route → identity mapping and palette intent live in `config/pages.js`
+  (25 identities); exact light/dark values live in `styles/pages/identities.css`.
 
 Every fetched region follows the same four states:
 
@@ -157,11 +170,13 @@ The same component renders three views depending on the route params.
 
 ### 3.2 Course overview (`/courses/:courseId`)
 
-- **Layout:** `.course-layout` becomes two columns when the workspace has at least 68rem:
-  - **Left:** sticky, independently scrollable syllabus using `CourseSyllabus`.
-  - **Right:** content column.
-  - The same collapsible `<details>` panel appears above the lesson on smaller screens.
-    One syllabus instance preserves filter and expansion state across resizes.
+- **Layout:** Uses the shared `ResizableSplit` component (`client/src/components/ResizableSplit.jsx`):
+  - **Left:** syllabus panel (`CourseSyllabus`) inside a resizable left pane.
+  - **Handle:** always-visible sticky vertical separator (mouse/touch/pen pointer drag + keyboard ArrowLeft/ArrowRight and Home/End + double-click reset); hover and focus highlight it.
+  - **Right:** lesson/content column (`.split-panel-right` / `.course-main`).
+  - Width is shared across pages via `localStorage` key `lws-split-width` (default 272px, min 260px, max 480px).
+  - On mobile (`<= 639px`), the handle hides and panels stack vertically.
+  - Syllabus names keep normal word wrapping; overview lists use one column. Article tools “On this page” and compact “Notes” stay at the right from a 44rem article-pane width and stack below the article when narrower; the separate in-article sticky-note section stays in place. Code and tables scroll inside their own box.
 - **Top bar:** `All courses` back link and a source note (`Markdown source under
   server/content/courses` or `Stored in MongoDB`).
 - **CourseOverview hero card:** gradient header
@@ -179,8 +194,10 @@ The same component renders three views depending on the route params.
 
 - Loads the selected article with `readContent` / `readOwnerContent` and renders
   `ArticleReader`, which also receives `all` entities for navigation.
+- The same `ResizableSplit` layout is used here, so the syllabus remains visible/resizable beside the article.
+- The same `lws-split-width` preference is restored on direct article navigation and after reload.
 - Loading uses inline skeleton blocks (`skeleton h-4 …`), error uses `ErrorState`, and the
-  sidebar/syllabus stays visible.
+  syllabus panel stays visible.
 - `TopicStickyNote` provides a short reminder for every topic, including pending topics.
   Each section supports up to 25 notes with titles, five color choices, pinning, search,
   copying, a text download, last-edited timestamps and undo for the latest deletion.
@@ -205,8 +222,8 @@ The same component renders three views depending on the route params.
 
 ### Key classes
 
-`surface-card`, `surface-card-hover`, `course-layout`, `course-syllabus-panel`,
-`topic-reader-grid`, `topic-tools`, `topic-sticky-note`, `bg-gradient-to-br`, `from-accent-soft/80`,
+`surface-card`, `surface-card-hover`, `split-panel`, `split-panel-left`, `split-panel-right`, `split-panel-handle`,
+`course-main`, `topic-reader-grid`, `topic-tools`, `topic-sticky-note`, `bg-gradient-to-br`, `from-accent-soft/80`,
 `via-surface`, `to-surface`, `section-label`, `skeleton`, `animate-rise`.
 
 ---
@@ -280,7 +297,7 @@ account after every answer.
 
 - Uses `useAuth().checking` and `useStudy().signedIn`.
 - While checking: status text `Checking your session…`.
-- Signed out: `EmptyState` `Sign in to start a revision session` with a link to `/admin/login`.
+- Signed out: `EmptyState` `Sign in to start a revision session` with a link to `/login` (learners and owner can sign in there).
 
 ### Selection panel (before a session starts)
 
@@ -459,6 +476,12 @@ These routes each have their own identity: `question` (L1 / L4 light · neutral 
 ### ModulePage
 
 - Resolves a module and its questions, shows module type metadata, answers and study controls.
+- Uses `ResizableSplit` for a two-panel layout:
+  - **Left:** module question/index panel (sticky list of module questions / navigation context)
+  - **Right:** active question/content panel (`ModuleTypeReader` / lesson content / study controls)
+- The split width is shared with Courses page via `resizableLayout.js` (`lws-split-width`) and supports drag, keyboard resize, and double-click reset.
+- Browser tests cover course overview, article reader and module index, saved width, clamping, no sideways page overflow, and 390/768/1024/1366/1920px with the desktop sidebar open and collapsed.
+- Shared contract: `ResizableSplit` / `resizableLayout.js`, `lws-split-width`, 260–480px (default 272px), stack/hide below 640px. The current combined Playwright Chromium suite is **83 tests**, with **83/83 passed** in the last clean run (22.0 min; previous split-panel baseline 73/73). Screenshots for minimum/default/maximum are in `client/test-results/`; physical touch/pen, Firefox/WebKit and screen readers remain unverified.
 - Uses the shared `module` identity and the same loading/error/not-found patterns.
 
 ### Common classes
@@ -468,19 +491,69 @@ These routes each have their own identity: `question` (L1 / L4 light · neutral 
 
 ---
 
+## 8b. Profile and settings pages (`/profile`, `/settings/:section?`, `/admin/profile`, `/admin/settings/:section?`)
+
+**Files:** `ProfilePage.jsx` and `SettingsPage.jsx` are shared by learner `AppShell` and owner
+`AdminShell`; routes are guarded by `RequireAccount` or `RequireOwner` respectively.
+
+### ProfilePage
+
+- Loads `getProfile()` and `getAccountStats()` through `useApiResource`, with loading,
+  inline error/Retry, empty and data states.
+- Shows the private avatar (`ProfileAvatar` backed by `GET /api/account/avatar`), display
+  name/username, role, bio, join date and real study stats/recent activity links.
+- Edit mode exposes allow-listed fields (display/full name, bio, location, education,
+  profession, website, GitHub, LinkedIn) with length/URL validation and unsaved-change
+  guards. A dirty Cancel asks before discarding.
+- Photo selection validates PNG/JPEG/WebP and 2 MB/4096 px limits, decodes/re-encodes the
+  raster (dropping metadata), saves profile + avatar, and offers remove photo. Errors
+  leave the existing photo/data intact and announce inline.
+- Successful saves reload the profile and update the shared auth cache/avatar version.
+
+### SettingsPage
+
+- `/settings/:section?` defaults to `appearance`; owner `/admin/settings/:section?`
+  adds `dashboard`. Categories: `account`, `appearance`, `backgrounds`, `learning`
+  (learner) or `dashboard` (owner), `security`, `accessibility`, `notifications`,
+  `privacy`; unknown sections show an inline not-found message with a link to Appearance.
+- `appearance`: Theme mode cards for System/Light/Dark (System reacts to OS changes),
+  interface font size, interface density, sidebar preference, optional interface animation
+  and decorative-background toggles, plus a reset-appearance confirmation (preserves
+  profile, learning data and backgrounds). Reading font size/line spacing and the
+  reduce-motion/reduce-background controls live under `accessibility`.
+- `backgrounds`: page selector scoped to learner or admin workspace, per-theme preset
+  grid with live rendered swatches/preview, effect/intensity/glow/position/direction
+  controls, explicit **Apply to this page**, **Cancel preview**, **Reset this page**, plus
+  confirmed apply-all-pages/reset-workspace actions. Preview changes are not saved until
+  Apply; changes affect only the current theme and workspace and never clear
+  progress/notes/profile.
+- `security`: change password (current password, new password ≥8 chars/≤72 UTF-8 bytes,
+  confirmation) and sign out other sessions; both require the current password and
+  report inline status. `notifications` honestly explains delivery is not configured.
+- `privacy`: link to personal profile, privacy explanation and personal JSON export
+  download (no hashes/tokens/avatar bytes).
+- Preferences persist via `PreferencesContext`: optimistic root updates, debounced
+  revisioned PATCH, per-tab dirty drafts, conflict banner with explicit server/local
+  resolution and Retry. Loading/error states and disabled-while-saving controls are
+  present; `409 ACCOUNT_CHANGED` stops stale drafts from writing.
+
+---
+
 ## 9. Cross-page reference
 
 | Page | Identity (light · dark charcoal family) | Main API calls | Key components |
 | --- | --- | --- | --- |
 | Home | L2 / L4 · home `#0E1516` / `#5CD6C8` | `listContent` + `SkillsContext` + `StudyContext` | `PageHeader`, `ProgressBar`, `EmptyState`, `ErrorState`, `CardGridSkeleton` |
-| Courses / reader | L1 / L4 · L2 / L4 · courses `#17130E` / `#E8B94A` · reader `#161513` / `#D9C9A3` | `listContent`, `readContent`, `listOwnerContent`, `readOwnerContent` | `CourseSyllabus`, `ArticleReader`, `ContentStatusBadge`, `ExportMenu` |
+| Courses / reader | L1 / L4 · L2 / L4 · courses `#17130E` / `#E8B94A` · reader `#161513` / `#D9C9A3` | `listContent`, `readContent`, `listOwnerContent`, `readOwnerContent` | `CourseSyllabus`, `ArticleReader`, `ResizableSplit`, `ContentStatusBadge`, `ExportMenu` |
 | Search | L2 / L4 · search `#12151A` / `#9DB8D6` | `searchLibrary` | `Highlight`, `SkeletonLine`, `EmptyState`, `ErrorState` |
 | Revision | L1 / L2 · revision `#0E1611` / `#6FD6A0` | `getRevisionCards`, `setRevisionResult`, `listModules`, `listContent` | `AnswerRenderer`, `ProgressBar` (inline bar), `buttonClasses` |
 | Favorites | L3 / L4 · favorites `#190F13` / `#F28BA8` | `listFavorites`, `toggleFavorite` | `Highlight`, `SkeletonLine`, `EmptyState`, `ErrorState` |
 | Prompts | L2 / L3 · prompts `#151119` / `#BCA2FF` | `listPrompts` | `PromptCard`, `AnswerRenderer`, `ExportMenu`, `Button` |
 | Question | L1 / L4 · question `#131415` / `#C0C4CC` | `getQuestion` | `Breadcrumbs`, `LessonArticle`, `NotFoundBlock` |
 | Skill | L2 / L3 · skill `#131608` / `#B8DA5C` | `getSkill`, `ExportMenu` | `TypeBadge`, `ProgressBar`, `Breadcrumbs` |
-| Module | L1 / L3 · module `#1A120E` / `#F0A070` | module + questions APIs | `AnswerRenderer`, `Breadcrumbs`, study controls |
+| Module | L1 / L3 · module `#1A120E` / `#F0A070` | module + questions APIs | `AnswerRenderer`, `Breadcrumbs`, `ResizableSplit`, study controls |
+| Profile | L2 / L4 · profile (reuses home `#0E1516` / `#5CD6C8`); admin-profile L1 / L4 · shared admin foundation | `getProfile`, `saveProfile`, `getAccountStats`, `getAvatar`, `uploadAvatar`, `removeAvatar` | `ProfileAvatar`, `useApiResource`, `useUnsavedChanges` |
+| Settings | L2 / L4 · settings (reuses search `#12151A` / `#9DB8D6`); admin-settings L2 / L3 · shared admin foundation | `PreferencesContext`, `changePassword`, `revokeSessions`, `exportAccount` | `ThemeToggle`/theme cards, `PageColorPicker`, `ConfirmDialog` |
 
 ---
 
@@ -503,5 +576,12 @@ These routes each have their own identity: `question` (L1 / L4 light · neutral 
   content scrolls inside its own container.
 - **Motion** — one shared `rise-in` animation (`.animate-rise`) plus Tailwind
   `animate-pulse`/`animate-spin`; all suppressed under `prefers-reduced-motion: reduce`.
-- **Theme** — light/dark switch toggles the `.dark` class on `<html>`; the pre-paint script
-  in `index.html` avoids a flash of the wrong theme.
+  Optional background effects/motion are also disabled by the personal reduced-motion
+  preference, and CSS `prefers-reduced-motion` always wins.
+- **Theme** — `lms-theme` selects `light`, `dark` or `system`; `ThemeContext` resolves
+  System from `prefers-color-scheme` and toggles the `.dark` class on `<html>`; the
+  pre-paint script in `index.html` avoids a flash of the wrong theme.
+- **Backgrounds** — page backdrop preferences are personal (account/device) per theme and
+  page; the background renderer only sets `--page-bg-*`/`--bg-*` variables and `data-bg*`
+  attributes, never semantic/card/code colours. Exact behaviour is detailed in
+  [`docs/account-settings-and-backgrounds.md`](../../../docs/account-settings-and-backgrounds.md).

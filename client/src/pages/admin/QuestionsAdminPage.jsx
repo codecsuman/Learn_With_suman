@@ -11,11 +11,15 @@ import { SkeletonLine } from '../../components/LoadingState.jsx';
 import { listModules, listQuestions } from '../../api/lms.js';
 import { deleteQuestion, reorderQuestions } from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
+import { usePreferences } from '../../context/PreferencesContext.jsx';
 import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { formatDate, plural } from '../../utilities/format.js';
 
 export default function QuestionsAdminPage() {
+  const { preferences } = usePreferences();
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageSize = preferences.adminWorkspace.rowsPerPage;
   const [searchParams, setSearchParams] = useSearchParams();
   const skillsQuery = useSkills();
   const skills = skillsQuery.data ?? [];
@@ -41,6 +45,9 @@ export default function QuestionsAdminPage() {
     [moduleId],
   );
   const questions = questionsQuery.data ?? [];
+  const pageCount = Math.max(1, Math.ceil(questions.length / pageSize));
+  const currentPage = Math.min(pageIndex, pageCount - 1);
+  const pageStart = currentPage * pageSize;
   const activeModule = modules.find((module) => module.id === moduleId) ?? null;
 
   const [confirmTarget, setConfirmTarget] = useState(null);
@@ -245,7 +252,9 @@ export default function QuestionsAdminPage() {
 
               {questions.length > 0 && (
                 <ul className="admin-list rounded-card border border-line bg-surface shadow-card">
-                  {questions.map((question, index) => (
+                  {questions.slice(pageStart, pageStart + pageSize).map((question, offset) => {
+                    const index = pageStart + offset;
+                    return (
                     <li key={question.id} className="p-3 sm:p-4">
                       <div className="admin-row">
                         <div className="min-w-0 flex-1">
@@ -285,7 +294,7 @@ export default function QuestionsAdminPage() {
                         />
                       </div>
                     </li>
-                  ))}
+                  ); })}
                 </ul>
               )}
             </div>
@@ -297,6 +306,7 @@ export default function QuestionsAdminPage() {
               removes its private progress and notes.
             </p>
           )}
+          {pageCount > 1 && <nav aria-label="Question pages" className="settings-actions mt-4"><Button variant="secondary" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)}>Previous page</Button><span>Page {currentPage + 1} of {pageCount}</span><Button variant="secondary" disabled={currentPage >= pageCount - 1} onClick={() => setPageIndex(currentPage + 1)}>Next page</Button></nav>}
         </>
       )}
 

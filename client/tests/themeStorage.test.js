@@ -32,10 +32,10 @@ function memoryStorage(initial = {}) {
 
 test('theme storage key and accepted values stay compatible with index.html', () => {
   assert.equal(THEME_STORAGE_KEY, 'lms-theme');
-  assert.deepEqual(THEMES, ['light', 'dark']);
+  assert.deepEqual(THEMES, ['light', 'dark', 'system']);
   assert.equal(isValidTheme('light'), true);
   assert.equal(isValidTheme('dark'), true);
-  assert.equal(isValidTheme('system'), false);
+  assert.equal(isValidTheme('system'), true);
   assert.equal(isValidTheme(null), false);
   assert.equal(isValidTheme(''), false);
 

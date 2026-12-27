@@ -3,6 +3,7 @@
    Calm charcoal surfaces and text, a restrained teal action colour, and
    semantic status families. Page identities override only page atmosphere
    tokens in pages/identities.css; raw values live in themes/palette.css.
+   Custom accent colour can be set via data-accent-color on <html>.
    --------------------------------------------------------------------------- */
 
 .dark {
@@ -27,7 +28,8 @@
   --border-control: var(--dc-control-border);
   --focus-ring: var(--dc-focus-ring);
 
-  /* Brand actions and links — intentionally independent of page identities. */
+  /* Brand actions and links — intentionally independent of page identities.
+   Custom values are applied by PreferencesContext as inline properties. */
   --accent: var(--dc-accent);
   --accent-hover: var(--dc-accent-hover);
   --accent-pressed: var(--dc-accent-pressed);

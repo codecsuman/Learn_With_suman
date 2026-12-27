@@ -225,6 +225,13 @@ function StickyNoteEditor({ topicId, title, heading, headingLevel }) {
 }
 
 /** The key isolates drafts when a reader navigates between topics. */
-export default function TopicStickyNote({ topicId, title, heading = 'Short sticky note', headingLevel = 2 }) {
-  return <StickyNoteEditor key={topicId} topicId={topicId} title={title} heading={heading} headingLevel={headingLevel} />;
+export default function TopicStickyNote({ topicId, title, heading = 'Short sticky note', headingLevel = 2, deferred = false }) {
+  const [activated, setActivated] = useState(false);
+  const editor = <StickyNoteEditor key={topicId} topicId={topicId} title={title} heading={heading} headingLevel={headingLevel} />;
+  if (!deferred) return editor;
+  return <details className="deferred-notes" onToggle={event => { if (event.currentTarget.open) setActivated(true); }}>
+    <summary className="cursor-pointer rounded-lg py-2 text-sm font-semibold text-ink" aria-label={`${heading} for ${title}`}>{heading}</summary>
+    {/* Keep an activated editor mounted so collapsing never discards a draft. */}
+    {activated && editor}
+  </details>;
 }

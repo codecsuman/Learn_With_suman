@@ -3,7 +3,7 @@ export default function ProgressBar({ done = 0, total = 0, percent = 0, label, c
   const safePercent = total > 0 ? Math.max(0, Math.min(100, Math.round(percent))) : 0;
 
   return (
-    <div className={compact ? 'space-y-1' : 'space-y-1.5'}>
+    <div className={`workspace-progress-bar ${compact ? 'space-y-1' : 'space-y-1.5'}`}>
       {label && (
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-muted">{label}</span>
@@ -22,7 +22,7 @@ export default function ProgressBar({ done = 0, total = 0, percent = 0, label, c
         className={`overflow-hidden rounded-full bg-surface-2 ${compact ? 'h-1.5' : 'h-2'}`}
       >
         <div
-          className="h-full rounded-full bg-accent transition-[width] duration-300"
+          className="workspace-progress-fill h-full rounded-full bg-accent transition-[width] duration-300"
           style={{ width: `${safePercent}%` }}
         />
       </div>

@@ -2,11 +2,8 @@
    Layer 1 — primitive palette
    The supplied L1–L4 (light) and D1–D4 (light-mode reference) primitives, plus
    neutral anchors generated from their hue. Dark-mode raw primitives live here
-   too so themes/dark.css, tokens.css and pages/identities.css only reference
+   so themes/dark.css, tokens.css and pages/identities.css only reference
    them through var(); page roles never reference other page roles.
-
-   All values are raw RGB triplets: never reference page roles here and never
-   use var(--l*) / var(--dc-*) directly in components.
    --------------------------------------------------------------------------- */
 
 :root {
@@ -33,38 +30,38 @@
 
   /* -------------------------------------------------------------------------
      Dark charcoal neutrals (dc = dark charcoal)
-     Calm, near-neutral surfaces with a restrained warm/neutral cast; the
-     blue channel stays within max(red, green) + 12 on every standard surface.
+     Standardized charcoal palette for consistent Admin + Learner themes.
+     The blue channel stays within max(red, green) + 12 on every standard surface.
      ------------------------------------------------------------------------- */
-  --dc-bg: 19 20 21; /* #131415 */
-  --dc-sidebar: 24 26 28; /* #181a1c */
-  --dc-card: 30 32 34; /* #1e2022 */
-  --dc-elevated: 36 39 42; /* #24272a */
-  --dc-hover: 39 42 45; /* #272a2d */
-  --dc-border: 60 64 69; /* #3c4045 */
+  --dc-bg: 19 20 21; /* #131415 - Main background */
+  --dc-sidebar: 24 26 28; /* #181a1c - Sidebar / header */
+  --dc-card: 30 32 34; /* #1e2022 - Cards, dialogs */
+  --dc-elevated: 36 39 42; /* #24272a - Secondary surfaces */
+  --dc-hover: 39 42 45; /* #272a2d - Hover surfaces */
+  --dc-border: 60 64 69; /* #3c4045 - Borders / dividers */
   --dc-divider: 52 56 61; /* #34383d */
   --dc-control-border: 138 151 173; /* #8a97ad */
   --dc-overlay: 8 9 11;
   --dc-shadow: 5 6 8;
 
   /* Dark text roles */
-  --dc-heading: 240 241 243; /* #f0f1f3 */
-  --dc-body: 236 237 239; /* #ecedef */
-  --dc-secondary: 205 209 215; /* #cdd1d7 */
-  --dc-muted: 179 184 194; /* #b3b8c2 */
-  --dc-placeholder: 164 171 182; /* #a4abb6 */
-  --dc-disabled: 146 154 166; /* #929aa6 */
-  --dc-neutral-id: 192 196 204; /* #c0c4cc */
+  --dc-heading: 240 241 243; /* #f0f1f3 - Headings */
+  --dc-body: 236 237 239; /* #ecedef - Body text */
+  --dc-secondary: 205 209 215; /* #cdd1d7 - Secondary text */
+  --dc-muted: 179 184 194; /* #b3b8c2 - Muted text */
+  --dc-placeholder: 164 171 182; /* #a4abb6 - Input placeholder */
+  --dc-disabled: 146 154 166; /* #929aa6 - Disabled text */
+  --dc-neutral-id: 192 196 204; /* #c0c4cc - Neutral identity */
 
-  /* Dark accent teal */
+  /* Dark accent teal — single brand accent */
   --dc-accent: 63 199 180; /* #3fc7b4 */
   --dc-accent-hover: 111 220 205; /* #6fdccd */
   --dc-accent-pressed: 47 174 156; /* #2fae9c */
   --dc-accent-soft: 18 59 53; /* #123b35 */
-  --dc-on-accent: 7 32 28; /* #07201c */
-  --dc-accent-disabled: 40 82 76; /* #28524c */
-  --dc-accent-disabled-text: 191 207 204; /* #bfcfcc */
-  --dc-focus-ring: 63 199 180; /* #3fc7b4 */
+  --dc-on-accent: 7 32 28;
+  --dc-accent-disabled: 40 82 76;
+  --dc-accent-disabled-text: 191 207 204;
+  --dc-focus-ring: 63 199 180;
 
   /* Dark semantic colours — independent of every page identity. */
   --dc-success: 110 220 152; /* #6edc98 */

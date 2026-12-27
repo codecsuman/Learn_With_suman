@@ -1,5 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getMe, loginRequest, logoutRequest, registerRequest } from '../api/auth.js';
+import { api } from '../api/client.js';
+
+function accountHeader(account) {
+  if (account) api.defaults.headers.common['X-LWS-Account'] = `${account.kind}:${account.id}`;
+  else delete api.defaults.headers.common['X-LWS-Account'];
+}
+function broadcastSession() {
+  try { window.localStorage.setItem('lws-auth-changed', `${Date.now()}:${Math.random()}`); } catch { /* Account guards also detect stale identities on requests. */ }
+}
 
 /**
  * Registered session state — the owner (admin) or a signed-up learner.
@@ -23,18 +32,21 @@ export function AuthProvider({ children }) {
   const [error, setError] = useState(null);
   const generation = useRef(0);
 
-  const refresh = useCallback(async (signal) => {
+  const refresh = useCallback(async (signal, { background = false } = {}) => {
     const attempt = ++generation.current;
     const active = () => attempt === generation.current && !signal?.aborted;
-    setChecking(true);
+    if (!background) setChecking(true);
     try {
       const data = await getMe(signal);
       if (!active()) return;
-      setAccount(accountFrom(data));
+      const verified = accountFrom(data);
+      accountHeader(verified);
+      setAccount(verified);
       setError(null);
     } catch (requestError) {
       if (!active()) return;
       setAccount(null);
+      accountHeader(null);
       // 401 is the normal "not signed in" answer, not a failure worth showing.
       setError(requestError.status === 401 ? null : requestError);
     } finally {
@@ -50,13 +62,22 @@ export function AuthProvider({ children }) {
 
   // Any protected request that returns 401 clears the session immediately.
   useEffect(() => {
-    const onUnauthorized = () => { generation.current += 1; setChecking(false); setAccount(null); };
+    const onUnauthorized = () => { generation.current += 1; setChecking(false); setAccount(null); accountHeader(null); };
     window.addEventListener('lms:unauthorized', onUnauthorized);
     return () => window.removeEventListener('lms:unauthorized', onUnauthorized);
   }, []);
+  useEffect(() => {
+    const changed = () => refresh();
+    const storage = event => { if (event.key === 'lws-auth-changed') refresh(); };
+    window.addEventListener('lms:account-changed', changed);
+    window.addEventListener('storage', storage);
+    return () => { window.removeEventListener('lms:account-changed', changed); window.removeEventListener('storage', storage); };
+  }, [refresh]);
 
   const applySession = useCallback((data) => {
     const next = accountFrom(data);
+    accountHeader(next);
+    broadcastSession();
     setAccount(next);
     setChecking(false);
     setError(null);
@@ -80,6 +101,8 @@ export function AuthProvider({ children }) {
   );
 
   const logout = useCallback(async () => {
+    if (document.documentElement.dataset.preferencesPending === 'true' && !window.confirm('Some preferences have not synchronized. Sign out and discard this account’s local draft?')) return false;
+    if (document.documentElement.dataset.profileDirty === 'true' && !window.confirm('Discard unsaved profile changes and sign out?')) return false;
     generation.current += 1;
     setAccount(null);
     setChecking(false);
@@ -89,7 +112,10 @@ export function AuthProvider({ children }) {
       // Even if the request fails, the local session state must not survive.
     } finally {
       setAccount(null);
+      accountHeader(null);
+      broadcastSession();
     }
+    return true;
   }, []);
 
   // Only the owner (admin) account unlocks /admin and owner-only content.

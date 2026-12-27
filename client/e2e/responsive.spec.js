@@ -2,8 +2,11 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { setTestTheme } from './helpers/preferences.js';
 
-const widths = [320, 360, 375, 390, 414, 430, 600, 768, 820, 1024, 1280, 1366, 1440, 1536, 1920, 2560, 3840];
+const widths = process.env.E2E_WIDTHS
+  ? process.env.E2E_WIDTHS.split(',').map(Number)
+  : [320, 360, 375, 390, 414, 430, 600, 768, 820, 1024, 1280, 1366, 1440, 1536, 1920, 2560, 3840];
 const evidence = new URL('../test-results/responsive/', import.meta.url);
 let fixtures;
 test.beforeAll(async ({ request }) => { fixtures = await (await request.get('/__test/fixtures')).json(); await mkdir(evidence, { recursive: true }); });
@@ -15,7 +18,8 @@ async function signIn(page, request) {
 }
 
 function routes() {
-  return ['/', '/courses', '/courses/file%3Ajava', `/courses/file%3Ajava/articles/${encodeURIComponent(fixtures.article)}`, `/skills/${fixtures.skill}`, `/modules/${fixtures.modules.qa}`, `/questions/${fixtures.questions.qa}`, '/search?q=java', '/prompts', '/favorites', '/revision', '/missing', '/admin', '/admin/content', '/admin/api', '/admin/skills', '/admin/modules', '/admin/questions', '/admin/import', '/admin/backup', '/admin/questions/new', `/admin/questions/${fixtures.questions.qa}/edit`, '/admin/missing'];
+  const course = encodeURIComponent(fixtures.course);
+  return ['/', '/courses', `/courses/${course}`, `/courses/${course}/articles/${encodeURIComponent(fixtures.article)}`, `/skills/${fixtures.skill}`, `/modules/${fixtures.modules.qa}`, `/questions/${fixtures.questions.qa}`, '/search?q=java', '/prompts', '/favorites', '/revision', '/profile', '/settings/appearance', '/settings/backgrounds', '/missing', '/admin', '/admin/content', '/admin/api', '/admin/skills', '/admin/modules', '/admin/questions', '/admin/learners', '/admin/profile', '/admin/settings/appearance', '/admin/settings/backgrounds', '/admin/import', '/admin/backup', '/admin/questions/new', `/admin/questions/${fixtures.questions.qa}/edit`, '/admin/missing'];
 }
 
 async function visit(page, route) {
@@ -28,6 +32,7 @@ async function visit(page, route) {
 for (const theme of ['light', 'dark']) for (const width of widths) {
   test(`all routes ${theme} ${width}px`, async ({ page, request }) => {
     await signIn(page, request);
+    await setTestTheme(request, theme);
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     await page.addInitScript(t => localStorage.setItem('lms-theme', t), theme);
     const errors = [];
@@ -124,6 +129,7 @@ test('wide tables and code scroll locally; long headings reflow and copy preserv
 test('accessibility scans cover learner, admin, editor, login and open modal', async ({ page, request }) => {
   await signIn(page, request);
   for (const theme of ['light', 'dark']) {
+    await setTestTheme(request, theme);
     await page.addInitScript(t => localStorage.setItem('lms-theme', t), theme);
     for (const route of ['/', '/search', `/questions/${fixtures.questions.qa}`, '/admin', '/admin/content', '/admin/questions/new']) {
       await visit(page, route);

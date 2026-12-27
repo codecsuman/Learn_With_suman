@@ -3,12 +3,14 @@
 > Working name: **Learn With Suman** (folder `Learn_With_Suman`)
 > Owner/operator: a single person who is both admin and learner.
 > Status: **all 14 phases implemented**, plus post-14 hybrid file courses/content study, code syntax
-> highlighting, Content Manager/API status, production deployment (Vercel + Render + Atlas/Docker/PM2)
-> and the charcoal dark-theme redesign with frozen light mode. Current automated verification: **242
-> server tests / 54 suites**, **47 client tests**, **1384 content entities / 0 validation errors**, and a
-> passing client production build. Playwright + axe cover Chromium in both themes at
-> 320–3840 px; physical devices, Firefox/WebKit, screen readers and the older B19–B49 walkthroughs
-> remain unverified. See `../PROGRESS.md` and `testing-and-qa-debugging.md`.
+> highlighting, Content Manager/API status, registered learner accounts, resizable syllabus/index split,
+> private profile/settings/preferences/backgrounds, production deployment (Vercel + Render + Atlas/Docker/PM2)
+> and the charcoal dark-theme redesign with frozen light mode and System mode. Current automated
+> verification: **255 server tests / 54 suites**, **56 client tests**, **1384 content entities / 0
+> validation errors**, lint passed and a passing client production build (**1862 modules**). Playwright +
+> axe cover Chromium in both themes at 320–3840 px (**83 tests**, **83/83 passed** in the last clean
+> run, 22.0 min; see `../PROGRESS.md`); physical devices, Firefox/WebKit, screen readers and the older
+> B19–B49 walkthroughs remain unverified. See `../PROGRESS.md` and `testing-and-qa-debugging.md`.
 
 ## 1. Problem statement
 

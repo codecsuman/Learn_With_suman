@@ -1,7 +1,7 @@
 import { env } from '../config/env.js';
 import { Owner } from '../models/Owner.js';
 import { User } from '../models/User.js';
-import { clearSessionCookieOptions, verifySessionToken } from '../services/authService.js';
+import { assertAccountBinding, clearSessionCookieOptions, verifySessionToken } from '../services/authService.js';
 import { unauthorized } from '../utils/httpError.js';
 import { isObjectId } from '../utils/normalize.js';
 import { asyncHandler } from './asyncHandler.js';
@@ -42,11 +42,12 @@ export const requireAccount = asyncHandler(async (req, res, next) => {
 
   const Model = kind === 'owner' ? Owner : User;
   const account = await Model.findById(payload.sub);
-  if (!account) {
+  if (!account || (payload.sv ?? 0) !== (account.sessionVersion ?? 0)) {
     res.clearCookie(env.cookieName, clearSessionCookieOptions());
     return next(unauthorized('Your session is no longer valid. Sign in again.'));
   }
 
+  assertAccountBinding(req, kind, account._id);
   req.account = { kind, id: String(account._id), doc: account };
   if (kind === 'owner') req.owner = account;
   else req.user = account;

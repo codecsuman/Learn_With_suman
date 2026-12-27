@@ -1,0 +1,140 @@
+import { test, expect } from '@playwright/test';
+
+let fixtures;
+test.beforeAll(async ({ request }) => {
+  fixtures = await (await request.get('/__test/fixtures')).json();
+});
+
+async function expectNoHorizontalOverflow(page) {
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    page: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+}
+
+async function openSplit(page, route) {
+  await page.goto(route);
+  const handle = page.getByRole('separator', { name: 'Resize syllabus panel' });
+  await expect(handle).toBeVisible();
+  return handle;
+}
+
+test('course overview and article reader share the visible, persistent resizable syllabus', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const courseRoute = `/courses/${encodeURIComponent(fixtures.course)}`;
+  const handle = await openSplit(page, courseRoute);
+  await expect(handle).toHaveAttribute('aria-valuenow', '272');
+
+  const box = await handle.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 180);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 70, box.y + 180);
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute('aria-valuenow', '342');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('lws-split-width'))).toBe('342');
+  await page.reload();
+  const reloaded = page.getByRole('separator', { name: 'Resize syllabus panel' });
+  await expect(reloaded).toHaveAttribute('aria-valuenow', '342');
+
+  await reloaded.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(reloaded).toHaveAttribute('aria-valuenow', '318');
+  await reloaded.dblclick();
+  await expect(reloaded).toHaveAttribute('aria-valuenow', '272');
+
+  await page.goto(`${courseRoute}/articles/${encodeURIComponent(fixtures.article)}`);
+  await expect(page).toHaveURL(/\/articles\//);
+  const articleHandle = page.getByRole('separator', { name: 'Resize syllabus panel' });
+  await expect(articleHandle).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await expect.poll(() => articleHandle.evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(16);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectNoHorizontalOverflow(page);
+
+  for (const width of [390, 768, 1024, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoHorizontalOverflow(page);
+    const mobileHandle = page.getByRole('separator', { name: 'Resize syllabus panel' });
+    if (width < 640) await expect(mobileHandle).toBeHidden();
+    else await expect(mobileHandle).toBeVisible();
+    if (width === 1366 || width === 1920) {
+      const body = await page.locator('.topic-body').boundingBox();
+      const tools = await page.locator('.topic-tools').boundingBox();
+      expect(tools.x).toBeGreaterThanOrEqual(body.x + body.width - 1);
+    }
+    if (width === 390 || width === 768) {
+      const body = await page.locator('.topic-body').boundingBox();
+      const tools = await page.locator('.topic-tools').boundingBox();
+      expect(tools.y).toBeGreaterThanOrEqual(body.y + body.height - 1);
+    }
+    if (width === 1024) {
+      const sidebarToggle = page.getByRole('button', { name: 'Close sidebar' });
+      await expect(sidebarToggle).toBeVisible();
+      await sidebarToggle.click();
+      await expectNoHorizontalOverflow(page);
+      await page.getByRole('button', { name: 'Open sidebar' }).click();
+      await expectNoHorizontalOverflow(page);
+    }
+  }
+
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const desktopHandle = page.getByRole('separator', { name: 'Resize syllabus panel' });
+  for (const [value, file] of [['260', 'syllabus-min.png'], ['272', 'syllabus-default.png'], ['480', 'syllabus-max.png']]) {
+    await desktopHandle.focus();
+    if (value === '260') await page.keyboard.press('Home');
+    if (value === '272') await desktopHandle.dblclick();
+    if (value === '480') await page.keyboard.press('End');
+    await expect(desktopHandle).toHaveAttribute('aria-valuenow', value);
+    await page.screenshot({ path: `test-results/${file}`, fullPage: true });
+  }
+});
+
+test('module question index uses the shared split handle and keeps the page in bounds', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  const handle = await openSplit(page, `/modules/${fixtures.modules.qa}`);
+  await expect(handle).toHaveAttribute('aria-valuenow', '272');
+  await handle.focus();
+  await page.keyboard.press('Home');
+  await expect(handle).toHaveAttribute('aria-valuenow', '260');
+  await expectNoHorizontalOverflow(page);
+  await page.reload();
+  await expect(page.getByRole('separator', { name: 'Resize syllabus panel' })).toHaveAttribute('aria-valuenow', '260');
+});
+
+test('a saved wide syllabus leaves readable content space on tablets', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lws-split-width', '480'));
+  for (const width of [640, 768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openSplit(page, `/courses/${encodeURIComponent(fixtures.course)}/articles/${encodeURIComponent(fixtures.article)}`);
+    await expectNoHorizontalOverflow(page);
+    const readingPane = await page.locator('.split-panel-right').boundingBox();
+    expect(readingPane.width, `${width}px reading pane`).toBeGreaterThanOrEqual(240);
+  }
+});
+
+test('dragging ignores other pointers and restores text selection after cancellation or navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  const handle = await openSplit(page, `/modules/${fixtures.modules.qa}`);
+  await page.evaluate(() => { document.body.style.userSelect = 'text'; });
+  await handle.dispatchEvent('pointerdown', { button: 0, pointerId: 1, isPrimary: true, clientX: 300 });
+  await expect.poll(() => page.evaluate(() => document.body.style.userSelect)).toBe('none');
+  await page.evaluate(() => {
+    window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 400 }));
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }));
+  });
+  await expect(handle).toHaveAttribute('aria-valuenow', '272');
+  await page.evaluate(() => {
+    window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 350 }));
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }));
+  });
+  await expect(handle).toHaveAttribute('aria-valuenow', '322');
+  await expect.poll(() => page.evaluate(() => document.body.style.userSelect)).toBe('text');
+
+  await handle.dispatchEvent('pointerdown', { button: 0, pointerId: 3, isPrimary: true, clientX: 350 });
+  await page.locator('.app-sidebar').getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(handle).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.body.style.userSelect)).toBe('text');
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 3, clientX: 450 })));
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('lws-split-width'))).toBe('322');
+});

@@ -23,6 +23,7 @@ const { default: mongoose } = await import('mongoose');
 const { default: bcrypt } = await import('bcryptjs');
 const { createApp } = await import('../src/app.js');
 const { Owner } = await import('../src/models/Owner.js');
+const { User } = await import('../src/models/User.js');
 const { Skill } = await import('../src/models/Skill.js');
 const { Module } = await import('../src/models/Module.js');
 const { Question } = await import('../src/models/Question.js');
@@ -34,6 +35,9 @@ for (const collection of await mongoose.connection.db.collections()) await colle
 const username = 'browser-owner';
 const password = 'isolated-browser-test-password';
 await Owner.create({ username, displayName: 'Browser Test Owner', passwordHash: await bcrypt.hash(password, 12) });
+// A reusable color-settings account avoids exhausting the signup limiter in a full suite.
+const colorLearner = 'browser-colors-learner';
+await User.create({ username: colorLearner, displayName: 'Color Settings Student', passwordHash: await bcrypt.hash(password, 12) });
 const skill = await Skill.create({ name: 'Browser Java', description: 'Isolated responsive regression fixtures', order: 0 });
 const modules = {};
 const questions = {};
@@ -45,10 +49,14 @@ for (const type of ['qa', 'notes', 'cheatsheet', 'roadmap', 'prompt']) {
   questions[type] = String(question._id);
 }
 await contentRegistry.refresh();
-const article = contentRegistry.list().find(e => e.kind === 'article' && e.role !== 'reference');
+const contentItems = contentRegistry.list();
+const contentById = new Map(contentItems.map(entity => [entity.id, entity]));
+const article = contentItems.find(e => e.kind === 'article' && e.role !== 'reference');
+let articleParent = contentById.get(article?.parentRef);
+while (articleParent && articleParent.kind !== 'skill') articleParent = contentById.get(articleParent.parentRef);
 const api = createApp();
 const web = express();
-web.get('/__test/fixtures', (_req, res) => res.json({ username, password, skill: String(skill._id), modules, questions, article: article.id, code }));
+web.get('/__test/fixtures', (_req, res) => res.json({ username, password, colorLearner, skill: String(skill._id), modules, questions, article: article.id, course: articleParent?.id, code }));
 web.use((req, res, next) => req.path.startsWith('/api') ? api(req, res, next) : next());
 const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 web.use(express.static(dist));

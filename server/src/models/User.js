@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { normalizeKey } from '../utils/normalize.js';
+import { accountFields } from './accountFields.js';
 
 /**
  * A registered learner account. Browsing and note-taking stays optional: an
@@ -13,6 +14,7 @@ import { normalizeKey } from '../utils/normalize.js';
  */
 const userSchema = new mongoose.Schema(
   {
+    ...accountFields,
     username: {
       type: String,
       required: [true, 'Username is required.'],

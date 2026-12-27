@@ -1,6 +1,6 @@
 import { env } from '../config/env.js';
 import { Owner } from '../models/Owner.js';
-import { clearSessionCookieOptions, verifySessionToken } from '../services/authService.js';
+import { assertAccountBinding, clearSessionCookieOptions, verifySessionToken } from '../services/authService.js';
 import { unauthorized } from '../utils/httpError.js';
 import { isObjectId } from '../utils/normalize.js';
 import { asyncHandler } from './asyncHandler.js';
@@ -35,11 +35,12 @@ export const requireOwner = asyncHandler(async (req, res, next) => {
   }
 
   const owner = await Owner.findById(payload.sub);
-  if (!owner) {
+  if (!owner || (payload.sv ?? 0) !== (owner.sessionVersion ?? 0)) {
     res.clearCookie(env.cookieName, clearSessionCookieOptions());
     return next(unauthorized('Your session is no longer valid. Sign in again.'));
   }
 
+  assertAccountBinding(req, 'owner', owner._id);
   req.owner = owner;
   return next();
 });

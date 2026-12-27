@@ -1,3 +1,4 @@
+import { useWorkspaceColors } from '../utilities/useWorkspaceColors.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Menu, MoreHorizontal, Search, X } from 'lucide-react';
@@ -5,6 +6,9 @@ import { PAGES, pageForPath } from '../config/pages.js';
 import Sidebar from '../components/Sidebar.jsx';
 import Modal from '../components/Modal.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
+import { usePageBackground } from '../utilities/usePageBackground.js';
+import { usePreferences } from '../context/PreferencesContext.jsx';
+import AccountMenu from '../components/AccountMenu.jsx';
 import {
   persistSidebarCollapsed,
   readSidebarCollapsed,
@@ -15,6 +19,12 @@ export default function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readSidebarCollapsed());
   const location = useLocation();
   const page = pageForPath(location.pathname);
+  const background = usePageBackground(page.key);
+  const colors = useWorkspaceColors(false);
+  const { preferences } = usePreferences();
+  useEffect(() => {
+    if (preferences.appearance.sidebar !== 'remember') setSidebarCollapsed(preferences.appearance.sidebar === 'collapsed');
+  }, [preferences.appearance.sidebar]);
   const mainRef = useRef(null);
   const firstRender = useRef(true);
 
@@ -46,6 +56,7 @@ export default function AppShell() {
     <div
       className="app-shell min-h-screen text-ink"
       data-page={page.key}
+      {...background} {...colors} style={{ ...background.style, ...colors.style }}
       data-sidebar={sidebarCollapsed ? 'collapsed' : 'expanded'}
     >
       <a href="#main-content" className="skip-link">
@@ -60,6 +71,7 @@ export default function AppShell() {
       </aside>
 
       <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">
+        <AccountMenu compact />
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}

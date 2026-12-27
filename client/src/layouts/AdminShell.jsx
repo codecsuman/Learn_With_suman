@@ -1,3 +1,4 @@
+import { useWorkspaceColors } from '../utilities/useWorkspaceColors.js';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -6,8 +7,6 @@ import {
   LayoutDashboard,
   Layers,
   ListChecks,
-  Loader2,
-  LogOut,
   Menu,
   ShieldCheck,
   Database,
@@ -19,6 +18,10 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import Modal from '../components/Modal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { pageForPath } from '../config/pages.js';
+import { usePageBackground } from '../utilities/usePageBackground.js';
+import AccountMenu from '../components/AccountMenu.jsx';
+import PageColorPicker from '../components/PageColorPicker.jsx';
+import { usePreferences } from '../context/PreferencesContext.jsx';
 
 /** Only screens that exist are listed — no dead admin links. */
 const NAV_GROUPS = [
@@ -54,7 +57,7 @@ const NAV_GROUPS = [
   },
 ];
 
-function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
+function AdminSidebar({ onLogout, loggingOut, onNavigate }) {
   return (
     <div className="sidebar-content flex h-full flex-col gap-6 overflow-y-auto p-4">
       <Link to="/admin" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg px-1">
@@ -111,10 +114,8 @@ function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
       </div>
 
       <div className="app-shell-divider mt-auto space-y-2 border-t pt-4">
-        <div className="px-2 pb-1">
-          <p className="truncate text-xs font-medium text-ink">{owner?.displayName || owner?.username}</p>
-          <p className="text-xs text-muted">Signed in as owner</p>
-        </div>
+        <AccountMenu admin onNavigate={onNavigate} onLogout={onLogout} />
+        {loggingOut && <p role="status">Signing out…</p>}
 
         <Link
           to="/"
@@ -125,20 +126,7 @@ function AdminSidebar({ owner, onLogout, loggingOut, onNavigate }) {
           View as learner
         </Link>
 
-        <button
-          type="button"
-          onClick={onLogout}
-          disabled={loggingOut}
-          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted transition hover:bg-surface-2 hover:text-danger disabled:opacity-60"
-        >
-          {loggingOut ? (
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          ) : (
-            <LogOut size={14} aria-hidden="true" />
-          )}
-          {loggingOut ? 'Signing out…' : 'Log out'}
-        </button>
-
+        <PageColorPicker />
         <ThemeToggle />
       </div>
     </div>
@@ -152,6 +140,9 @@ export default function AdminShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const page = pageForPath(location.pathname);
+  const background = usePageBackground(page.key);
+  const colors = useWorkspaceColors(true);
+  const { preferences } = usePreferences();
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -160,19 +151,20 @@ export default function AdminShell() {
 
   const handleLogout = async () => {
     setLoggingOut(true);
-    await logout();
+    const signedOut = await logout();
     setLoggingOut(false);
-    navigate('/admin/login', { replace: true });
+    if (signedOut !== false) navigate('/admin/login', { replace: true });
   };
 
   return (
-    <div className="app-shell admin-shell min-h-screen text-ink" data-page={page.key}>
+    <div className="app-shell admin-shell min-h-screen text-ink" data-page={page.key} data-list-density={preferences.adminWorkspace.tableDensity} {...background} {...colors} style={{ ...background.style, ...colors.style }}>
       <a href="#admin-main" className="skip-link">Skip to content</a>
       <aside className="app-sidebar border-r backdrop-blur">
         <AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} />
       </aside>
 
       <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">
+        <AccountMenu admin compact onLogout={handleLogout} />
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}

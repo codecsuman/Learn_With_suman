@@ -29,12 +29,17 @@ rows are separate and not exported by the owner backup contract. See [content sc
 the root README for the endpoint/screen map.
 
 Base URL: `http://127.0.0.1:5000/api`
-Content type: `application/json; charset=utf-8`
+Content type: `application/json; charset=utf-8` (avatar upload accepts raw `image/png`, `image/jpeg` or `image/webp`)
 Auth: HttpOnly cookie `lms_session` for the owner **and** for registered learners (the token carries
-`kind: "owner" | "kind: user"`), plus the anonymous checkbox-only cookie `lms_guest` for signed-out
+`kind: "owner" | "user"` and `sv` sessionVersion), plus the anonymous checkbox-only cookie `lms_guest` for signed-out
 visitors. Public reads require no auth; owner-only routes require an owner session, learner routes accept
 either account kind, while checkbox progress writes require an account session or a valid signed guest
 cookie. Anyone can browse and keep session-scoped notes without an account.
+
+Account binding: signed-in browser sessions send `X-LWS-Account: <kind>:<id>` on protected requests.
+`requireOwner`, `requireAccount` and every `/api/account/*` route reject a mismatched value with
+`409 ACCOUNT_CHANGED`; `/api/auth/me` intentionally does not send/require the header so it can re-discover
+the current tab's session. `/api/account/*` responses set `Cache-Control: private, no-store`.
 
 ## Conventions
 
@@ -49,18 +54,25 @@ cookie. Anyone can browse and keep session-scoped notes without an account.
 
 | Code | HTTP | Meaning |
 | --- | --- | --- |
-| `VALIDATION_ERROR` | 400 | Body/query failed validation (`details.fields`) |
+| `VALIDATION_ERROR` | 400 | Body/query failed validation (`details.fields` or message) |
 | `INVALID_ID` | 400 | Malformed ObjectId |
 | `INVALID_ORDER` | 400 | Reorder list is not exactly the current sibling set |
-| `UNAUTHORIZED` | 401 | Missing or invalid session |
+| `INVALID_AVATAR` | 400 | Avatar is not a valid PNG/JPEG/WebP within size/dimension limits |
+| `INCORRECT_PASSWORD` | 400 | Current password verification failed |
+| `UNAUTHORIZED` | 401 | Missing or invalid session, or invalidated by `sessionVersion` |
 | `SESSION_EXPIRED` | 401 | Token expired; the cookie is cleared |
+| `FORBIDDEN` | 403 | Account kind lacks the permission (e.g. learner changing owner-only dashboard preferences) |
 | `FORBIDDEN_ORIGIN` | 403 | Write attempted from a non-allow-listed origin |
-| `NOT_FOUND` | 404 | Record or parent does not exist |
+| `NOT_FOUND` | 404 | Record, parent or avatar does not exist |
 | `ROUTE_NOT_FOUND` | 404 | No such endpoint |
 | `DUPLICATE` | 409 | Unique name/title conflict (`details.fields`) |
+| `USERNAME_TAKEN` | 409 | Registration username already exists (owner or learner) |
 | `HAS_CHILDREN` | 409 | Delete blocked by child records (`details.count`) |
-| `PAYLOAD_TOO_LARGE` | 413 | Body above limit |
+| `ACCOUNT_CHANGED` | 409 | `X-LWS-Account` does not match the cookie account, or concurrent password update lost CAS |
+| `PREFERENCE_CONFLICT` | 409 | Preference `revision` is stale or a concurrent create won |
+| `PAYLOAD_TOO_LARGE` | 413 | Body above limit (avatar upload limit is 2 MB) |
 | `TOO_MANY_ATTEMPTS` | 429 | Login rate limit (10 / 15 min / IP) or sign-up rate limit (10 / hour / IP) |
+| `RATE_LIMITED` | 429 | Sensitive account action limit (15 / 15 min / account, in-memory) |
 | `AUTH_NOT_CONFIGURED` | 503 | `JWT_SECRET` missing or too short |
 | `DB_UNAVAILABLE` | 503 | MongoDB not connected |
 
@@ -209,8 +221,8 @@ after a refresh or a direct link.
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/login` | `{ username, password }` | Dual login: resolves the owner first, then a registered learner. Sets the `lms_session` cookie. `401 UNAUTHORIZED` for a wrong password **and** an unknown username (same generic message for both account kinds). `400 VALIDATION_ERROR` when a field is missing. `429 TOO_MANY_ATTEMPTS` after 10 attempts / 15 min per IP. `403 FORBIDDEN_ORIGIN` for an unknown browser origin. |
-| `POST` | `/api/auth/register` | `{ username, password, displayName? }` | Public. Creates a registered learner and signs them in (`201` + session cookie). Username 3–60 chars, normalised (trimmed, NFKC, lower-case) and unique across **both** owners and learners (`409 DUPLICATE` when taken — owner usernames are blocked at sign-up). Password 8–72 chars. `displayName` ≤ 80 chars. `429 TOO_MANY_ATTEMPTS` after 10 attempts / hour per IP (counted before validation; a successful sign-up also counts). |
-| `GET` | `/api/auth/me` | — | `{ data: { account: { kind: "owner" \| "user", id, username, displayName, lastLoginAt }, owner: { … } } }` for owner sessions, `{ data: { account, user: { … } } }` for learner sessions. `401 UNAUTHORIZED`, or `SESSION_EXPIRED` for an expired token |
+| `POST` | `/api/auth/register` | `{ username, password, displayName? }` | Public. Creates a registered learner and signs them in (`201` + session cookie). Username 3–60 chars, normalised (trimmed, NFKC, lower-case) and unique across **both** owners and learners (`409 USERNAME_TAKEN` with `details.fields.username` when taken — owner usernames are blocked at sign-up). Password 8–72 UTF-8 bytes. `displayName` ≤ 80 chars. `429 TOO_MANY_ATTEMPTS` after 10 attempts / hour per IP (counted before validation; a successful sign-up also counts). |
+| `GET` | `/api/auth/me` | — | `{ data: { account: { kind: "owner" \| "user", id, username, displayName, lastLoginAt, hasAvatar, avatarVersion }, owner: { … } } }` for owner sessions, `{ data: { account, user: { … } } }` for learner sessions. `401 UNAUTHORIZED`, `SESSION_EXPIRED` for an expired token, or `UNAUTHORIZED` when `sessionVersion` changed |
 | `POST` | `/api/auth/logout` | — | `204`, clears `lms_session` |
 | `GET` | `/api/admin/stats` | — | Owner only. Real counts + the 5 most recently updated questions |
 | `GET` | `/api/admin/system` | — | Owner only. Read-only API version/uptime, database state/name, content registry counts/errors and owner-session status. Never returns secrets |
@@ -279,9 +291,14 @@ still counts and a successful sign-up also counts.
 
 ### Session token
 
-The cookie holds a 12 h HS256 JWT (`iss: learn-with-suman`, `sub: <account id>`, `kind: "owner" | "user"`).
-Tokens minted before this feature (no `kind`) are treated as owner sessions. It is never returned in the
-body and never readable from JavaScript. `Secure` is added when `NODE_ENV=production`.
+The cookie holds a 12 h HS256 JWT (`iss: learn-with-suman`, `sub: <account id>`, `kind: "owner" | "user"`, `sv: <sessionVersion>`).
+Tokens minted before this feature (no `kind`/`sv`) are treated as owner sessions with `sv: 0`. The token
+is verified against the account document on every protected request: a missing account, role mismatch or
+`sv` differing from the account's `sessionVersion` clears the cookie and returns `401 UNAUTHORIZED`
+(`Your session is no longer valid. Sign in again.`); expired tokens return `SESSION_EXPIRED`. Password
+change and session revoke increment `sessionVersion` and reissue a cookie for the current session. It is
+never returned in the body and never readable from JavaScript. `Secure` is added when
+`NODE_ENV=production`.
 
 ### Stats
 
@@ -306,6 +323,58 @@ body and never readable from JavaScript. `Secure` is added when `NODE_ENV=produc
 
 All counts are `countDocuments` results. `done`, `favorites` and `notes` read `studystates`; since
 Phases 8–10 they reflect the owner's real study state (`done: true`, `favorite: true`, non-empty `note`).
+
+## Account, profile, preferences and avatar endpoints (implemented)
+
+All routes below require a verified owner or learner session via `requireAccount`; guest tokens are
+rejected with `401`. Every response sets `Cache-Control: private, no-store`. A non-empty `X-LWS-Account`
+header must equal `<kind>:<id>` or the request is rejected with `409 ACCOUNT_CHANGED` before reading or
+writing data. Sensitive mutations (`PATCH /password`, `POST /sessions/revoke`, avatar `PUT`/`DELETE`) share
+an in-memory per-account limit of **15 requests / 15 minutes**, returning `429 RATE_LIMITED`.
+
+| Method | Path | Request | Success response / notes |
+| --- | --- | --- | --- |
+| `GET` | `/api/account/profile` | — | `{ data: { kind, profile } }` |
+| `PATCH` | `/api/account/profile` | Any subset of `{ displayName, fullName, bio, location, education, profession, website, githubUrl, linkedinUrl }` (strings) | `{ data: { kind, profile } }`. Unknown keys or non-strings → `400 VALIDATION_ERROR`. Trims values; length caps: `displayName` 80, `fullName` 100, `bio` 1000, `location` 100, `education`/`profession` 160, URL fields 300. Text URLs must be public `http(s)` with no embedded credentials; `githubUrl` host must be `github.com`; `linkedinUrl` host must be `linkedin.com` or `www.linkedin.com`. |
+| `GET` | `/api/account/preferences` | — | `{ data: { preferences, revision, updatedAt } }`. Missing row returns validated defaults with `revision: 0` and `updatedAt: null`. |
+| `PATCH` | `/api/account/preferences` | Exactly `{ revision, preferences }`; `revision` non-negative safe integer | Validates the full document with `shared/preferences.js`. `revision: 0` creates (`revision` becomes 1; duplicate create → `409 PREFERENCE_CONFLICT`); positive revision uses compare-and-swap `{ accountKind, accountId, revision }` and increments on success; stale/missing row → `409 PREFERENCE_CONFLICT`. A learner changing `adminWorkspace` from defaults → `403 FORBIDDEN`. Response `{ data: { preferences, revision, updatedAt } }`. |
+| `PATCH` | `/api/account/password` | `{ currentPassword, newPassword }` | `newPassword` 8+ chars and ≤ 72 UTF-8 bytes, different from current. Wrong current password → `400 INCORRECT_PASSWORD`; concurrent password write loses hash compare-and-swap → `409 ACCOUNT_CHANGED`. Increments `sessionVersion`, sets a fresh `lms_session` cookie, returns `{ data: { message } }`. |
+| `POST` | `/api/account/sessions/revoke` | `{ currentPassword }` | `400 INCORRECT_PASSWORD` when wrong. Increments `sessionVersion`, sets a fresh cookie for this session and invalidates other sessions. `{ data: { message } }`. |
+| `PUT` | `/api/account/avatar` | Raw binary body, `Content-Type: image/png`, `image/jpeg` or `image/webp` | Max 2 MB (`413 PAYLOAD_TOO_LARGE`), PNG/JPEG/WebP signature/container validated, dimensions ≤ 4096×4096, SVG/animated/other input rejected with `400 INVALID_AVATAR`. Atomically upserts avatar bytes plus metadata (`avatarPresent: true`, increments `avatarVersion`). `{ data: { message } }`. |
+| `GET` | `/api/account/avatar` | — | Binary avatar for the current account; `404 NOT_FOUND` when none. Headers include `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`, `Content-Disposition: inline; filename="avatar"`. |
+| `DELETE` | `/api/account/avatar` | — | Removes avatar bytes and sets `avatarPresent: false`, increments `avatarVersion`. `204`. |
+| `GET` | `/api/account/stats` | — | Real private study summary: `{ data: { completedQuestions, completedTopics, favorites, notes, reviewed, activity } }`; `activity` has up to 10 latest rows `{ label, href, done, updatedAt }`. Missing/deleted content is labelled archived and links to `/courses`. |
+| `GET` | `/api/account/export` | — | `{ data: { version: 1, exportedAt, kind, profile, questions, articles, boards, preferences } }`. Includes profile, question/content study rows, note boards and preferences; never includes password hashes, session tokens or avatar bytes. `Cache-Control: no-store`. |
+
+Profile object shape:
+
+```json
+{
+  "data": {
+    "kind": "user",
+    "profile": {
+      "id": "…",
+      "username": "suman-learner",
+      "displayName": "Suman",
+      "fullName": "",
+      "bio": "",
+      "location": "",
+      "education": "",
+      "profession": "",
+      "website": "",
+      "githubUrl": "",
+      "linkedinUrl": "",
+      "createdAt": "…",
+      "updatedAt": "…",
+      "hasAvatar": false
+    }
+  }
+}
+```
+
+`profile.hasAvatar` is computed from the current account's `accountavatars` row. `displayName` remains the
+original owner/learner field; the other profile fields live under `profile.*` in MongoDB and are expanded
+as flat fields in the API response.
 
 ## Phase 3 endpoints (implemented)
 

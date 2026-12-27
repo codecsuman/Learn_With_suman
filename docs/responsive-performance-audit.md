@@ -1,3 +1,5 @@
+> Historical audit record. See [the December 2026 website audit](website-audit.md) and the root README for the current implementation and verification results.
+
 # Phase 0 — Learn With Suman responsive and performance audit
 
 Audit date: 2026-12-19. Scope: current working tree, including the owner's existing uncommitted changes. This is the approval-stage report; no application source, configuration, dependency, content, or tracked documentation was changed. The production build regenerated ignored client/dist files. Temporary browser scripts, screenshots and reports were written outside the repository. Tests wrote only to isolated test databases; no real owner account or production records were used. No branch, commit, push or deployment was made.
@@ -155,7 +157,7 @@ The IDs above are disposable fixture IDs, except for the real file-course articl
 
 The known interaction checks are recorded separately: learner drawer entry focus stays on its background trigger; resizing the open drawer to desktop leaves body overflow hidden; Escape from the initial trigger closes the learner drawer; question export menu fits at 320px; the confirmation dialog focuses Cancel; Markdown textarea lacks a label; Markdown dialog at 568x320 extends to 386px and clips its footer. Admin drawer equivalence is established by matching source behavior and needs a dedicated interaction regression.
 
-Raw evidence: [baseline.json](./baseline.json). Screenshots use light-WIDTH-INDEX.png / dark-WIDTH-INDEX.png, where indices are 0=Home, 2=course overview, 3=article, 7=Search, 12=admin dashboard, 13=Content Manager, 20=new question editor, 23=login. Supplemental dialog screenshot: ../lws-responsive-audit-RsMHPx/markdown-landscape-568x320.png. Supplemental interaction JSON: ../lws-responsive-audit-EDumqk/interactions.json.
+Raw evidence: [baseline.json](../artifacts/responsive/before/baseline.json). Screenshots use light-WIDTH-INDEX.png / dark-WIDTH-INDEX.png, where indices are 0=Home, 2=course overview, 3=article, 7=Search, 12=admin dashboard, 13=Content Manager, 20=new question editor, 23=login. Supplemental dialog screenshot: ../lws-responsive-audit-RsMHPx/markdown-landscape-568x320.png. Supplemental interaction JSON: ../lws-responsive-audit-EDumqk/interactions.json.
 
 ## Implementation outcome (2026-12-20)
 

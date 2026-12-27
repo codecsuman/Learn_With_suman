@@ -1,0 +1,108 @@
+/* One renderer, with colour ownership independent of page/component accents. */
+[data-page] {
+  --page-bg-foundation: var(--bg-light-foundation);
+  --page-bg-primary: var(--bg-light-ocean);
+  --page-bg-secondary: var(--bg-light-ocean-end);
+  --page-bg-glow: var(--bg-light-ocean-glow);
+  --page-bg-ambient: var(--bg-light-ocean-glow);
+  --page-bg-primary-opacity: 1;
+  --page-bg-secondary-opacity: 1;
+  --page-bg-glow-opacity: 0.18;
+  --page-bg-ambient-opacity: 0.05;
+  --page-bg-angle: 145deg;
+  --page-bg-glow-x: 90%;
+  --page-bg-glow-y: 0%;
+  --page-bg-ambient-x: 5%;
+  --page-bg-ambient-y: 90%;
+  --bg-intensity: 1;
+  --bg-glow-intensity: 1;
+  --bg-mobile: 1;
+  --bg-glow-layer: radial-gradient(ellipse at var(--page-bg-glow-x) var(--page-bg-glow-y), rgb(var(--page-bg-glow) / calc(var(--page-bg-glow-opacity) * var(--bg-glow-intensity) * var(--bg-mobile))), transparent 58%);
+  --bg-ambient-layer: radial-gradient(ellipse at var(--page-bg-ambient-x) var(--page-bg-ambient-y), rgb(var(--page-bg-ambient) / calc(var(--page-bg-ambient-opacity) * var(--bg-glow-intensity) * var(--bg-mobile))), transparent 65%);
+  --bg-pattern-layer: linear-gradient(transparent, transparent);
+  --bg-pattern-second: linear-gradient(transparent, transparent);
+  --bg-pattern-size: auto;
+}
+.dark [data-page] {
+  --page-bg-foundation: var(--bg-dark-foundation);
+  --page-bg-primary-opacity: 0.32;
+  --page-bg-secondary-opacity: 0.10;
+  --page-bg-glow-opacity: 0.035;
+  --page-bg-ambient-opacity: 0.015;
+}
+[data-page^='admin-'], [data-page='question-editor'] {
+  --page-bg-glow-opacity: 0.08;
+  --page-bg-ambient-opacity: 0.025;
+}
+.dark [data-page^='admin-'], .dark [data-page='question-editor'] {
+  --page-bg-primary-opacity: 0.20;
+  --page-bg-secondary-opacity: 0.06;
+  --page-bg-glow-opacity: 0.025;
+  --page-bg-ambient-opacity: 0.01;
+}
+[data-page='lesson-reader'], [data-page='question'], [data-page='settings'], [data-page='admin-settings'] {
+  --page-bg-glow-opacity: 0.04;
+  --page-bg-ambient-opacity: 0.015;
+}
+.dark [data-page='lesson-reader'], .dark [data-page='question'] {
+  --page-bg-primary-opacity: 0.16;
+  --page-bg-secondary-opacity: 0.04;
+  --page-bg-glow-opacity: 0.015;
+  --page-bg-ambient-opacity: 0.005;
+}
+html:not(.dark) [data-page='lesson-reader'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-reading);
+  --page-bg-secondary: var(--bg-light-reading-end);
+  --page-bg-glow: var(--bg-light-reading-glow);
+}
+.app-shell[data-bg], .auth-page[data-bg], .theme-preview[data-bg], .background-swatch[data-bg] {
+  background-color: rgb(var(--page-bg-foundation));
+  background-image: var(--bg-pattern-layer), var(--bg-pattern-second), var(--bg-glow-layer), var(--bg-ambient-layer), linear-gradient(var(--page-bg-angle), rgb(var(--page-bg-primary) / calc(var(--page-bg-primary-opacity) * var(--bg-intensity))), rgb(var(--page-bg-secondary) / calc(var(--page-bg-secondary-opacity) * var(--bg-intensity))));
+  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-size: var(--bg-pattern-size), var(--bg-pattern-size), auto, auto, auto;
+  background-attachment: scroll;
+}
+[data-bg-effect='gradient'], [data-bg-effect='minimal'] {
+  --bg-glow-layer: linear-gradient(transparent, transparent);
+  --bg-ambient-layer: linear-gradient(transparent, transparent);
+}
+[data-bg-effect='spotlight'] { --bg-ambient-layer: linear-gradient(transparent, transparent); }
+[data-bg-effect='mesh'] { --page-bg-ambient-x: 65%; --page-bg-ambient-y: 75%; }
+[data-bg-effect='grid'] {
+  --bg-pattern-layer: linear-gradient(rgb(var(--page-bg-glow) / 0.025) 1px, transparent 1px);
+  --bg-pattern-second: linear-gradient(90deg, rgb(var(--page-bg-glow) / 0.025) 1px, transparent 1px);
+  --bg-pattern-size: 32px 32px;
+}
+[data-bg-position='top-left'] { --page-bg-glow-x: 0%; --page-bg-glow-y: 0%; }
+[data-bg-position='top-center'] { --page-bg-glow-x: 50%; --page-bg-glow-y: 0%; }
+[data-bg-position='top-right'] { --page-bg-glow-x: 100%; --page-bg-glow-y: 0%; }
+[data-bg-position='center'] { --page-bg-glow-x: 50%; --page-bg-glow-y: 50%; }
+[data-bg-position='bottom-left'] { --page-bg-glow-x: 0%; --page-bg-glow-y: 100%; }
+[data-bg-position='bottom-right'] { --page-bg-glow-x: 100%; --page-bg-glow-y: 100%; }
+[data-bg-direction='diagonal'] { --page-bg-angle: 145deg; }
+[data-bg-direction='reverse'] { --page-bg-angle: 35deg; }
+[data-bg-direction='horizontal'] { --page-bg-angle: 90deg; }
+[data-bg-direction='vertical'] { --page-bg-angle: 180deg; }
+[data-bg-legacy='true'] {
+  --bg-glow-layer: linear-gradient(transparent, transparent);
+  --bg-ambient-layer: linear-gradient(transparent, transparent);
+  --bg-pattern-layer: linear-gradient(transparent, transparent);
+  --bg-pattern-second: linear-gradient(transparent, transparent);
+  --page-bg-secondary: var(--page-bg-primary);
+  --page-bg-secondary-opacity: var(--page-bg-primary-opacity);
+}
+[data-bg='neutral-dark'], [data-bg='neutral-light'], html[data-decorations='off'] [data-bg] {
+  --bg-glow-layer: linear-gradient(transparent, transparent);
+  --bg-ambient-layer: linear-gradient(transparent, transparent);
+  --bg-pattern-layer: linear-gradient(transparent, transparent);
+  --bg-pattern-second: linear-gradient(transparent, transparent);
+  --page-bg-primary-opacity: 0;
+  --page-bg-secondary-opacity: 0;
+}
+html:not(.dark) .app-shell[data-bg='classic-light'], html:not(.dark) .auth-page[data-bg='classic-light'], html:not(.dark) .theme-preview[data-bg='classic-light'] {
+  background-color: rgb(var(--pg-bg));
+  background-image: radial-gradient(1100px 560px at 8% -12%, rgb(var(--pg-grad-start) / 0.72), transparent 62%), radial-gradient(960px 520px at 100% 0%, rgb(var(--pg-grad-end) / 0.62), transparent 58%), linear-gradient(180deg, rgb(var(--pg-bg)), rgb(var(--pg-bg-2)));
+}
+html[data-decorations='off'] .app-shell[data-bg='classic-light'], html[data-decorations='off'] .auth-page[data-bg='classic-light'] { background-image: none; }
+@media (max-width: 639px) { [data-page] { --bg-mobile: 0.65; } }
+@media (prefers-reduced-motion: reduce) { [data-bg] { transition: none; } }

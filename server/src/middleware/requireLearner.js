@@ -2,6 +2,7 @@ import { env } from '../config/env.js';
 import { Owner } from '../models/Owner.js';
 import { User } from '../models/User.js';
 import {
+  assertAccountBinding,
   clearSessionCookieOptions,
   verifyGuestToken,
   verifySessionToken,
@@ -44,11 +45,12 @@ export const requireLearner = asyncHandler(async (req, res, next) => {
 
     const Model = kind === 'owner' ? Owner : User;
     const account = await Model.findById(payload.sub);
-    if (!account) {
+    if (!account || (payload.sv ?? 0) !== (account.sessionVersion ?? 0)) {
       res.clearCookie(env.cookieName, clearSessionCookieOptions());
       return next(unauthorized('Your session is no longer valid. Sign in again.'));
     }
 
+    assertAccountBinding(req, kind, account._id);
     req.account = { kind, id: String(account._id), doc: account };
     if (kind === 'owner') req.owner = account;
     else req.user = account;

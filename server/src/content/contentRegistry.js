@@ -1,4 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
+import { readFileSync, readdirSync, watch } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
@@ -22,6 +23,23 @@ export const defaultContentRoot = process.env.CONTENT_ROOT?.trim()
 const keyPattern = /^[a-z0-9][a-z0-9-]{0,119}$/;
 export const sortContent = (a, b) => (a.order - b.order) || a.id.localeCompare(b.id);
 
+// Bounded lazy body cache. Rendered HTML + plain text + raw Markdown for file
+// articles share a byte budget; beyond it the oldest payloads are evicted (LRU by
+// scan order / access) and re-materialised on demand through non-enumerable
+// getters, so API list payloads stay body-free and memory stays bounded.
+// Read lazily so tests can lower the budget at runtime.
+const bodyCacheMaxBytes = () =>
+  Number.parseInt(process.env.CONTENT_BODY_CACHE_BYTES ?? '', 10) || 8 * 1024 * 1024;
+const byteLength = (value) => Buffer.byteLength(value ?? '', 'utf8');
+
+// Optional resolver so the server (with a live MongoDB connection) can verify that
+// a file entity's 24-hex parentRef points at a real skill/module of the expected
+// kind. The `content:validate` CLI has no connection and therefore skips the check.
+let dbParentResolver = null;
+export function setDbParentResolver(resolver) {
+  dbParentResolver = resolver ?? null;
+}
+
 // JSON is a YAML subset. Simple YAML scalar fields and string lists are also accepted.
 export function parseMetadata(input) {
   if (input.trim().startsWith('{')) return JSON.parse(input);
@@ -44,21 +62,141 @@ export function parseMetadata(input) {
   return data;
 }
 
+/** Parent kinds accepted for each container/article kind (file-side hierarchy). */
+const validParentsFor = (kind) => {
+  if (kind === 'part') return ['skill'];
+  if (kind === 'group') return ['module'];
+  if (kind === 'module') return ['skill', 'part'];
+  return ['module', 'group']; // article
+};
+
+/** Kinds a 24-hex database parentRef may point at, given the child kind. */
+const dbParentKindsFor = (kind) => {
+  if (kind === 'article') return ['module'];
+  if (kind === 'group') return ['module'];
+  if (kind === 'part') return ['skill'];
+  if (kind === 'module') return ['skill'];
+  return [];
+};
+
 export class ContentRegistry {
-  constructor(root = contentRoot) { this.root = root; this.entities = new Map(); this.errors = []; this.scannedAt = 0; this.pending = null; this.cache = new Map(); }
+  constructor(root = contentRoot) {
+    this.root = root;
+    this.entities = new Map();
+    this.errors = [];
+    this.scannedAt = 0;
+    this.pending = null;
+    this.cache = new Map();
+    this.parentCache = new Map();
+    this.changeListeners = new Set();
+  }
   async refresh(force = false) {
     if (this.pending) return this.pending;
     if (!force && Date.now() - this.scannedAt < 2000) return;
     this.pending = this.scan().finally(() => { this.pending = null; });
     return this.pending;
   }
+
+  /** Subscribe to watcher-driven refresh notifications. Returns an unsubscribe fn. */
+  onChange(listener) {
+    this.changeListeners.add(listener);
+    return () => this.changeListeners.delete(listener);
+  }
+
+  emitChange(info) {
+    for (const listener of [...this.changeListeners]) {
+      try { listener(info); } catch { /* one bad listener must not break the stream */ }
+    }
+  }
+
+  /**
+   * Resolve a database parent reference through the optional resolver.
+   * Returns true (exists with an accepted kind), false (missing/incorrect) or
+   * null (no resolver / connection unavailable → skip validation). Cached per scan.
+   */
+  async resolveDbParent(id, expectedKinds) {
+    if (!dbParentResolver) return null;
+    const key = `${id}|${expectedKinds.join(',')}`;
+    if (this.parentCache.has(key)) return this.parentCache.get(key);
+    let result = null;
+    try {
+      result = await dbParentResolver(id, expectedKinds);
+      if (result !== true && result !== false) result = null;
+    } catch {
+      result = null;
+    }
+    this.parentCache.set(key, result);
+    return result;
+  }
+
+  /**
+   * Render (or re-render after budget eviction) one article body.
+   * Reads synchronously from disk only when the payload was evicted.
+   */
+  materializeBody(relative) {
+    const entry = this.cache.get(relative);
+    if (!entry) return { html: '', plain: '' };
+    if (entry.html !== undefined) return { html: entry.html, plain: entry.plain };
+    let raw = entry.raw;
+    if (raw === undefined) {
+      try {
+        const file = readFileSync(path.join(this.root, relative), 'utf8');
+        const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(file);
+        raw = match ? match[2] : '';
+      } catch {
+        return { html: '', plain: '' };
+      }
+      entry.raw = raw;
+    }
+    const html = sanitizeAnswerHtml(marked.parse(raw));
+    const plain = parse(html).textContent;
+    entry.html = html;
+    entry.plain = plain;
+    entry.bytes = byteLength(entry.raw) + byteLength(html) + byteLength(plain);
+    this.enforceBodyBudget(relative);
+    // Touch so this entry becomes the newest for future eviction decisions.
+    this.cache.delete(relative);
+    this.cache.set(relative, entry);
+    return { html, plain };
+  }
+
+  /** Evict the oldest body payloads until the shared byte budget is respected. */
+  enforceBodyBudget(excludeKey) {
+    const maxBytes = bodyCacheMaxBytes();
+    let total = 0;
+    for (const entry of this.cache.values()) total += entry.bytes ?? 0;
+    if (total <= maxBytes) return;
+    for (const [key, entry] of this.cache) {
+      if (total <= maxBytes) break;
+      if (key === excludeKey || !entry.bytes) continue;
+      total -= entry.bytes;
+      entry.raw = undefined;
+      entry.html = undefined;
+      entry.plain = undefined;
+      entry.bytes = 0;
+    }
+  }
+
+  /** Attach non-enumerable lazy body accessors (never appear in `{...entity}` copies). */
+  attachBodyAccessors(entity, relative) {
+    Object.defineProperty(entity, 'answerHtml', {
+      configurable: true, enumerable: false,
+      get: () => this.materializeBody(relative).html,
+    });
+    Object.defineProperty(entity, 'plainText', {
+      configurable: true, enumerable: false,
+      get: () => this.materializeBody(relative).plain,
+    });
+  }
+
   async scan() {
     const next = new Map(); const errors = []; const seen = new Set(); const activePaths = new Set();
+    this.parentCache = new Map();
     const walk = async (dir, parent = null) => {
       let entries;
       try { entries = await readdir(dir, { withFileTypes: true }); }
       catch (error) { if (error.code === 'ENOENT') return; throw error; }
-      const config = ['skill.json', 'part.json', 'module.json'].find(name => entries.some(e => e.name === name && e.isFile() && !e.isSymbolicLink()));
+      const config = ['skill.json', 'group.json', 'part.json', 'module.json'].find(name => entries.some(e => e.name === name && e.isFile() && !e.isSymbolicLink()));
       const load = async (name, kind, inherited) => {
         const full = path.join(dir, name); const relative = path.relative(this.root, full).split(path.sep).join('/');
         try {
@@ -91,13 +229,31 @@ export class ContentRegistry {
           seen.add(id);
           const entity = { ...meta, contentStatus, id, kind, source: 'file', parentRef: meta.parentRef ?? inherited, sourcePath: relative, capabilities: { editContent: false, deleteContent: false } };
           if (kind !== 'skill' && !/^(file:[a-z0-9][a-z0-9-]{0,119}|[a-f\d]{24})$/.test(entity.parentRef ?? '')) throw new Error('Missing or invalid parentRef.');
-          if (kind === 'article') {
-            entity.answerHtml = sanitizeAnswerHtml(marked.parse(body));
-            if (contentStatus === 'published' && isBlankAnswer(entity.answerHtml)) throw new Error('Published articles require learning content.');
-            entity.plainText = parse(entity.answerHtml).textContent;
-            entity.readingTimeMinutes = Math.max(1, Math.ceil(entity.plainText.split(/\s+/).length / 200));
+          // External MongoDB parents are verified only when a resolver is installed
+          // (the API server); the standalone validator skips this check.
+          if (kind !== 'skill' && /^[a-f\d]{24}$/.test(entity.parentRef ?? '')) {
+            const exists = await this.resolveDbParent(entity.parentRef, dbParentKindsFor(kind));
+            if (exists === false) throw new Error('Missing MongoDB parent reference or incorrect parent type.');
           }
-          this.cache.set(relative, { signature: `${info.mtimeMs}:${info.size}`, inherited, entity });
+          let html; let plainText;
+          if (kind === 'article') {
+            html = sanitizeAnswerHtml(marked.parse(body));
+            if (contentStatus === 'published' && isBlankAnswer(html)) throw new Error('Published articles require learning content.');
+            plainText = parse(html).textContent;
+            entity.readingTimeMinutes = Math.max(1, Math.ceil(plainText.split(/\s+/).length / 200));
+          }
+          const entry = { signature: `${info.mtimeMs}:${info.size}`, inherited, entity };
+          if (kind === 'article') {
+            entry.raw = body;
+            entry.html = html;
+            entry.plain = plainText;
+            entry.bytes = byteLength(body) + byteLength(html) + byteLength(plainText);
+            this.attachBodyAccessors(entity, relative);
+            this.cache.set(relative, entry);
+            this.enforceBodyBudget(relative);
+          } else {
+            this.cache.set(relative, entry);
+          }
           next.set(id, entity); return id;
         } catch (error) {
           errors.push({ path: relative, message: error.message });
@@ -109,7 +265,7 @@ export class ContentRegistry {
       if (config) parent = await load(config, config.split('.')[0], parent);
       for (const entry of entries.sort((a,b) => a.name.localeCompare(b.name))) {
         if (entry.isSymbolicLink()) continue;
-        if (entry.isDirectory() && entry.name !== 'assets') await walk(path.join(dir, entry.name), parent);
+        if (entry.isDirectory() && entry.name !== 'assets' && entry.name !== 'shared-assets') await walk(path.join(dir, entry.name), parent);
         else if (entry.isFile() && entry.name.endsWith('.md')) await load(entry.name, 'article', parent);
       }
     };
@@ -117,7 +273,7 @@ export class ContentRegistry {
     for (const entity of next.values()) {
       if (!entity.parentRef?.startsWith('file:')) continue;
       const parent = next.get(entity.parentRef);
-      const valid = entity.kind === 'part' ? ['skill'] : entity.kind === 'module' ? ['skill','part'] : ['module'];
+      const valid = validParentsFor(entity.kind);
       if (!parent || !valid.includes(parent.kind)) { errors.push({ path: entity.sourcePath, message: 'Missing parent or incorrect parent type.' }); next.delete(entity.id); }
     }
     for (const key of this.cache.keys()) if (!activePaths.has(key)) this.cache.delete(key);
@@ -142,9 +298,79 @@ export class ContentRegistry {
     return [...this.entities.values()].filter(e => owner || this.published(e)).sort(sortContent).map(e => {
       const result = { ...e };
       if (!owner) delete result.sourcePath;
-      if (!bodies) { delete result.answerHtml; delete result.plainText; }
+      if (bodies && e.kind === 'article') {
+        // Materialise explicitly; the lazy accessors are non-enumerable.
+        result.answerHtml = e.answerHtml;
+        result.plainText = e.plainText;
+      }
       return result;
     });
   }
 }
 export const contentRegistry = new ContentRegistry(defaultContentRoot);
+
+// ---------------------------------------------------------------------------
+// Filesystem watcher: debounced refresh + change events that drive the SSE
+// push-refresh stream. Recursive fs.watch is used where the platform supports
+// it; otherwise every directory under the content root is watched and the
+// fallback watchers are re-attached after each refresh so new directories are
+// covered too.
+// ---------------------------------------------------------------------------
+let contentWatcherStop = null;
+
+export function startContentWatcher({ root = defaultContentRoot, debounceMs = 400 } = {}) {
+  if (contentWatcherStop) return contentWatcherStop;
+  let timer = null;
+  let watchers = [];
+  let stopped = false;
+  let recursive = true;
+
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(fire, debounceMs);
+  };
+
+  const fire = async () => {
+    if (stopped) return;
+    try {
+      await contentRegistry.refresh(true);
+      contentRegistry.emitChange({ scannedAt: contentRegistry.scannedAt, count: contentRegistry.entities.size });
+    } catch { /* refresh failures surface through registry.errors */ }
+    if (!recursive) attachAll();
+  };
+
+  const attachAll = () => {
+    for (const w of watchers) { try { w.close(); } catch { /* already closed */ } }
+    watchers = [];
+    if (recursive) {
+      try {
+        watchers.push(watch(root, { recursive: true }, schedule));
+        return;
+      } catch {
+        recursive = false;
+      }
+    }
+    const walk = (directory) => {
+      let entries;
+      try { entries = readdirSync(directory, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries) {
+        if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+        const child = path.join(directory, entry.name);
+        try { watchers.push(watch(child, schedule)); } catch { /* unreadable dir */ }
+        walk(child);
+      }
+    };
+    walk(root);
+  };
+
+  attachAll();
+
+  contentWatcherStop = () => {
+    stopped = true;
+    clearTimeout(timer);
+    for (const w of watchers) { try { w.close(); } catch { /* already closed */ } }
+    watchers = [];
+    contentWatcherStop = null;
+  };
+  return contentWatcherStop;
+}

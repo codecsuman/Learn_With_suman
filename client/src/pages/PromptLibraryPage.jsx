@@ -114,9 +114,9 @@ export default function PromptLibraryPage() {
       <form
         role="search"
         onSubmit={(event) => event.preventDefault()}
-        className="mt-6 rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
+        className="workspace-filters mt-6 rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
       >
-        <div className="relative">
+        <div className="workspace-field relative">
           <label htmlFor="prompts-search" className="sr-only">
             Search prompt titles
           </label>
@@ -132,7 +132,7 @@ export default function PromptLibraryPage() {
             onChange={(event) => setInput(event.target.value)}
             placeholder="Search prompt titles…"
             autoComplete="off"
-            className="h-10 w-full rounded-lg border border-line bg-bg pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 [&::-webkit-search-cancel-button]:hidden"
+            className="workspace-input h-10 w-full rounded-lg border border-line bg-bg pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 [&::-webkit-search-cancel-button]:hidden"
           />
           {input && (
             <button

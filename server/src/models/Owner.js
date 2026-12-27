@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { normalizeKey } from '../utils/normalize.js';
+import { accountFields } from './accountFields.js';
 
 /**
  * The single owner account. There is no registration endpoint: it is created
@@ -7,6 +8,7 @@ import { normalizeKey } from '../utils/normalize.js';
  */
 const ownerSchema = new mongoose.Schema(
   {
+    ...accountFields,
     username: {
       type: String,
       required: [true, 'Username is required.'],

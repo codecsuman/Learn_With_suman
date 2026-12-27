@@ -14,7 +14,7 @@ export default function EmptyState({
   return (
     <div
       className={[
-        'flex flex-col items-center justify-center rounded-card border border-dashed border-line bg-surface px-6 py-12 text-center',
+        'workspace-empty flex flex-col items-center justify-center rounded-card border border-dashed border-line bg-surface px-6 py-12 text-center',
         className,
       ]
         .filter(Boolean)

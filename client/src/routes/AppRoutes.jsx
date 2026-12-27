@@ -1,12 +1,13 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import AppShell from '../layouts/AppShell.jsx';
-import AdminShell from '../layouts/AdminShell.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import RequireOwner from '../components/RequireOwner.jsx';
+import RequireAccount from '../components/RequireAccount.jsx';
 import NotFoundBlock from '../components/NotFoundBlock.jsx';
 
 const CoursesPage = lazy(() => import('../pages/CoursesPage.jsx'));
+const AdminShell = lazy(() => import('../layouts/AdminShell.jsx'));
 const ContentManagerPage = lazy(() => import('../pages/admin/ContentManagerPage.jsx'));
 const ApiStatusPage = lazy(() => import('../pages/admin/ApiStatusPage.jsx'));
 const SkillPage = lazy(() => import('../pages/SkillPage.jsx'));
@@ -27,6 +28,8 @@ const QuestionsAdminPage = lazy(() => import('../pages/admin/QuestionsAdminPage.
 const AdminBackupPage = lazy(() => import('../pages/admin/AdminBackupPage.jsx'));
 const AdminImportPage = lazy(() => import('../pages/admin/AdminImportPage.jsx'));
 const QuestionEditorPage = lazy(() => import('../pages/admin/QuestionEditorPage.jsx'));
+const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'));
+const SettingsPage = lazy(() => import('../pages/SettingsPage.jsx'));
 
 function LazyPage({ component: Component }) {
   return <Suspense fallback={<p role="status" className="p-4 text-sm text-muted">Loading page…</p>}><Component /></Suspense>;
@@ -48,6 +51,8 @@ export default function AppRoutes() {
         <Route path="prompts" element={<LazyPage component={PromptLibraryPage} />} />
         <Route path="favorites" element={<LazyPage component={FavoritesPage} />} />
         <Route path="revision" element={<LazyPage component={RevisionPage} />} />
+        <Route path="profile" element={<RequireAccount><LazyPage component={ProfilePage} /></RequireAccount>} />
+        <Route path="settings/:section?" element={<RequireAccount><LazyPage component={SettingsPage} /></RequireAccount>} />
         <Route path="*" element={<LazyPage component={NotFoundPage} />} />
       </Route>
 
@@ -60,12 +65,14 @@ export default function AppRoutes() {
         path="/admin"
         element={
           <RequireOwner>
-            <AdminShell />
+            <Suspense fallback={<p role="status" className="p-4 text-sm text-muted">Loading admin workspace…</p>}><AdminShell /></Suspense>
           </RequireOwner>
         }
       >
         <Route index element={<LazyPage component={AdminDashboardPage} />} />
         <Route path="learners" element={<LazyPage component={AdminLearnersPage} />} />
+        <Route path="profile" element={<LazyPage component={ProfilePage} />} />
+        <Route path="settings/:section?" element={<LazyPage component={SettingsPage} />} />
         <Route path="content" element={<LazyPage component={ContentManagerPage} />} />
         <Route path="api" element={<LazyPage component={ApiStatusPage} />} />
         <Route path="skills" element={<LazyPage component={SkillsAdminPage} />} />

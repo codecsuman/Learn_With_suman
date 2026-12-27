@@ -22,13 +22,15 @@ export const listQuestions = ({ moduleId } = {}, signal) =>
 export const getQuestion = (questionId, signal) =>
   api.get(`/questions/${questionId}`, { signal }).then(unwrap);
 
-export const searchLibrary = ({ q, skillId, moduleId } = {}, signal) =>
+export const searchLibrary = ({ q, skillId, moduleId, limit, offset } = {}, signal) =>
   api
     .get('/search', {
       params: {
         q,
         ...(skillId ? { skillId } : {}),
         ...(moduleId ? { moduleId } : {}),
+        ...(limit ? { limit } : {}),
+        ...(offset ? { offset } : {}),
       },
       signal,
     })

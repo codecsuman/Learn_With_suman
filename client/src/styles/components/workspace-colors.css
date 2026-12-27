@@ -1,0 +1,127 @@
+/* Local text tokens follow each chosen surface, including extreme custom colors. */
+.app-sidebar, .app-drawer-panel {
+  background-color: rgb(var(--wc-sidebar, var(--_sidebar-from-pref, var(--pg-sidebar-bg))));
+}
+.app-shell[data-color-sidebar='true'] :is(.app-sidebar, .app-drawer-panel, .app-mobile-header, .app-mobile-nav) {
+  --text: var(--wc-sidebar-ink);
+  --muted: var(--wc-sidebar-ink);
+  --pg-ink: var(--wc-sidebar-ink);
+  --panel-ink: var(--wc-sidebar-ink);
+  --surface: var(--wc-sidebar);
+  --surface-2: var(--wc-sidebar);
+  --pg-soft: var(--wc-sidebar);
+  --pg-hover: var(--wc-sidebar);
+  background: rgb(var(--wc-sidebar));
+}
+.app-shell[data-color-header='true'] .page-header {
+  --text: var(--wc-header-ink);
+  --muted: var(--wc-header-ink);
+  --pg-ink: var(--wc-header-ink);
+  --panel-ink: var(--wc-header-ink);
+  --surface: var(--wc-header);
+  background: rgb(var(--wc-header));
+}
+.app-shell[data-color-stats='true'] .workspace-stat {
+  --text: var(--wc-stats-ink);
+  --muted: var(--wc-stats-ink);
+  --panel-ink: var(--wc-stats-ink);
+  --surface: var(--wc-stats);
+}
+.app-shell[data-color-cards='true'] .surface-card {
+  --text: var(--wc-cards-ink);
+  --muted: var(--wc-cards-ink);
+  --panel-ink: var(--wc-cards-ink);
+  --surface: var(--wc-cards);
+  --surface-2: var(--wc-cards);
+}
+/* Keep labels readable on arbitrary panel colors; button labels retain on-accent. */
+.app-shell :is(.app-sidebar, .app-drawer-panel, .page-header, .workspace-stat, .surface-card) .text-accent {
+  color: rgb(var(--panel-ink, var(--accent)));
+}
+.app-shell[data-color-sidebar='true'] :is(.app-sidebar, .app-drawer-panel) .page-tile,
+.app-shell[data-color-header='true'] .page-header .page-tile {
+  color: rgb(var(--panel-ink));
+  background: transparent;
+}
+.app-shell[data-color-sidebar='true'] :is(.app-sidebar, .app-drawer-panel) [aria-current='page'] {
+  background: rgb(var(--panel-ink) / 0.12);
+  border-color: rgb(var(--panel-ink));
+}
+.app-shell[data-color-cards='true'] .settings-nav a.selected,
+.app-shell[data-color-cards='true'] .surface-card .theme-options label:has(:checked) {
+  color: rgb(var(--panel-ink));
+  background: rgb(var(--panel-ink) / 0.12);
+}
+.app-shell[data-color-cards='true'] .surface-card .group-hover\:text-accent {
+  color: rgb(var(--panel-ink));
+}
+.app-shell[data-color-stats='true'] .workspace-stat .bg-accent-soft,
+.app-shell[data-color-cards='true'] .surface-card :is(.bg-accent-soft, .bg-surface-2) {
+  background: rgb(var(--panel-ink) / 0.08);
+}
+.app-shell .workspace-stat { background-color: rgb(var(--wc-stats, var(--surface))); }
+.app-shell .surface-card { background-color: rgb(var(--wc-cards, var(--surface))); }
+.workspace-color-settings { display: grid; gap: 1rem; min-width: 0; }
+.workspace-color-settings legend { font-weight: 650; margin-bottom: 0.75rem; }
+.workspace-palette { display: flex; height: 2rem; overflow: hidden; border-radius: 0.4rem; margin-bottom: 0.5rem; }
+.workspace-palette > span { flex: 1; }
+.workspace-color-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.workspace-color-control { display: flex; align-items: center; gap: 0.65rem; padding: 0.85rem; border: 1px solid rgb(var(--border)); border-radius: 0.85rem; min-width: 0; }
+.workspace-color-control input[type='color'] { flex: 0 0 2.75rem; width: 2.75rem; height: 2.75rem; padding: 0.15rem; border: 1px solid rgb(var(--border-control)); border-radius: 0.65rem; background: transparent; cursor: pointer; }
+.workspace-color-control > div { min-width: 0; flex: 1; }
+.workspace-color-control strong { display: block; font-size: 0.8rem; overflow-wrap: anywhere; }
+.workspace-color-control span { display: block; font-size: 0.7rem; color: rgb(var(--muted)); margin-top: 0.2rem; }
+.workspace-color-control > button { font-size: 0.75rem; min-height: 2.75rem; padding-inline: 0.35rem; }
+.workspace-color-control > button:disabled { opacity: 0.45; cursor: default; }
+.workspace-color-preview { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.workspace-color-preview > span { padding: 0.75rem; border-radius: 0.5rem; font-size: 0.8rem; border: 1px solid rgb(var(--border-control)); color: rgb(var(--preview-ink)); }
+
+.app-shell[data-color-progress='true'] .workspace-progress {
+  --text: var(--wc-progress-ink); --muted: var(--wc-progress-ink);
+  --surface: var(--wc-progress); --surface-2: var(--wc-progress);
+  background: rgb(var(--wc-progress));
+}
+.app-shell[data-color-progress='true'] .workspace-progress [role='progressbar'] { background: rgb(var(--wc-progress-ink) / 0.16); }
+.app-shell[data-color-progressfill='true'] .workspace-progress-fill { background: rgb(var(--wc-progressFill)); }
+.app-shell[data-color-filters='true'] .workspace-filters {
+  --text: var(--wc-filters-ink); --muted: var(--wc-filters-ink); --panel-ink: var(--wc-filters-ink);
+  --surface: var(--wc-filters); --bg: var(--wc-filters); --pg-input: var(--wc-filters);
+  background: rgb(var(--wc-filters));
+}
+.app-shell[data-color-inputs='true'] :is(.workspace-field, .workspace-input) {
+  --text: var(--wc-inputs-ink); --muted: var(--wc-inputs-ink);
+  --placeholder: var(--wc-inputs-ink); --text-disabled: var(--wc-inputs-ink);
+  --pg-input: var(--wc-inputs); --surface: var(--wc-inputs); --bg: var(--wc-inputs);
+}
+.app-shell[data-color-inputs='true'] :is(input.workspace-input, select.workspace-input, textarea.workspace-input) {
+  background: rgb(var(--wc-inputs)); color: rgb(var(--wc-inputs-ink));
+}
+.app-shell[data-color-inputs='true'] .workspace-input::placeholder { color: rgb(var(--wc-inputs-ink) / 0.75); }
+.app-shell[data-color-empty='true'] .workspace-empty {
+  --text: var(--wc-empty-ink); --muted: var(--wc-empty-ink); --panel-ink: var(--wc-empty-ink);
+  --surface: var(--wc-empty); --surface-2: var(--wc-empty);
+  background: rgb(var(--wc-empty));
+}
+.app-shell[data-color-empty='true'] .workspace-empty > span { background: rgb(var(--wc-empty-ink) / 0.08); }
+
+/* The editor stays neutral, independent of selected course/sidebar colors. */
+.color-studio-dialog {
+  --surface: var(--l-surface); --surface-2: 238 244 248;
+  --text: var(--l-text); --muted: var(--l-muted); --border: var(--l-border);
+  --panel-ink: var(--text);
+  width: min(52rem, calc(100vw - 2rem)); border: 1px solid rgb(var(--border));
+  border-radius: 1.25rem; background: rgb(var(--surface)); color: rgb(var(--text));
+  box-shadow: 0 24px 70px rgb(var(--overlay) / 0.3);
+}
+.dark .color-studio-dialog {
+  --surface: var(--dc-card); --surface-2: var(--dc-elevated);
+  --text: var(--dc-body); --muted: var(--dc-muted); --border: var(--dc-border);
+}
+.color-studio-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.color-studio-heading h2 { font-size: 1.35rem; font-weight: 650; margin-top: 0.25rem; }
+.color-studio-switch { display: flex; gap: 0.3rem; padding: 0.3rem; border-radius: 0.85rem; background: rgb(var(--surface-2)); }
+.color-studio-switch button { flex: 1; min-height: 2.75rem; border-radius: 0.6rem; font-size: 0.85rem; font-weight: 600; }
+.color-studio-switch button[aria-pressed='true'] { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
+.color-studio-dialog > .settings-actions { position: sticky; bottom: -1.25rem; background: rgb(var(--surface)); padding-block: 1rem; border-top: 1px solid rgb(var(--border)); z-index: 1; }
+.color-studio-dialog .preset-grid button { transition: border-color 150ms ease; }
+.color-studio-dialog .preset-grid button:hover { border-color: rgb(var(--accent)); }

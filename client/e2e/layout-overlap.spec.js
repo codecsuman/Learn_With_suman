@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { setTestTheme } from './helpers/preferences.js';
 
 test.use({ actionTimeout: 15000 });
 let fixtures;
@@ -73,6 +74,7 @@ for (const screen of screens) for (const theme of ['light', 'dark']) {
     try {
       const login = await context.request.post('/api/auth/login', { data: { username: fixtures.username, password: fixtures.password } });
       expect(login.ok()).toBeTruthy();
+      await setTestTheme(context.request, theme);
       await context.addInitScript(({ mode, id }) => {
         localStorage.setItem('lms-theme', mode);
         localStorage.setItem(`lws:topic-notes:${id}`, JSON.stringify({ version: 1, notes: Array.from({ length: 25 }, (_, index) => ({

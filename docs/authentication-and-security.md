@@ -23,7 +23,7 @@ those.
   creates a `users` document (username 3–60, password 8–72, optional `displayName` ≤ 80), signs the
   browser in immediately (`201` + the same `lms_session` cookie) and gives that learner persistent
   server-side storage for their private study data. Owner normalised usernames are blocked at
-  registration (`409 DUPLICATE`), so the admin can never be shadow-registered. Sign-up is rate-limited
+  registration (`409 USERNAME_TAKEN`), so the admin can never be shadow-registered. Sign-up is rate-limited
   to 10 attempts / hour / IP, counted **before** validation (a successful sign-up also counts and is
   never cleared), which bounds enumeration attempts against the username-uniqueness check.
 - **Anonymous viewers.** No account, no server storage: notes live in `sessionStorage` (gone when the
@@ -38,11 +38,13 @@ those.
   | `Path` | `/` | sent to `/api/*` |
   | `Secure` | false on `http://127.0.0.1`, true if `NODE_ENV=production` + HTTPS | local HTTP |
   | `Max-Age` | `SESSION_TTL_HOURS * 3600` (12 h default) | expiring session |
-- **JWT claims:** `sub` (account id), `kind` (`"owner"` or `"user"`), `iat`, `exp`,
+- **JWT claims:** `sub` (account id), `kind` (`"owner"` or `"user"`), `sv` (account `sessionVersion`), `iat`, `exp`,
   `iss: "learn-with-suman"`. Signed with `JWT_SECRET`
   (at least 32 characters required; 48 random bytes / hex recommended). Tokens minted before the learner
-  feature (no `kind`) are treated as owner sessions. The secret exists only in ignored
-  env files or the hosting dashboard's secret environment store, never in Git or `VITE_*`.
+  feature (no `kind`) are treated as owner sessions; missing `sv` is treated as 0 for legacy tokens. Every
+  protected request re-reads the account and rejects `sv !== account.sessionVersion ?? 0`, so password
+  change/session revoke invalidate all other cookies. The secret exists only in ignored env files or the
+  hosting dashboard's secret environment store, never in Git or `VITE_*`.
 - **No refresh tokens, no local storage, no tokens in URLs.** The browser holds an opaque cookie.
 
 ## 2. Endpoints
@@ -50,9 +52,10 @@ those.
 | Method | Path | Auth | Behaviour |
 | --- | --- | --- | --- |
 | POST | `/api/auth/login` | public, rate-limited | `{username,password}` → owner first, then registered learner; sets cookie, returns `{account, owner}` or `{account, user}`; wrong credentials → `401` with the **same generic message for both account kinds**; same timing for unknown user (dummy hash compare) |
-| POST | `/api/auth/register` | public, rate-limited | `{username,password,displayName?}` → creates a learner, sets cookie, `201 {account, user}`; owner username → `409 DUPLICATE` (`details.fields.username`); weak/overlong input → `400 VALIDATION_ERROR`; 10 attempts / hour / IP → `429 TOO_MANY_ATTEMPTS` + `Retry-After` |
-| GET | `/api/auth/me` | cookie | `{account: {kind, id, username, displayName, lastLoginAt}, owner: {…}}` or `{account, user: {…}}`; or `401 UNAUTHORIZED` |
+| POST | `/api/auth/register` | public, rate-limited | `{username,password,displayName?}` → creates a learner, sets cookie, `201 {account, user}`; owner username → `409 USERNAME_TAKEN` (`details.fields.username`); weak/overlong input → `400 VALIDATION_ERROR`; 10 attempts / hour / IP → `429 TOO_MANY_ATTEMPTS` + `Retry-After` |
+| GET | `/api/auth/me` | cookie | `{account: {kind, id, username, displayName, lastLoginAt, hasAvatar, avatarVersion}, owner: {…}}` or `{account, user: {…}}`; or `401 UNAUTHORIZED`/`SESSION_EXPIRED` |
 | POST | `/api/auth/logout` | cookie | clears cookie, `204` |
+| `/api/account/*` | account endpoints | owner or learner cookie, account binding header | Private profile/preferences/avatar/stats/export and rate-limited password/session revoke; see §17 and [API docs](api.md) |
 
 Failed **login** attempts are limited to 10 per 15 minutes per IP by a small in-memory limiter
 (`server/src/middleware/loginRateLimit.js`; no extra dependency). Only `401` credential failures consume
@@ -64,13 +67,17 @@ successful ones and is never cleared by success.
 ## 3. Authorization
 
 - `requireOwner` middleware: reads cookie → verifies JWT → rejects guest-role tokens, **`kind: "user"`
-  tokens** and malformed owner subjects → loads owner → attaches `req.owner`. Missing, expired, malformed,
-  guest, learner or unknown-owner tokens all return `401 UNAUTHORIZED` (expired token uses
-  `SESSION_EXPIRED`). No route is "soft" protected.
-- `requireAccount` middleware: owner **or** registered learner. Sets
+  tokens** and malformed owner subjects → loads owner → checks `sv === owner.sessionVersion ?? 0` → enforces
+  `X-LWS-Account` binding → attaches `req.owner`. Missing, expired, malformed, guest, learner, unknown-owner
+  or stale-session tokens all return `401 UNAUTHORIZED` (expired token uses `SESSION_EXPIRED`); a mismatched
+  account header returns `409 ACCOUNT_CHANGED`. No route is "soft" protected.
+- `requireAccount` middleware: owner **or** registered learner. Verifies the JWT, requires `kind` to be
+  `"owner"` or `"user"` (legacy kindless tokens are owner), loads the matching `Owner`/`User`, checks
+  `sv === sessionVersion ?? 0`, enforces `X-LWS-Account` binding, then sets
   `req.account = { kind, id, doc }` plus `req.owner` (owner sessions) or `req.user` (learner sessions).
   Applied to: `/api/study/favorites`, `/api/study/revision`, `.../favorite`, `.../note`, `.../revision`
-  (question and file-article variants) and `/api/study/boards/:kind/:topicId`.
+  (question and file-article variants), `/api/study/boards/:kind/:topicId`, `/api/auth/me` and every
+  `/api/account/*` route.
 - `requireLearner` middleware resolves checkbox progress: an owner or learner cookie wins when present;
   otherwise a signed `lms_guest` token is accepted for the checkbox-only routes (`GET /api/study/progress`,
   `PUT /api/study/progress/bulk`, question/file state and `/progress` writes). Account sessions get
@@ -159,9 +166,12 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
 - Rotating `JWT_SECRET` invalidates all sessions — content is untouched. Rotate `OWNER_PASSWORD` with
   `owner:create -- --force` for the same username after backing up the owner document; keep dashboard
   `OWNER_*` values in sync for future `owner:create` runs.
-- Backups exclude `owners`, `users`, `passwordHash`, `JWT_SECRET`, cookie values, any token and anonymous
-  guest progress. They contain content, account database study state and optional file-article
-  `contentStudyStates`; protect backup files accordingly.
+- The owner content backup excludes `owners`, `users`, `passwordHash`, `JWT_SECRET`, cookie values, any
+  token, account preferences, avatar bytes, anonymous guest progress and registered-user rows. It contains
+  content, the owner's database study state and optional file-article `contentStudyStates`; protect backup
+  files accordingly. A full `mongodump` includes all collections (credentials/preferences/avatars), so it
+  needs equivalent protection. Personal export (`GET /api/account/export`) covers only the requesting
+  account's profile/preferences/study rows/boards and never credentials, tokens or avatar bytes.
 
 ## 8. Error and log hygiene
 
@@ -172,10 +182,14 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
 
 ## 9. Session UX rules
 
-- `401` on an admin request → `client/src/api/client.js` dispatches `lms:unauthorized`, `AuthContext` drops
-  the owner state, and `RequireOwner` sends the UI to `/admin/login`. The editor keeps its own unsaved text
-  only while the component is mounted, so a session expiring mid-save loses changes that were never saved.
-  The `beforeunload` guard covers reload/close but not this redirect.
+- `401` on a protected request → `client/src/api/client.js` dispatches `lms:unauthorized`, `AuthContext` drops
+  the account state, and `RequireOwner`/`RequireAccount` redirect to `/admin/login` or `/login`. A
+  `409 ACCOUNT_CHANGED` response dispatches `lms:account-changed`, prompting `AuthContext` to clear stale
+  state and re-check the current session. The editor keeps its own unsaved text only while the component
+  is mounted, so a session expiring mid-save loses changes that were never saved. The `beforeunload` guard
+  covers reload/close but not this redirect. Profile forms use `useUnsavedChanges` (link interception and
+  `beforeunload`), and unsynchronized preference drafts are kept in per-tab `sessionStorage` until saved or
+  explicitly discarded; sign-out confirms when dirty drafts exist.
 - Signed-out visitors get a guest session automatically through `StudyContext` (`POST /api/study/guest/session`).
   If a guest checkbox request returns `401`, the provider drops the stale guest id and bootstraps a fresh
   anonymous browser session; owner-only controls stay hidden because `signedIn` is true only for a
@@ -188,7 +202,11 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
 
 - `npm audit` reviewed at Phase 14; fixes must not break the lockfile contract.
 - No telemetry, no external CDNs, no remote fonts.
-- Uploads (none in Phase 1–13 beyond images in answers) are size-limited and type-checked.
+- Uploads (Phase 1–13 images in answers, plus private profile avatars) are size-limited and
+  type-checked. Avatar uploads are restricted to raster PNG/JPEG/WebP, ≤ 2 MB and ≤ 4096×4096 px,
+  signature/container-validated server-side (SVG/HTML/animated WebP rejected); the client also decodes and
+  re-encodes to a max 512 px PNG to strip metadata. Binary responses are private/no-store with `nosniff`
+  and a restrictive CSP.
 - Client syntax highlighting (`highlight.js`) is lazy-loaded, local and escapes source text; Copy reads
   original text, and light/dark theme tests guard tokens/hygiene. No telemetry, CDN or AI provider was
   added.
@@ -226,16 +244,22 @@ Known limits, deliberately accepted for a single-owner loopback app:
 
 - The rate-limit counter lives in process memory; restarting the API clears it.
 - No HTTPS locally, so `Secure` stays off until `NODE_ENV=production` behind TLS.
-- No refresh tokens, no multi-device session list, no password reset by email (the local script resets it).
-- The JWT is not revoked on logout server-side; the cookie is cleared, and the 12 h expiry bounds the risk.
-  A stolen token would stay valid until expiry — acceptable on a single local machine.
+- No refresh tokens, no multi-device session list and no password reset by email (the owner local script
+  resets it; signed-in accounts can change password or revoke other sessions from Settings with the
+  current password).
+- Logout clears the cookie client/server rather than incrementing `sessionVersion`; password change and
+  session revoke increment it and invalidate other copies. A stolen live token remains valid until its
+  12 h expiry unless the account changes/revokes its password. `sessionVersion` checking protects against
+  reuse after those actions.
+- `sessionVersion` checking relies on the custom `X-LWS-Account` header for cross-tab/account-switch
+  binding; the header is a conflict detector only, never an authentication factor.
 
 Tests covering this: `server/tests/auth.phase2.test.js` (15 tests) — cookie flags, generic errors,
 origin rejection, rate limiting (including successful sign-ins clearing the failure quota), expiry,
 forged signature, deleted owner, protected admin route. The owner display-name/username flow was also
 verified locally and against production with `/api/auth/login` + `/api/auth/me` on 2026-12-19 without
 recording credentials; the `owner:create` no-op behavior for an existing username was verified, and the
-full current server suite passes **242 tests / 54 suites**.
+full current server suite passes **255 tests / 54 suites** (current tree with account settings).
 
 ## 13. Phase 3 security status (implemented)
 
@@ -282,12 +306,12 @@ markup-name checks, plus `contentStudy.phase17.test.js` for merged search/study 
 | Content study state | `ContentStudyState`/`contentstudystates` is keyed by `(ownerId, contentId)`, has unique index and owner-only field-scoped routes for published `file:` articles only. Merged progress/favorites/revision/search expose `source`/`href` and owner-scoped rollups; notes are never public. |
 | Backup/restore | Owner-only `/api/backup/*`; optional `contentStudyStates` in export/validate/restore preserves older backups and never exports `owners`/hashes/tokens. Safety snapshot is written before restore. |
 | Admin system status | `/api/admin/system` is owner-only and returns runtime/database/content summary; `/admin/api` is guarded by `RequireOwner`; no secrets are returned. |
-| Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives, `--pg*`-only page blocks, no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key preserved. Client suite **38/38** passes (palette/contrast/hygiene/highlighting/theme storage/tree/request pool). |
+| Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives and independent `--bg-*` background primitives, `--pg*`-only page blocks (25 identities), no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key (`light`/`dark`/`system`) preserved. Client suite **56/56** passes (palette/contrast/background/hygiene/preferences/highlighting/theme storage/pages/request pool). |
 | Verification limits | Playwright + axe + Lighthouse now run against Chromium/local Chrome: the responsive matrix passes at 320–3840 px in both themes and lab CLS is 0.000. Physical devices, Firefox/WebKit, screen readers, mobile keyboards/safe areas and the older B19–B49 manual walkthroughs remain unverified. Report automated tests separately from real-device checks. |
 
 Tests covering the post-14 work: `contentStudy.phase17.test.js` (6), `adminSystem.test.js` (2),
-`content.phase16.test.js` and related content/Java/registry suites, plus the 29 client tests in
-`client/tests/`.
+`content.phase16.test.js` and related content/Java/registry suites, plus the client suites in
+`client/tests/` (56 tests in the current tree).
 
 ## 16. Registered learner accounts (implemented)
 
@@ -297,7 +321,7 @@ their stored data in the admin studio.
 | Control | Implementation |
 | --- | --- |
 | Password storage | same bcrypt cost-12 `passwordHash` with `select: false`, in the separate `users` collection |
-| Username rules | 3–60 chars after trim/NFKC/lower-case normalisation, unique across `owners` **and** `users`; owner names are rejected at registration (`409 DUPLICATE`), so the single owner document can never be shadow-created |
+| Username rules | 3–60 chars after trim/NFKC/lower-case normalisation, unique across `owners` **and** `users`; owner names are rejected at registration (`409 USERNAME_TAKEN`), so the single owner document can never be shadow-created |
 | Password rules | 8–72 chars (bcrypt truncation bound), validated server-side; `displayName` ≤ 80 |
 | Session | identical `lms_session` HttpOnly cookie; JWT gains `kind: "owner" \| "user"`; legacy kindless tokens remain owner sessions |
 | Generic 401 | unknown username and wrong password return the same message **and** the same bcrypt work for both account kinds — no enumeration of owner vs learner vs nonexistent |
@@ -316,4 +340,28 @@ Tests covering this: `server/tests/userAccounts.test.js` (registration/login/me,
 rules), `server/tests/userStudy.test.js` (learner study data + isolation + owner-visibility),
 `server/tests/noteBoards.test.js` (board validation and persistence) and
 `server/tests/adminUsers.test.js` (owner-only listing and per-user study detail), plus the updated
-client suite (47 tests) and Playwright workflow/note suites.
+client suite (56 tests) and Playwright workflow/note suites.
+
+## 17. Account profile, preferences, avatar and session security (implemented 2026-12-26)
+
+| Control | Implementation |
+| --- | --- |
+| Ownership | `/api/account/*` mounts `requireAccount` first; every query/write uses `req.account.kind`/`id` from the verified session, never an id in the body/query. Guests are rejected. |
+| Cross-tab/account binding | Client sends `X-LWS-Account: <kind>:<id>` on protected requests. Server rejects any mismatch with `409 ACCOUNT_CHANGED` before reading/writing; `/auth/me` omits it to discover the session. This is a conflict guard, not authentication. |
+| Private responses | All `/api/account/*` responses set `Cache-Control: private, no-store`; avatar adds `nosniff`, `Content-Security-Policy: default-src 'none'`, inline disposition; personal export `Cache-Control: no-store`. |
+| Profile validation | Allow-listed string fields only; trim and max lengths (displayName 80, fullName 100, bio 1000, location 100, education/profession 160, URLs 300). Text URLs must be public `http(s)` without credentials; GitHub host `github.com`; LinkedIn host `linkedin.com`/`www.linkedin.com`. Unknown keys/non-strings rejected with `400 VALIDATION_ERROR`. |
+| Preferences | Shared `shared/preferences.js` validator rejects unknown keys/enum values/raw CSS, bounds numeric sliders, and forbids learners from changing owner-only `adminWorkspace` preferences (`403 FORBIDDEN`). Server stores validated documents per account with optimistic `revision`; stale writes return `409 PREFERENCE_CONFLICT` and never overwrite. |
+| Avatar | Raw `image/png|jpeg|webp` only, 2 MB body limit (`413`), server container/signature/dimension checks (`400 INVALID_AVATAR`), SVG/HTML/animated WebP rejected, stored in separate `accountavatars` collection with unique account index and `bytes` excluded by default. Client decodes/re-encodes to max 512 px PNG and revokes blob URLs. |
+| Password change | Requires current password (`400 INCORRECT_PASSWORD`), new password 8+ chars and ≤ 72 UTF-8 bytes and different, bcrypt cost 12, compare-and-swap on old hash (`409 ACCOUNT_CHANGED` on race), increments `sessionVersion`, reissues cookie for current session and invalidates other sessions. |
+| Session revoke | Requires current password, increments `sessionVersion`, reissues current cookie, invalidates other sessions. No invented device/location inventory. |
+| Sensitive rate limit | `PATCH /password`, `POST /sessions/revoke`, avatar `PUT`/`DELETE` share an in-memory per-account limit of 15 requests / 15 minutes; overflow → `429 RATE_LIMITED`. Restart clears counters, like login limits. |
+| Personal export | Returns only the requesting account's profile, preferences, question/file study rows and note boards; never password hashes, tokens or avatar bytes. Owner content backup still excludes all account credentials/preferences/avatars/guest rows. |
+| Client isolation | Account/device preference caches are namespaced by identity (`lws-preferences:v1:<kind>:<id>` / `device`), dirty drafts per-tab in `sessionStorage`, account switch/sign-out clears caches, dirty remote loads require explicit keep-local/load-server resolution. Legacy picker keys are read without deleting originals. |
+| Admin variant | `/admin/profile` and `/admin/settings/:section?` sit behind `RequireOwner` + `requireOwner`; learner-only routes use `RequireAccount`. Screens share UI but server identity/role checks remain authoritative. |
+
+Tests covering this: `server/tests/accountSettings.test.js` (profile/preferences/avatar/password/session/export/conflicts;
+full server suite currently **255 tests / 54 suites**), client `backgroundPalette.test.js`,
+`preferences.test.js`, `themeStorage.test.js`, and Playwright `account-settings.spec.js` (9 tests) plus
+`background-contrast.spec.js` (1 test). The full Chromium suite passed **83/83** in one clean run
+(22.0 min) against `lms_browser_test`; physical devices, Firefox/WebKit, screen readers and deployment
+QA remain unverified.

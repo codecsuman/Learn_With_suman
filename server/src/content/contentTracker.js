@@ -21,13 +21,14 @@ export function buildContentTracker(entities) {
     return {
       totalParts: items.filter(e => e.kind === 'part').length,
       totalModules: items.filter(e => e.kind === 'module').length,
+      totalTopicGroups: items.filter(e => e.kind === 'group').length,
       totalPlannedTopics: articles.length,
       referenceArticles: items.filter(e => e.kind === 'article' && e.role === 'reference').length,
       publishedTopics, pendingTopics: count('pending'), draftTopics: count('draft'),
       preparationPercentage: articles.length ? Math.round(publishedTopics / articles.length * 10000) / 100 : 0,
     };
   };
-  const scopes = entities.filter(e => ['skill', 'part', 'module'].includes(e.kind)).map(e => ({
+  const scopes = entities.filter(e => ['skill', 'part', 'group', 'module'].includes(e.kind)).map(e => ({
     id: e.id, title: e.title, kind: e.kind, parentRef: e.parentRef, ...summarize(descendants(e.id)),
   }));
   // Per-topic totals, resolved through the parent chain (article -> module -> part).

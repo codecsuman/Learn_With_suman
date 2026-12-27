@@ -1,380 +1,478 @@
-<!-- ===================== HEADER BANNER ===================== -->
-<div align="center">
+# Learn With Suman — Personal MERN LMS
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24,30&height=230&section=header&text=Learn%20With%20Suman&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Your%20Personal%20MERN%20Learning%20Management%20System&descAlignY=60&descSize=20" alt="Learn With Suman banner" />
+A single-owner learning management system built with the MERN stack (MongoDB, Express, React, Node.js). It combines structured file-backed courses (Markdown/JSON), website-editable content in MongoDB, a documentation-style lesson reader, study progress, revision, favourites, prompts, search, and an owner-only admin studio.
 
-<a href="https://client-five-tawny-26.vercel.app/">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=10B981&center=true&vCenter=true&width=700&lines=Study+smarter.+Save+every+answer.;Java+%2B+DSA+%2B+Placement+Preparation;1204+Learning+Topics+%7C+61+Modules;Paste.+Organize.+Revise.+Export." alt="Typing animation" />
-</a>
-
-<br/>
-
-[![Live Demo](https://img.shields.io/badge/🚀_LIVE_DEMO-Open_App-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://client-five-tawny-26.vercel.app/)
-[![Backend](https://img.shields.io/badge/⚙️_API-Render-6366F1?style=for-the-badge&logo=render&logoColor=white)](https://learn-with-suman.onrender.com/api/health)
-[![Database](https://img.shields.io/badge/🍃_DB-MongoDB_Atlas-16A34A?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
-
-![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind-3-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Node](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?style=flat-square&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-279_passing-success?style=flat-square&logo=checkmarx&logoColor=white)
-![License](https://img.shields.io/badge/License-Personal-orange?style=flat-square)
-
-</div>
+The learner interface uses a five-layer CSS token system with an approved light-theme baseline, a charcoal dark theme and System mode, 25 per-page colour identities, an independent account-selectable background renderer, and a shared resizable syllabus/index split panel. Signed-in accounts get private profiles, avatars and sectioned Settings; preferences sync to MongoDB with optimistic revision checks.
 
 ---
 
-## 🌈 About The Project
+## What This Project Includes
 
-**Learn With Suman** is a personal Learning Management System built with the **MERN stack**.
+### Learner-facing features
 
-Paste a formatted answer from any AI chat, organize it by **Skill → Module → Question**, then study it, search it, revise it, export it and back it up. 🎓
+- **Home dashboard** — real workspace stats, course/skill access, study tools and question skills.
+- **Courses** — course overview, syllabus navigation, lesson/article reading and optional progress. Large modules preview three topics with a Show all control; module/section note editors load when opened.
+- **Modules and questions** — module index plus Q&A/notes/cheatsheet-style readers.
+- **Skills** — skill landing pages for the database library and file-backed courses.
+- **Lesson reader** — sanitised lesson rendering, syntax-highlighted code, TOC, reading progress, side/sticky notes.
+- **Search** — unified search across saved answers and merged content.
+- **Revision** — card sessions by course/skill/module with missed-card review.
+- **Favorites** — saved questions/content for signed-in accounts.
+- **Prompt library** — reusable prompt cards with search, tag filters, expandable prompt text and copy.
+- **Study tracking** — checkbox progress for everyone (including anonymous guest browsers); favourites/notes/revision require a registered account.
+- **Theme support** — persisted light/dark/System mode with pre-paint application, per-page palettes and selectable dark/light page backgrounds with previews.
+- **Profile & Settings** — private `/profile` and `/settings/:section` screens: editable profile fields and photo (PNG/JPEG/WebP ≤ 2 MB), study stats, appearance/reading/density preferences, per-page background studio (learner and owner workspaces), security actions (change password / sign out other sessions), personal JSON export and honest privacy/notification notes.
+- **Account menu** — sidebar/mobile menu with avatar/initials, profile, settings, theme toggle and sign out; compact `<dialog>` account panel on small screens and a quick per-page background picker.
+- **Section colors** - eight coordinated palettes and independent controls for sidebar, banners, summary/course cards, progress panels/bars, search/filter panels, inputs and empty states. Available under Page background > Section colors or Settings > Appearance; learner/admin and light/dark choices save separately.
+- **Backgrounds** — custom theme-adapted colors and two-color gradients, six additional presets per mode, and 21 supplied dark palette colours + light pastel families; dark/light presets, effects (Gradient/Aurora/Spotlight/Mesh/Grid/Minimal), position, direction, intensity and glow controls, page defaults, legacy aliases, Neutral/Classic light and reduced-decoration modes. Cards/semantic/code colours stay independent of the backdrop.
 
-> 💡 **One owner. One database. No AI API keys. No paid services.**
+### Owner/admin features
 
-### 🔗 Live Links
+- Owner login and owner-guarded admin routes (client + server).
+- Dashboard, learner progress review, guest progress management and registered-user study inspection.
+- Content Manager for the hybrid database/file content model.
+- Skills, Modules and Questions management plus a rich Question Editor.
+- Import preview/commit (JSON, Markdown or text question import), Backup export/validate/restore and API/system status — all owner-only.
+- Public PDF/DOCX/PPTX exports of published learner content (never private notes or study state).
 
-| 🌐 Part | 🔗 Link |
-|---|---|
-| 🎨 Frontend (Vercel) | [client-five-tawny-26.vercel.app](https://client-five-tawny-26.vercel.app/) |
-| ⚙️ Backend (Render) | [learn-with-suman.onrender.com](https://learn-with-suman.onrender.com) |
-| ❤️ Health Check | [/api/health](https://learn-with-suman.onrender.com/api/health) |
+### Technical highlights
 
-> ⏳ **Note:** The backend runs on a free plan and may sleep. The first load can take **30–60 seconds**.
-
----
-
-## 📊 Project At A Glance
-
-<div align="center">
-
-| 📚 Parts | 🧩 Modules | 🎯 Learning Topics | 📄 Markdown Files | ✅ Tests |
-|:---:|:---:|:---:|:---:|:---:|
-| **6** | **61** | **1204** | **1316** | **279** |
-
-</div>
-
-Automated verification currently covers **242 server tests** (54 suites, `lms_test`), **47 client
-tests** and **70 Chromium browser tests** (responsive layouts, accessibility, note boards and owner
-workflows). The route matrix covers 320–3840 px in both themes, with extra sidebar/note checks up
-to 5120 px. Physical devices, Firefox/WebKit and screen readers
-remain unverified.
-
----
-
-## ✨ Features
-
-### 📖 Learning & Reading
-- 🗂️ **Skill → Module → Question** hierarchy with breadcrumbs and prev/next buttons
-- 🎨 **5 module types:** `qa`, `notes`, `cheatsheet`, `roadmap`, `prompt`
-- 🧼 Clean answer rendering: headings, tables, lists, images and code blocks with a **Copy** button
-- 💻 **Syntax highlighting** for fenced code (Java, Spring, JavaScript, Python, SQL and more) with a dark code palette
-- 🔎 **Global search** across database answers and course articles
-- 💬 **Prompt library** with tag filters and exact copy
-- 🌙 **Light / Dark theme**, mobile friendly, keyboard friendly
-- 🎨 **Page-aware palette** — light mode is frozen by a snapshot test; dark mode uses distinct charcoal families per learner page, a shared charcoal admin foundation, a centralized route map and a validated WCAG contrast target
-
-### 📘 Hybrid Courses (File + Database)
-- ☕ **Java + DSA + Placement Preparation** course: 6 parts, 61 modules
-- 📑 GeeksforGeeks-style reader with sticky syllabus, table of contents and reading progress bar
-- ✅ Done, ⭐ Favorite, 📝 Private notes and 🔁 Revision for every article
-- 🗒️ Browser notes at the end of lessons, modules and submodules: multiple reminders, titles,
-  colors, pinning, search, copy, text downloads and undo delete. Existing single notes are preserved.
-- 🛠️ Owner **Content Manager** with preparation tracker and validation
-
-### 🔐 Accounts (optional)
-- 🌐 **Browse as a guest** — no sign-up needed; your notes stay in this browser session only
-- 👤 **Free optional account** — sign up at `/login` to keep notes, favorites and progress on the server
-- 🔑 Secure owner login (bcrypt + HttpOnly cookie); the owner signs in at `/admin/login` (or `/login`)
-  and sees everything users see, plus the admin studio
-- 👁️ **Learner studio** (owner only) — review every registered user's stored notes and progress
-
-### 🛠️ Admin
-- ✍️ Rich editor (TipTap) with **Paste Markdown** and live **Preview**
-- 📥 Bulk import from JSON, Markdown and plain text
-- 💾 Backup and restore with a safety snapshot
-
-### 📤 Export
-- 📕 **PDF**
-- 📘 **Word (.docx)**
-- 📙 **PowerPoint (.pptx)**
+- MERN monorepo: `client/` (React 18 + Vite + Tailwind), `server/` (Express ESM + Mongoose) and `shared/` (ESM preference/background definitions imported by both).
+- Hybrid content source: MongoDB content + file-backed Java/DSA courses under `server/content/courses/` with permanent `file:<id>` ids.
+- Five-layer design-token architecture with snapshot-checked light mode and charcoal dark mode.
+- Auth uses HttpOnly JWT cookies; optional registered learner accounts; signed guest cookie for anonymous checkbox progress. Account sessions carry a `sessionVersion` and `X-LWS-Account` binding header; sensitive account actions are rate-limited.
+- Node test runner + supertest API suite, client node:test suites, Playwright + axe browser suites, content validation and CI.
 
 ---
 
-## 🧱 Tech Stack
+## Theme, Colour and Layout Documentation
 
-| Layer | Technology |
-|---|---|
-| 🎨 Frontend | React 18, Vite 5, React Router 6, Axios, Tailwind CSS 3 |
-| ✍️ Editor | TipTap 2, DOMPurify, Marked, highlight.js, Lucide Icons |
-| ⚙️ Backend | Node.js 20+, Express 4, Mongoose 8, Helmet, CORS |
-| 🔐 Auth | JWT (HttpOnly cookie), bcryptjs |
-| 🗄️ Database | MongoDB (local) / MongoDB Atlas (production) |
-| 📤 Exports | puppeteer-core, pdfkit, docx, pptxgenjs |
-| 🧪 Testing | Node `node:test`, supertest, Vite production build |
-| ☁️ Hosting | Vercel (frontend) + Render (backend) + Atlas (database) |
+The complete visual-system reference is **[`THEME_AND_LAYOUT_README.md`](./THEME_AND_LAYOUT_README.md)**. It covers:
+
+- theme switching and persistence (`lms-theme`, pre-paint script, `.dark` on `<html>`, System mode + OS listener);
+- the CSS import pipeline and five token layers (`palette.css`/`background-palette.css` → `light.css`/`dark.css` → `tokens.css` → `identities.css` → background renderer → components/settings);
+- every light and dark primitive, global role, module/topic palette, code/syntax palette, semantic status colour and the supplied background palette;
+- all 25 page identities, their route mapping, light tokens and dark charcoal families (including `profile`, `settings`, `admin-profile`, `admin-settings`);
+- the independent background preset/default/effect renderer and how it stays separated from `--pg*`, surfaces, semantic and code colours;
+- the dark bridge and how page colours stay separated from semantic/code colours;
+- layout alignment: shell grid, sidebar clamp/collapse, account menu, profile/settings grid, mobile header/drawer/bottom nav, reader container queries, sticky rails, resizable split panel, z-index layers and breakpoints;
+- test guardrails and checklists for page identities and backgrounds.
+
+Supporting references:
+
+- [`CSS_STRUCTURE.md`](./CSS_STRUCTURE.md) — quick CSS pipeline and where-to-change map.
+- [`client/README.md`](./client/README.md) — detailed frontend architecture and token tables.
+- [`client/src/pages/README.md`](./client/src/pages/README.md) and [`client/src/pages/admin/README.md`](./client/src/pages/admin/README.md) — page-by-page screen references.
+- [`docs/design.md`](./docs/design.md) — design principles and frozen light-theme contract.
+- [`docs/account-settings-and-backgrounds.md`](./docs/account-settings-and-backgrounds.md) — profile/settings routes, preference sync, avatar storage, backgrounds and page identities.
+
+### Theme logic in brief
+
+1. `client/index.html` applies the stored mode (`localStorage["lms-theme"]`: `light`, `dark` or `system`) before first paint; missing/`system` resolves through the OS `prefers-color-scheme`, toggling `.dark` and `color-scheme` on `<html>`.
+2. `ThemeContext.jsx` + `themeStorage.js` keep selected mode, resolved theme, the `.dark` class, OS-change listener and storage in sync; `ThemeToggle.jsx` flips light ↔ dark; Appearance settings/`PreferencesProvider` sync the choice to the account record via the `lms:theme-selected` event. Tailwind uses `darkMode: 'class'`.
+3. Approved light tokens are checked against a reviewed snapshot; semantic colors and contrast checks remain protected. Dark mode is a charcoal system built from `--dc-*` primitives and per-page `--dk-*` families in `themes/palette.css`; background colours live separately in `themes/background-palette.css` (`--bg-*`).
+4. `config/pages.js` maps routes to page keys (25 keys); shells set `data-page` once; `pages/identities.css` holds `[data-page='key']` (light) and `.dark [data-page='key']` (dark) blocks that declare only `--pg*` atmosphere roles.
+5. In dark mode the `.dark [data-page]` bridge re-points generic surface roles (`--bg`, `--surface`, `--surface-2`, `--border`, etc.) to the active page's roles so existing components inherit the page family. Accent, danger, success, warning, info and code/syntax colours never derive from page identity.
+6. `usePageBackground(page)` reads account/device preferences for the resolved theme and emits `data-bg*` attributes (`data-bg-default`, `data-bg-effect`, `data-bg-position`, `data-bg-direction`, legacy flag) plus intensity variables. `pages/background-presets.css`, `layouts/background-effects.css` and `pages/background-defaults.css` render only the backdrop stack; they never change surfaces or page identities. `components/settings.css` maps root preference attributes (font/reading/density/animation/decorations) without editing colour tokens.
+
+### Page-wise colour changes (summary)
+
+| Page family | Light | Dark |
+| --- | --- | --- |
+| Home, Courses, Search, Revision, Favorites, Module, Question, Sign-in | Neutral paper chrome with visible banner separation | Neutral charcoal chrome |
+| Skill, lesson reader, Prompts, Profile, Settings | Dedicated subtle route tints | Dedicated reading/specialty families |
+| Admin dashboard | Blue-tinted neutral chrome | Neutral chrome with admin card surfaces |
+| Other admin screens | Subtle route identities | Shared admin foundation with distinct identity accents |
+| Account workspace overrides | Eight presets or custom section colors | Independently saved presets or custom section colors |
+
+Page backgrounds are independent of these panel/chrome colors and can be changed per page, including custom solid tints or two-color gradients.
+
+RGB token definitions, background families, preset mappings and renderer rules are in `THEME_AND_LAYOUT_README.md` §6–7 and the corresponding CSS files.
+
+### How the layout aligns
+
+- **Desktop shell:** sidebar column `clamp(15rem, 12vw, 19rem)` (collapsed `4.5rem`) + `minmax(0, 1fr)` workspace; sidebar is sticky at full viewport height. `.app-main` is a `workspace` inline-size container capped at `120rem`.
+- **Reader layouts:** CSS container queries — course layout switches to a 17rem sticky syllabus at ≥ 68rem workspace; module/notes layouts switch to 16rem/14rem sticky panels at ≥ 60rem; the topic tools rail becomes a sticky 16rem column at ≥ 44rem topic width.
+- **Resizable split:** left panel 260–480 px (default 272 px, saved in `lws-split-width`), right panel flexible with `min-width: 0`; handle is sticky, pointer-draggable, keyboard-resizable (24 px steps, Home/End) and double-click resets; below 640 px the handle hides and panels stack.
+- **Mobile:** sticky header (menu, brand, search, compact account menu, theme toggle), drawer (`min(18rem, 85vw)`), fixed bottom nav under 640 px with safe-area padding, and mobile content padding that keeps content clear of the nav.
+- **Account & settings:** `ProfilePage` uses a wrapping profile header + auto-fit stats grid; `SettingsPage` uses `minmax(12rem,15rem) minmax(0,1fr)` with a sticky nav, collapsing below 768 px; background preset grids auto-fit and theme cards stack on mobile. Root preference attributes adjust interface/reading size, density, list density, animations and decoration without touching colour tokens.
 
 ---
 
-## 🏗️ How It Works
+## Resizable Syllabus / Index Panel
 
-```text
-┌────────────────────────┐        HTTPS         ┌─────────────────────────┐
-│  React + Vite (Vercel) │ ───────────────────▶ │  Express API (Render)   │
-│  Learner + Admin UI    │ ◀─────────────────── │  Public reads           │
-└────────────────────────┘     JSON / files     │  Owner-only writes      │
-                                                └───────────┬─────────────┘
-                                                            │
-                          ┌─────────────────────────────────┼───────────────┐
-                          ▼                                                 ▼
-              ┌──────────────────────┐                      ┌──────────────────────────┐
-              │  MongoDB Atlas       │                      │  server/content/courses/ │
-              │  Skills, Questions,  │                      │  Markdown + JSON files   │
-              │  Study state         │                      │  (Java course)           │
-              └──────────────────────┘                      └──────────────────────────┘
-```
+The course syllabus panel and module index panel share one resizable split implementation.
 
-**Core ideas** 💡
-- 📦 Database content and file content live **side by side**.
-- 🛡️ The server is the source of truth. Everything is validated and sanitized there.
-- 🔒 Study data (notes, progress) is private to your account — accounts store it on the server, guests keep it in the browser session.
-- 🚫 No secrets in the client. The only client variable is `VITE_API_URL` (optional; production uses the same-origin `/api` proxy).
+### Behaviour
+
+- Drag the always-visible vertical handle to resize the left panel; the handle stays sticky in view and highlights on hover/focus using the active topic context colour.
+- Width is clamped to **260–480 px**, default **272 px**, and persisted in `localStorage` under `lws-split-width`; one saved width is shared across pages/components.
+- The visible panel width adapts to the available workspace, leaving reading room when a wide desktop preference is restored on a tablet. Drag updates use animation frames and persist once at drag end.
+- Double-click resets to the default. Keyboard: focus the separator and use **ArrowLeft / ArrowRight** (±24 px) or **Home / End** (min / max).
+- Pointer Events support mouse, touch and pen; ARIA `separator` values track the current width.
+- Below 640 px the handle is hidden and both panels stack vertically.
+- In the article pane the “On this page” and “Notes” tools stay in a sticky right rail at ≥ 44rem; below that they stack under the article. Code blocks and tables scroll inside their own boxes; course overview topic cards use one column.
+
+### Implementation files
+
+- `client/src/components/ResizableSplit.jsx` — shared component (drag, keyboard, reset, sync, mobile behaviour, ARIA).
+- `client/src/utilities/resizableLayout.js` — clamp/persist/event helpers and constants.
+- `client/src/styles/learning/reader.css` — `.split-panel*` geometry plus reader container queries.
+- `client/src/pages/CoursesPage.jsx` — syllabus left, lesson content right.
+- `client/src/pages/ModulePage.jsx` — module index left, content right.
+- `client/e2e/resizable-syllabus.spec.js` — handle visibility, drag, persistence, reset, keyboard, viewport and overflow checks; screenshots at 260/272/480 px are saved under `client/test-results/`.
 
 ---
 
-## 🚀 Quick Start (Local)
+## Account, Settings and Page Backgrounds
 
-### 1️⃣ Clone the project
-```bash
-git clone https://github.com/codecsuman/Learn_With_suman.git
-cd Learn_With_suman
-```
+- **Routes:** `/profile`, `/settings`, `/settings/:section?` (private learner, guarded by `RequireAccount`); `/admin/profile`, `/admin/settings`, `/admin/settings/:section?` (owner, guarded by `RequireOwner`). Both reuse `ProfilePage.jsx` / `SettingsPage.jsx` in learner or admin mode.
+- **Settings sections:** `account`, `appearance` (default), `backgrounds`, `learning` or `dashboard` (workspace-dependent), `security`, `accessibility`, `notifications`, `privacy`.
+- **Profile:** editable display name, full name, bio, location, education, profession, website, GitHub and LinkedIn URLs (validated on server); private PNG/JPEG/WebP avatar ≤ 2 MB stored in its own collection and served with no-store/nosniff/CSP headers; real study stats and recent activity; unsaved-change guard.
+- **Preferences:** one shared validated document (`shared/preferences.js`) covering theme (`light`/`dark`/`system`), interface/reading sizes, line height, density, sidebar mode, animations, decorative backgrounds, dark/light per-page backgrounds (preset, effect, intensity, glow, position, direction), revision learning options and admin table density/rows per page. Stored per account in `accountpreferences` with optimistic `revision`; device/default cache keys are `lws-preferences:v1:device` / `lws-preferences:v1:<kind>:<id>`; dirty per-tab drafts stay in `sessionStorage`; conflicts show explicit keep-local/load-server choices.
+- **Backgrounds:** 21 supplied dark RGB colours + light pastel families; 10 dark presets + neutral, 12 light presets + classic/neutral, legacy aliases; Defaults are per page/theme from `shared/backgrounds.js`; effects Gradient/Aurora/Spotlight/Mesh/Grid/Minimal with position/direction/intensity/glow sliders; previews require Apply, workspace apply-all/reset confirm; dark/light can be configured independently.
+- **Security:** password change/session revoke increments `sessionVersion` (other tabs/devices signed out), current password required, sensitive routes limited to 15 requests/15 min per account; `X-LWS-Account` rejects stale cross-tab writes with `409 ACCOUNT_CHANGED`; personal JSON export excludes password/tokens.
+- **Tests:** server `accountSettings.test.js`; client `backgroundPalette.test.js`, `preferences.test.js`, updated theme/page tests; browser `account-settings.spec.js` (9) and `background-contrast.spec.js` (1).
+- Full reference: [`docs/account-settings-and-backgrounds.md`](./docs/account-settings-and-backgrounds.md).
 
-### 2️⃣ Install dependencies
-```bash
-npm --prefix server install
+---
+
+## Quick Start
+
+### 1. Install dependencies
+
+```powershell
+npm install
 npm --prefix client install
+npm --prefix server install
 ```
 
-### 3️⃣ Create environment files
-```bash
-# Windows PowerShell
-Copy-Item server\.env.example server\.env
-Copy-Item client\.env.example client\.env
+Or use the root convenience script:
 
-# Mac / Linux
-cp server/.env.example server/.env
-cp client/.env.example client/.env
+```powershell
+npm run install:all
 ```
 
-### 4️⃣ Generate a secret key
-```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
-Paste the result as `JWT_SECRET` in `server/.env`.
+### 2. Configure environment
 
-### 5️⃣ Create the owner account (one time)
-Set `OWNER_USERNAME`, `OWNER_PASSWORD` and optionally `OWNER_DISPLAY_NAME` in `server/.env`, then run:
-```bash
+Create `server/.env` and optionally `client/.env` from the tracked examples. Never commit real `.env` files or credentials.
+
+#### Server (`server/.env`, see `server/.env.example`)
+
+```dotenv
+NODE_ENV=development
+HOST=127.0.0.1
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/lms
+MONGODB_URI_TEST=mongodb://127.0.0.1:27017/lms_test
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+JWT_SECRET=<generate a random secret of at least 32 characters>
+SESSION_TTL_HOURS=12
+OWNER_USERNAME=owner
+OWNER_PASSWORD=<your local owner password>
+OWNER_DISPLAY_NAME=
+```
+
+- `JWT_SECRET` must be at least 32 characters; auth endpoints return `503 AUTH_NOT_CONFIGURED` otherwise.
+- Generate a secret locally (for example with Node `crypto.randomBytes(48).toString('hex')`); keep it only in the untracked env file.
+- Tests use `MONGODB_URI_TEST`, whose database name must end with `_test`.
+
+#### Client (`client/.env`, see `client/.env.example`)
+
+```dotenv
+VITE_API_URL=http://127.0.0.1:5000/api
+```
+
+Only the API base URL belongs in `VITE_*` variables; Vite inlines them into the browser bundle. On HTTPS deployments the client uses same-origin `/api` so the `SameSite=Lax` session cookie works; `vercel.json` provides the rewrite.
+
+### 3. Create the owner account
+
+```powershell
 npm --prefix server run owner:create
 ```
-`OWNER_USERNAME` is stored normalised (for example `Suman` → `suman`). The script creates the owner if
-the username is new, refuses to overwrite an existing one unless `--force` is passed, and never prints the
-password. Sign-in authenticates against the database owner document; the admin login placeholder is only
-a hint. To reset the password for the same username, use
-`npm --prefix server run owner:create -- --force`.
 
-### 6️⃣ Run the app (two terminals)
-```bash
-# Terminal A: backend
-npm --prefix server run dev
+This creates the single owner from `OWNER_USERNAME` / `OWNER_PASSWORD`. It is a no-op if that normalised owner already exists. `npm --prefix server run owner:create -- --force` resets the password for that same username only — take a backup first.
 
-# Terminal B: frontend
-npm --prefix client run dev
+### 4. Start development servers
+
+```powershell
+npm --prefix server run dev        # API on http://127.0.0.1:5000
+npm --prefix client run dev        # UI  on http://127.0.0.1:5173
 ```
 
-Open 👉 **http://127.0.0.1:5173**
+Optional demo data (idempotent, never deletes):
 
----
-
-## 🔧 Environment Variables
-
-### ⚙️ Backend (`server/.env`)
-
-| Name | Example | Purpose |
-|---|---|---|
-| `NODE_ENV` | `production` | Environment |
-| `HOST` | `0.0.0.0` | Bind address |
-| `PORT` | `5000` | API port |
-| `MONGODB_URI` | `your-mongodb-uri` | Database connection |
-| `MONGODB_URI_TEST` | `mongodb://127.0.0.1:27017/lms_test` | Isolated test database; name must end with `_test` |
-| `ALLOWED_ORIGINS` | `https://client-five-tawny-26.vercel.app` | CORS allow-list (with `https://`, comma-separated) |
-| `JWT_SECRET` | `48+ random hex characters` | Session signing key |
-| `SESSION_TTL_HOURS` | `12` | Login session length |
-| `COOKIE_SECURE` | `true` | Secure cookies in production |
-| `TRUST_PROXY` | `1` | Needed behind Render/nginx |
-| `OWNER_USERNAME` | `your-owner-name` | Used once by `owner:create` |
-| `OWNER_PASSWORD` | `your-strong-password` | Used once by `owner:create` |
-| `OWNER_DISPLAY_NAME` | `Your Name` | Optional display name returned by `/api/auth/me` |
-
-### 🎨 Frontend (`client/.env`)
-
-| Name | Example |
-|---|---|
-| `VITE_API_URL` | `/api` in production (Vercel proxies it to Render via `client/vercel.json`); `http://127.0.0.1:5000/api` or unset for local dev |
-
-> ⚠️ **Never** put secrets in `VITE_` variables. Vite puts them inside the browser code.
-> ⚠️ **Never** commit real `.env` files to GitHub.
-
----
-
-## ☁️ Deployment Guide
-
-### 🟣 Backend on Render
-1. Create a **Web Service** from your GitHub repo.
-2. Root directory: `server` · Build: `npm install` · Start: `npm start`
-3. Add all backend environment variables (including `MONGODB_URI`, `JWT_SECRET`, `ALLOWED_ORIGINS`,
-   `TRUST_PROXY=1`, `COOKIE_SECURE=true`, `SESSION_TTL_HOURS`; keep `OWNER_*` in the dashboard too if you
-   plan to run `owner:create` there later — login itself uses the database owner document).
-4. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` (or restrict to the backend egress address).
-
-### 🔺 Frontend on Vercel
-1. Import the repo, set root directory to `client`.
-2. Framework: **Vite** · Build: `npm run build` · Output: `dist`
-3. Set `VITE_API_URL` = `/api` (or leave it unset). The `client/vercel.json` rewrite proxies `/api/*` to the Render API, so the session cookie stays first-party. Do **not** point it at the Render origin directly: the login cookie is `SameSite=Lax` and will not be sent cross-site.
-4. **Redeploy** after every change to a `VITE_` variable or frontend code.
-
-### ✅ Final check
-- Open `/api/health` on your backend. It should say `ok` with `db.state = connected`.
-- Open the Vercel site and confirm the library loads.
-- If you rotated the owner username in the database, update the Render dashboard `OWNER_*` variables for
-  future `owner:create` runs; running `owner:create` with a new username creates a new owner document
-  instead of renaming the existing one. Back up first. Never put real secrets in Git or chat.
-
-See [`docs/deployment.md`](docs/deployment.md) for Docker, PM2, Atlas, HTTPS and hosted-deployment notes.
-
----
-
-## 🧪 Tests & Checks
-
-```bash
-npm --prefix server test                   # 242 server tests (54 suites, lms_test)
-npm --prefix client test                   # 47 client tests, including note storage and migration
-npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
-npm --prefix client run build              # production build
-npm --prefix server run content:validate   # 1384 entities, 0 errors
-npm run prod:check                         # validate + server tests + client tests + build
+```powershell
+npm --prefix server run seed:sample
 ```
 
-The production build passes with lazy route chunks and no chunk-size warning. Browser tests build
-their own client against the isolated same-origin API, so a local development API setting cannot
-redirect test requests to the real server. The Playwright matrix covers Chromium at 320–3840 px
-in both themes, with additional note/sidebar checks up to 5120 px, while
-real-device/Firefox/WebKit/screen-reader QA remains manual and is tracked in
-[`docs/testing-and-qa-debugging.md`](docs/testing-and-qa-debugging.md).
+Open `http://127.0.0.1:5173` for the learner app, `/login` for optional learner sign-in/registration, and `/admin/login` for the owner.
 
 ---
 
-## 🗺️ Project Structure
+## Root Scripts
+
+From the project root (`package.json`):
+
+```powershell
+npm run install:all
+npm run dev:server
+npm run dev:client
+npm run start:server
+npm run seed:sample
+npm run test:server
+npm run test:client
+npm run build:client
+npm run build
+npm run start
+npm run prod:check
+npm run docker:up
+npm run docker:down
+npm run content:create-skill
+npm run content:create-part
+npm run content:create-module
+npm run content:create-article
+npm run content:validate
+npm run content:report
+npm run content:benchmark
+npm run content:java-report
+npm run lint
+npm run test:browser
+npm run audit:performance
+```
+
+Useful direct commands:
+
+```powershell
+npm --prefix server test
+npm --prefix client test
+npm --prefix client run test:browser
+npm --prefix server run content:validate
+npm --prefix client run build
+npm run prod:check
+```
+
+---
+
+## Project Structure (High Level)
 
 ```text
 Learn_With_Suman/
-├─ client/                 # React + Vite frontend
-│  ├─ src/
-│  │  ├─ api/              # Axios client and API functions
-│  │  ├─ components/       # Readers, editor, study controls, shared UI
-│  │  ├─ pages/            # Home, Courses, Search, Revision, Admin...
-│  │  ├─ styles/           # Token layers, page identities, dark theme, feature CSS
-│  │  ├─ context/          # Theme, Auth, Study state
-│  │  └─ config/           # Route identities, topics, palettes, statuses
-│  └─ tests/               # 29 client theme/palette/contrast/highlight tests + fixtures
-├─ server/                 # Express backend
-│  ├─ content/courses/     # File-based Java course (Markdown + JSON)
-│  ├─ scripts/             # owner:create, seed, content tools and reports
-│  ├─ src/
-│  │  ├─ routes/           # API routes (auth, content, study, backup, exports...)
-│  │  ├─ controllers/      # Request handling
-│  │  ├─ services/         # Business logic, unified content, exports, backup
-│  │  ├─ models/           # Mongoose models + content study state
-│  │  └─ middleware/       # Auth, origin check, rate limit
-│  └─ tests/               # 242 server tests (54 suites)
-├─ docs/                   # Full documentation (start at docs/readme.md)
-├─ package.json            # Convenience scripts (prod:check, content tools)
-└─ README.md
+├── client/                       # React + Vite frontend
+│   ├── index.html                # Vite entry + pre-paint theme script
+│   ├── src/
+│   │   ├── api/                  # Axios modules (client, account, auth, lms, content, admin)
+│   │   ├── components/           # Reusable UI (includes ResizableSplit.jsx, AccountMenu.jsx, PageColorPicker.jsx)
+│   │   ├── config/               # Page identities, topics, module palette, statuses, difficulty
+│   │   ├── context/              # Auth, Theme, Preferences, Study, Skills providers
+│   │   ├── layouts/              # AppShell.jsx, AdminShell.jsx
+│   │   ├── pages/                # Learner + admin pages (includes ProfilePage.jsx, SettingsPage.jsx)
+│   │   ├── routes/               # AppRoutes.jsx route table
+│   │   ├── styles/               # Five-layer token CSS + background palette/presets/defaults/effects + settings
+│   │   └── utilities/            # API/storage/preference/background/tree/request/highlight helpers and hooks
+│   ├── tests/                    # Node test-runner suites and compatibility checks
+│   └── e2e/                      # Playwright workflow, responsive, accessibility and performance specs
+├── shared/                       # Shared background, workspace palette and preference contracts
+├── server/                       # Express + MongoDB backend
+│   ├── src/                      # app/index, config, routes, controllers, services, models, middleware, content, utils
+│   ├── tests/                    # node:test API, privacy and content suites
+│   ├── scripts/                  # Owner, seed, content, audit/benchmark scripts
+│   ├── content/                  # File-backed courses (Markdown + JSON), templates
+│   └── backups/                  # Git-ignored backups/snapshots
+├── docs/                         # Detailed product/architecture/API/content/deployment docs
+├── .github/workflows/            # CI and publish workflows
+├── README.md                     # This file
+├── THEME_AND_LAYOUT_README.md    # Detailed theme, colour and layout reference
+├── PROJECT_STRUCTURE.md          # Detailed repository map
+├── PROJECT_LOGIC.md              # Runtime, login/session, study, content and admin logic
+├── CSS_STRUCTURE.md              # Quick CSS architecture guide
+├── PROGRESS.md                   # Durable phase/extension log and verified status
+└── package.json                  # Root convenience scripts
 ```
 
----
-
-## 🔐 Security
-
-- 🔑 Owner account plus optional registered learners, passwords hashed with **bcrypt (cost 12)**
-- 🍪 Session in an **HttpOnly** cookie, never readable by JavaScript
-- 🧼 All HTML is sanitized on the server **and** in the browser
-- 🚦 Login rate limit: 10 failed tries per 15 minutes · sign-up rate limit: 10 tries per hour per IP
-- 🌐 Origin check on every write request
-- 🙈 Backups never include passwords or secrets
+For the full tree, every source/script/test file and feature-to-file mapping, see [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md).
 
 ---
 
-## 🛣️ Roadmap
+## Frontend Overview
 
-- [x] Owner login and admin dashboard
-- [x] Optional learner sign-up (`/login`) with server-side notes and admin review
-- [x] Paste editor, bulk import, backup and restore
-- [x] Progress, favorites, notes and revision mode
-- [x] PDF, Word and PowerPoint export
-- [x] Prompt library
-- [x] Java + DSA course with 1204 topics
-- [x] Live deployment (Vercel + Render + Atlas)
-- [x] Syntax highlighting for code blocks
-- [x] Charcoal dark theme with frozen light mode and contrast/palette tests
-- [ ] Math and diagram support
-- [ ] File watcher for instant content refresh
-- [ ] Full-part and mixed-source exports
+- **Framework:** React 18 + Vite.
+- **Routing:** React Router; learner routes under `AppShell`, private `/profile` + `/settings` under `RequireAccount` + `AppShell`, public auth routes standalone, owner routes (including `/admin/profile` + `/admin/settings`) under `RequireOwner` + `AdminShell`.
+- **Styling:** Tailwind with `darkMode: 'class'` plus layered CSS in `client/src/styles/`; tokens are RGB triplets consumed via `rgb(var(--token) / alpha)`; background renderer uses separate `--page-bg-*` variables.
+- **State:** React Context (`Theme`, `Auth`, `Preferences`, `Study`, `Skills`).
+- **Theme:** `lms-theme` storage (`light`/`dark`/`system`), pre-paint script, `.dark` on `<html>`, 25 page identities × light/dark roles + independent background renderer and account/device preferences.
+- **Testing:** Node test runner (`client/tests`) and Playwright + axe (`client/e2e`).
+
+Key areas: `routes/AppRoutes.jsx`, `layouts/AppShell.jsx`, `layouts/AdminShell.jsx`, `pages/`, `components/`, `utilities/`, `styles/index.css`, `config/pages.js`.
 
 ---
 
-## 🧯 Troubleshooting
+## Backend Overview
 
-| ❗ Problem | ✅ Fix |
-|---|---|
-| `ERR_NETWORK` on the live site | Check `VITE_API_URL` in Vercel (use `/api`), then **redeploy** |
-| Login succeeds but you stay signed out | The API is on another site: use the same-origin `/api` proxy so the `SameSite=Lax` session cookie is sent |
-| CORS error | `ALLOWED_ORIGINS` must be the exact origin with `https://` and no trailing `/` |
-| Backend is slow on first request | Free Render plan sleeps. Wait up to 60 seconds |
-| Cannot connect to MongoDB | Allow `0.0.0.0/0` in Atlas Network Access |
-| Login works but session is lost | Check cookie `sameSite` and `secure` settings for cross-site hosting |
-| Vercel `VITE_` warning | Safe to ignore for a public API URL |
+- **Framework:** Express (ESM, Node ≥ 22.12 per `server/package.json`).
+- **Database:** MongoDB + Mongoose.
+- **Auth:** HttpOnly JWT session cookie (`lms_session`, HS256, carries `sv` sessionVersion) plus guest cookie (`lms_guest`) for anonymous checkbox progress; bcrypt cost-12 passwords; login/sign-up rate limits; trusted-origin checks; `X-LWS-Account` binding.
+- **Accounts:** private profile fields on `owners`/`users`, `accountpreferences` (validated document + revision CAS), `accountavatars` (validated binary ≤ 2 MB), `/api/account/*` shared by owner and learner; shared validation in `shared/preferences.js` and background/page identifiers in `shared/backgrounds.js`.
+- **Content:** MongoDB models plus file-backed course registry; validated by `content:validate`.
+- **Testing:** `node:test` + supertest against `lms_test`.
 
----
-
-## 📚 Documentation
-
-Full guides are inside the [`docs/`](./docs) folder; start with [`docs/readme.md`](docs/readme.md) for the reading order.
-
-- **Frontend:** [`client/README.md`](client/README.md), [`client/src/pages/README.md`](client/src/pages/README.md), [`client/src/pages/admin/README.md`](client/src/pages/admin/README.md)
-- **Design and theme:** [`docs/design.md`](docs/design.md) — charcoal dark palettes, frozen light tokens, contrast targets and QA limits
-- **Architecture and contracts:** [`docs/architecture.md`](docs/architecture.md), [`docs/api.md`](docs/api.md), [`docs/database.md`](docs/database.md), [`docs/integration.md`](docs/integration.md)
-- **Setup, deployment and security:** [`docs/setup.md`](docs/setup.md), [`docs/deployment.md`](docs/deployment.md), [`docs/authentication-and-security.md`](docs/authentication-and-security.md)
-- **Testing and content:** [`docs/testing-and-qa-debugging.md`](docs/testing-and-qa-debugging.md), [`docs/content-architecture.md`](docs/content-architecture.md), [`docs/content-testing.md`](docs/content-testing.md)
-- **Project log:** [`PROGRESS.md`](PROGRESS.md) and [`LMS_Agent_Guide.md`](LMS_Agent_Guide.md)
+Key areas: `server/src/app.js`, `index.js`, `routes/`, `controllers/`, `services/`, `models/`, `middleware/`, `src/content/` and `content/courses/`.
 
 ---
 
-## 👨‍💻 Author
+## Authentication and Login Flow (Summary)
 
-<div align="center">
+| Flow | Route | Notes |
+| --- | --- | --- |
+| Learner sign-in / registration | `/login` → `POST /api/auth/login` or `/api/auth/register` | Optional; creates a `User` and sets the session cookie. Browsing works signed out. |
+| Owner sign-in | `/admin/login` → `POST /api/auth/login` | Owner is checked first; a correct owner credential sets `kind: 'owner'`. |
+| Session probe | `GET /api/auth/me` | Client source of truth (cookie is HttpOnly); 401 simply means signed out. |
+| Logout | `POST /api/auth/logout` | Clears cookie and local account state. |
+| Guest checkbox session | `POST /api/study/guest/session` | Signed HttpOnly guest cookie for anonymous progress; no account/personal data. |
+| Admin guard | `RequireOwner` (client) + `requireOwner` (server) | Every `/admin` route and owner API requires a verified owner session. |
+| Private account guard | `RequireAccount` (client) + `requireAccount` (server) | `/profile` and `/settings` require a signed-in owner or learner; guest tokens are rejected. |
+| Account security | `/api/account/password`, `/api/account/sessions/revoke` | Current password required; increments account `sessionVersion`, invalidates other sessions, refreshes the current cookie. |
 
-**Suman Jhanp**
-B.Tech IT Student · MERN Stack Developer
+Key rules: owner checked before learners; generic 401 message with dummy bcrypt verification for unknown usernames; 10 failed logins per IP per 15 minutes; 10 sign-up attempts per IP per hour; guest tokens never satisfy `requireAccount`/`requireOwner`; favourites/notes/revision/note boards require an account, while checkbox progress works for owner, learner and guest. Account sessions are bound to the current tab identity via `X-LWS-Account`; stale cross-tab requests receive `409 ACCOUNT_CHANGED`. Full details are in [`PROJECT_LOGIC.md`](./PROJECT_LOGIC.md) §5–6 and [`docs/authentication-and-security.md`](./docs/authentication-and-security.md).
 
-[![Portfolio](https://img.shields.io/badge/🌐_Portfolio-sumanjhanp.netlify.app-0EA5E9?style=for-the-badge)](https://sumanjhanp.netlify.app)
-[![GitHub](https://img.shields.io/badge/GitHub-codecsuman-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/codecsuman)
+---
 
-### ⭐ If you like this project, give it a star! ⭐
+## API Summary (High Level)
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24,30&height=120&section=footer" alt="footer" />
+REST endpoints under `/api`:
 
-</div>
+- **Health:** `GET /api/health`.
+- **Auth:** `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/me`, `POST /api/auth/logout`.
+- **Account (private, owner or learner):** `GET/PATCH /api/account/profile`, `GET/PATCH /api/account/preferences`, `GET/PUT/DELETE /api/account/avatar`, `PATCH /api/account/password`, `POST /api/account/sessions/revoke`, `GET /api/account/stats`, `GET /api/account/export`.
+- **Library reads:** skills, modules, questions, search, prompts (`GET` public for published content; owner-only mutations).
+- **Content:** `GET /api/content`, `/api/content/:id`; owner-only `/api/content/owner*`, `/api/content/report`.
+- **Study:** `/api/study/guest/session`; checkbox progress (`/progress`, `/progress/bulk`, `/content/:contentId/progress`) via `requireLearner`; favourites/revision/notes/note boards/content favourites/notes/revision via `requireAccount`.
+- **Admin (owner-only):** `/api/admin/stats`, `/system`, `/guests`, `/users`, `/users/:userId/study`; CRUD for skills/modules/questions; import preview/commit; backup export/validate/restore; content manager (`/api/content/owner*`, `/api/content/report`).
+- **Content exports:** `GET /api/exports/:scope/:id?format=pdf|docx|pptx` — public read-only downloads of published learner content; never include notes or study state.
+
+Response shape: `{ data }` on success, `{ error: { code, message } }` on failure. Full contracts are in [`docs/api.md`](./docs/api.md).
+
+---
+
+## Documentation Map
+
+### Root docs
+
+- [`README.md`](./README.md) — quick start, overview and entry points (this file).
+- [`THEME_AND_LAYOUT_README.md`](./THEME_AND_LAYOUT_README.md) — detailed dark/light CSS structure, all colours, page-wise colour changes and layout alignment.
+- [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — detailed repository structure map.
+- [`PROJECT_LOGIC.md`](./PROJECT_LOGIC.md) — runtime, auth/login/session, study, content, admin and layout logic.
+- [`CSS_STRUCTURE.md`](./CSS_STRUCTURE.md) — quick CSS architecture / where-to-change guide.
+- [`PROGRESS.md`](./PROGRESS.md) — verified status and next steps.
+- [`LMS_Agent_Guide.md`](./LMS_Agent_Guide.md) — agent resume guide.
+
+### `docs/` (detailed)
+
+- [`docs/readme.md`](./docs/readme.md) — documentation index and reading order.
+- [`docs/project-requirements-document.md`](./docs/project-requirements-document.md) — product requirements.
+- [`docs/feature-development.md`](./docs/feature-development.md) — phased development/status.
+- [`docs/architecture.md`](./docs/architecture.md) — system architecture.
+- [`docs/database.md`](./docs/database.md) — schema/model notes.
+- [`docs/api.md`](./docs/api.md) — API contracts.
+- [`docs/design.md`](./docs/design.md) — design system/theme notes.
+- [`docs/account-settings-and-backgrounds.md`](./docs/account-settings-and-backgrounds.md) — account settings, preferences and page backgrounds feature reference.
+- [`docs/authentication-and-security.md`](./docs/authentication-and-security.md) — auth, cookies, sanitisation and binding.
+- [`docs/testing-and-qa-debugging.md`](./docs/testing-and-qa-debugging.md) — testing/QA guidance.
+- [`docs/deployment.md`](./docs/deployment.md) — container/hosted deployment.
+- `docs/content-*.md` — hybrid content architecture, schema, authoring rules and testing.
+
+---
+
+## Testing & Verification
+
+```powershell
+npm --prefix server test
+npm --prefix client test
+npm --prefix client run test:browser
+npm --prefix server run content:validate
+npm --prefix client run build
+npm run prod:check
+```
+
+- Server tests run against `lms_test`; the helper refuses databases whose name does not end with `_test`.
+- Client tests cover the approved light theme snapshot, dark palettes/contrast, background palette, preference validation, page mappings, storage contracts, highlighting and helpers.
+- Playwright covers account-settings/profile/avatar/System mode/background flows, rendered background contrast, responsive/a11y/layout overlap, resizable split, sidebar, study checkboxes, topic notes and workflows in Chromium.
+- Content validation must pass whenever file-backed content changes.
+- Never reset/reseed the real `lms` database or production Atlas; take backups before any destructive operation.
+
+### Current implementation status (recorded 2026-12-27)
+
+- Server tests: **261/261 across 54 suites**.
+- Client tests: **62/62**. The four earlier theme conflicts are resolved against the approved neutral baseline, while primitive/semantic color and contrast checks remain enforced.
+- Content validation: **1,384 entries, 0 errors**.
+- Production build, lint and whitespace checks: **passed**.
+- Initial full Chromium audit: **69/69 passed**. It visited **30 learner/admin route variants at seven widths (320, 390, 768, 1024, 1366, 1920, 3840 px), in both themes**: 420 route visits with zero horizontal overflow measurements. Interaction tests additionally cover short landscape layouts and module notes up to 5120 px.
+- Optimized regression run: **66 passing checks** covering accounts, all settings categories, responsive routes, accessibility, menus, tablet sizing, progress, notes, editor, import/backup/export and color controls. One new performance test had a locator that changed its target after expansion; that locator was corrected, and the final targeted performance/loading suite passed **2/2**. No product assertions were removed or disabled.
+- Final Home/course loading checks at 390 and 1366 px: layout-shift values **0.001-0.064**, all below the **0.1** audit budget.
+- Large course overview: **73 to 6 startup API requests** and **22,908 to 4,078 initial DOM nodes** in the phone comparison (approximately **92% fewer requests** and **82% fewer nodes**). Module notes load on opening; Show all topics retains access to every lesson.
+- Final initial JavaScript: **322.8 kB raw / 103.6 kB gzip**. Admin layout and color controls load on demand. Syllabus dragging persists once at drag end and adapts to tablet reading space.
+- Cleanup removed unused components, obsolete CSS placeholders and backup/report files from active source. Recoverable copies are in ignored `.cache/audit-cleanup/`; Docker context excludes local audit artifacts and caches. Learning content and real account records were preserved.
+- Verification used local Chromium and disposable test databases. **Firefox/WebKit, physical devices, screen-reader sessions, Docker runtime and the deployed production host were not tested.** These local checks do not guarantee identical performance on every device or network.
+
+See [the website audit](docs/website-audit.md) for coverage, measurements and reproduction commands. Local evidence is saved under ignored `artifacts/website-audit/`.
+
+On Windows PowerShell, use `npm.cmd` in place of `npm` if script policy blocks `npm.ps1`; no policy change is needed.
+
+To repeat the performance measurement, start the disposable server in a separate terminal with `node server/scripts/browser-test-server.js`, then run `npm run audit:performance`. The server resets only `lms_browser_test`; never substitute the real learning database.
+
+---
+
+### Logs and diagnostics
+
+All log files are kept under `artifacts/logs/`, which is excluded from Git and Docker build context:
+
+- `runtime/`: PM2 API output (`api.out.log`) and errors (`api.err.log`). The process config creates this directory automatically and uses absolute paths.
+- `archive/root/`: previous test/browser logs moved out of the repository root.
+- `archive/website-audit/`: historical audit logs, kept for troubleshooting. JSON audit results remain in `artifacts/website-audit/`.
+
+Archived logs are optional diagnostics and can be deleted when no longer needed. Application logging code remains enabled so real API errors can still be diagnosed. The updated PM2 paths apply when the process is next started or restarted; this cleanup does not restart the application.
+
+## Development Notes / Conventions
+
+- Prefer small, focused changes; preserve existing behaviour, data and uncommitted work unless intentionally changing it.
+- Never commit secrets or real `.env` files; example files use placeholders only.
+- No placeholder UI, fake counts or dead buttons.
+- Keep the theme contract intact: page identities own `--pg*` roles, semantic/code colors remain independent, background renderers own backdrop variables, `lms-theme` (including System mode) and the pre-paint script stay compatible, and approved snapshots/contrast checks protect the baseline. Named backdrop colors live in CSS; shared workspace presets and validated user custom colors are explicit appearance inputs. Avoid hardcoded component colors and new `!important` declarations.
+- Shared client/server contracts (background IDs/defaults, preference document validation) live in `shared/`; do not duplicate validation in only one side.
+- Reuse shared components/utilities when behaviour appears on multiple pages (for example `ResizableSplit`, `useApiResource`, storage helpers).
+- Add/extend automated tests for route, theme, storage or layout-contract changes; run client tests, content validation and build as relevant.
+- Follow the working agreement in [`docs/agents.md`](./docs/agents.md).
+
+---
+
+## Troubleshooting
+
+### Frontend can't reach API
+
+- Confirm the server is running on `127.0.0.1:5000` and `MONGODB_URI` points to a reachable MongoDB.
+- Confirm `VITE_API_URL` points to the correct API base; for HTTPS/hosted pages use same-origin `/api`.
+- If auth/session calls fail with cookies missing, check `ALLOWED_ORIGINS`, the page origin and `withCredentials`.
+
+### Port already in use
+
+- Stop the conflicting process or change the port in env/config.
+
+### Auth returns `503 AUTH_NOT_CONFIGURED`
+
+- `JWT_SECRET` is missing or shorter than 32 characters in `server/.env`; set a valid secret and restart the server.
+
+### Tests failing after UI/CSS changes
+
+- Run `npm --prefix client test` and inspect the failing test; theme/CSS regressions are usually caught by `lightThemeFreeze.test.js` and `pageThemes.test.js`.
+- Re-run only against test databases; never point tests at `lms` or production.
+
+### Content issues
+
+- Run `npm --prefix server run content:validate`.
+- Review [`docs/content-schema.md`](./docs/content-schema.md) and [`docs/content-authoring-rules.md`](./docs/content-authoring-rules.md).
+
+---
+
+## License
+
+Personal project.

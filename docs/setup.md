@@ -187,22 +187,31 @@ Invoke-RestMethod http://127.0.0.1:5000/api/health | ConvertTo-Json -Depth 5
 Invoke-RestMethod http://127.0.0.1:5000/api/skills | ConvertTo-Json -Depth 5
 ```
 
+Browser smoke path: open <http://127.0.0.1:5173>, optionally register at `/login`, then open
+`/profile` and `/settings/appearance`; test edits, theme System mode, background preview/apply and
+`/api/account/export`. Owner login at `/admin/login` exposes `/admin/profile`,
+`/admin/settings` and `/admin/learners`. Account APIs are private/no-store and never expose password
+hashes, tokens or avatar bytes; see [`account-settings-and-backgrounds.md`](./account-settings-and-backgrounds.md).
+
 ## 8. Tests
 
 ```powershell
 cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
-npm --prefix server test                   # 242 tests / 54 suites, against lms_test
-npm --prefix client test                   # 47 client theme/pages/highlight/request-pool tests
-npm --prefix client run test:browser       # Playwright responsive/a11y/workflow suites (local Chrome)
+npm --prefix server test                   # 255 tests / 54 suites, against lms_test
+npm --prefix client test                   # 56 client theme/page/background/preference tests
+npm --prefix client run test:browser       # 83 Playwright Chromium tests (lms_browser_test, port 4175)
 npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build              # production build (1847 modules currently)
+npm --prefix client run build              # production build (1862 modules currently)
+npm run lint                               # repository lint check
 npm run prod:check                         # validate + server tests + client tests + build
 ```
 
 Server tests run against `lms_test`. They refuse to run if the configured database name does not end in
 `_test`; never point tests at the real `lms` database. Client unit tests do not need a browser; the
-separate Playwright suite uses local Chrome (Chromium only) and Firefox/WebKit, physical devices and
-screen readers remain manual checklist items in
+separate Playwright suite uses local Chrome (Chromium only), its own `lms_browser_test` fixtures and
+port `4175` (start with free port and no competing browser run). It does not touch unrelated dev
+processes on 5000/5173. Last clean run: **83/83 passed**, 22.0 min ([`PROGRESS.md`](../PROGRESS.md)). Firefox/
+WebKit, physical devices and screen readers remain manual checklist items in
 [`testing-and-qa-debugging.md`](./testing-and-qa-debugging.md).
 
 ## 9. Troubleshooting

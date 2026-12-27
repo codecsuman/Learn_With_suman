@@ -5,6 +5,10 @@ import { isGuestId } from './guestService.js';
 
 const ISSUER = 'learn-with-suman';
 const ALGORITHM = 'HS256';
+export function assertAccountBinding(req, kind, id) {
+  const expected = req.get('X-LWS-Account');
+  if (expected && expected !== `${kind}:${id}`) throw new HttpError(409, 'ACCOUNT_CHANGED', 'The signed-in account changed in another tab. Refreshing your session.');
+}
 
 export const sessionTtlMs = () => env.sessionTtlHours * 60 * 60 * 1000;
 export const guestSessionTtlMs = () => env.guestSessionDays * 24 * 60 * 60 * 1000;
@@ -26,7 +30,7 @@ function assertAuthConfigured() {
 export function signSessionToken(account, kind = 'owner') {
   assertAuthConfigured();
   return jwt.sign(
-    { sub: String(account._id), kind, username: account.username },
+    { sub: String(account._id), kind, username: account.username, sv: account.sessionVersion ?? 0 },
     env.jwtSecret,
     {
       algorithm: ALGORITHM,

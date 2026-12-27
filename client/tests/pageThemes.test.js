@@ -139,17 +139,6 @@ const DARK_LEARNER_TARGETS = {
   },
 };
 
-const DARK_SIGN_IN_TARGET = {
-  bg: [14, 21, 22],
-  bgEnd: [23, 19, 14],
-  sidebar: [19, 28, 30],
-  card: [24, 35, 37],
-  elevated: [29, 42, 44],
-  hover: [33, 48, 51],
-  border: [53, 73, 77],
-  id: [92, 214, 200],
-};
-
 const ADMIN_FOUNDATION = {
   bg: [18, 19, 22],
   sidebar: [23, 25, 29],
@@ -639,9 +628,17 @@ function paletteTokensRaw(token) {
   return value;
 }
 
-test('dark learner, admin and sign-in palettes match the supplied target values', () => {
+// Approved neutral page surfaces coexist with the reading and specialty families.
+const NEUTRAL_LEARNER_PAGES = new Set(['home', 'courses', 'module', 'question', 'search', 'favorites', 'revision']);
+const NEUTRAL_TARGET = {
+  bg: [19, 20, 21], sidebar: [24, 26, 28], card: [30, 32, 34], elevated: [36, 39, 42],
+  hover: [39, 42, 45], border: [60, 64, 69], id: [236, 237, 239], line: [192, 196, 204],
+};
+
+test('dark neutral, reading, admin and sign-in palettes match their approved targets', () => {
   const heading = darkTokens('--heading');
-  for (const [key, target] of Object.entries(DARK_LEARNER_TARGETS)) {
+  for (const [key, familyTarget] of Object.entries(DARK_LEARNER_TARGETS)) {
+    const target = NEUTRAL_LEARNER_PAGES.has(key) ? NEUTRAL_TARGET : familyTarget;
     const D = rgbPages.dark.get(key);
     assert.deepEqual(D['--pg-bg'], target.bg, `${key} bg`);
     assert.deepEqual(D['--pg-bg-2'], target.bg, `${key} bg-2`);
@@ -657,16 +654,16 @@ test('dark learner, admin and sign-in palettes match the supplied target values'
     assert.deepEqual(D['--pg-surface'], target.elevated, `${key} elevated`);
     assert.deepEqual(D['--pg-input'], target.sidebar, `${key} input`);
     assert.deepEqual(D['--pg'], target.id, `${key} identity`);
-    assert.deepEqual(D['--pg-line'], target.id, `${key} page line`);
+    assert.deepEqual(D['--pg-line'], target.line ?? target.id, `${key} page line`);
     assert.deepEqual(D['--pg-ink'], heading, `${key} ink`);
   }
 
   const signIn = rgbPages.dark.get('sign-in');
-  const T = DARK_SIGN_IN_TARGET;
+  const T = { ...NEUTRAL_TARGET, bgEnd: NEUTRAL_TARGET.bg };
   assert.deepEqual(signIn['--pg-bg'], T.bg);
   assert.deepEqual(signIn['--pg-bg-2'], T.bgEnd);
   assert.deepEqual(signIn['--pg-grad-start'], T.sidebar);
-  assert.deepEqual(signIn['--pg-grad-end'], T.bgEnd);
+  assert.deepEqual(signIn['--pg-grad-end'], T.sidebar);
   assert.deepEqual(signIn['--pg-header-bg'], T.sidebar);
   assert.deepEqual(signIn['--pg-soft'], T.sidebar);
   assert.deepEqual(signIn['--pg-sidebar-bg'], T.sidebar);
@@ -676,23 +673,26 @@ test('dark learner, admin and sign-in palettes match the supplied target values'
   assert.deepEqual(signIn['--pg-hover'], T.hover);
   assert.deepEqual(signIn['--pg-border'], T.border);
   assert.deepEqual(signIn['--pg'], T.id);
-  assert.deepEqual(signIn['--pg-line'], T.id);
+  assert.deepEqual(signIn['--pg-line'], T.line);
   assert.deepEqual(signIn['--pg-ink'], heading);
 
   for (const key of ADMIN_PAGES) {
     const D = rgbPages.dark.get(key);
-    assert.deepEqual(D['--pg-bg'], ADMIN_FOUNDATION.bg, `${key} bg`);
-    assert.deepEqual(D['--pg-bg-2'], ADMIN_FOUNDATION.bg, `${key} bg-2`);
-    assert.deepEqual(D['--pg-grad-start'], ADMIN_FOUNDATION.sidebar, `${key} grad-start`);
-    assert.deepEqual(D['--pg-grad-end'], ADMIN_FOUNDATION.sidebar, `${key} grad-end`);
-    assert.deepEqual(D['--pg-header-bg'], ADMIN_FOUNDATION.sidebar, `${key} header`);
-    assert.deepEqual(D['--pg-soft'], ADMIN_FOUNDATION.sidebar, `${key} soft`);
-    assert.deepEqual(D['--pg-section'], ADMIN_FOUNDATION.bg, `${key} section`);
-    assert.deepEqual(D['--pg-sidebar-bg'], ADMIN_FOUNDATION.sidebar, `${key} sidebar`);
-    assert.deepEqual(D['--pg-hover'], ADMIN_FOUNDATION.hover, `${key} hover`);
-    assert.deepEqual(D['--pg-border'], ADMIN_FOUNDATION.border, `${key} border`);
-    assert.deepEqual(D['--pg-card'], ADMIN_FOUNDATION.card, `${key} card`);
-    assert.deepEqual(D['--pg-surface'], ADMIN_FOUNDATION.elevated, `${key} elevated`);
+    const foundation = key === 'admin-dashboard'
+      ? { ...ADMIN_FOUNDATION, bg: NEUTRAL_TARGET.bg, sidebar: NEUTRAL_TARGET.sidebar, hover: NEUTRAL_TARGET.hover, border: NEUTRAL_TARGET.border }
+      : ADMIN_FOUNDATION;
+    assert.deepEqual(D['--pg-bg'], foundation.bg, `${key} bg`);
+    assert.deepEqual(D['--pg-bg-2'], foundation.bg, `${key} bg-2`);
+    assert.deepEqual(D['--pg-grad-start'], foundation.sidebar, `${key} grad-start`);
+    assert.deepEqual(D['--pg-grad-end'], foundation.sidebar, `${key} grad-end`);
+    assert.deepEqual(D['--pg-header-bg'], foundation.sidebar, `${key} header`);
+    assert.deepEqual(D['--pg-soft'], foundation.sidebar, `${key} soft`);
+    assert.deepEqual(D['--pg-section'], foundation.bg, `${key} section`);
+    assert.deepEqual(D['--pg-sidebar-bg'], foundation.sidebar, `${key} sidebar`);
+    assert.deepEqual(D['--pg-hover'], foundation.hover, `${key} hover`);
+    assert.deepEqual(D['--pg-border'], foundation.border, `${key} border`);
+    assert.deepEqual(D['--pg-card'], foundation.card, `${key} card`);
+    assert.deepEqual(D['--pg-surface'], foundation.elevated, `${key} elevated`);
     assert.deepEqual(D['--pg-input'], ADMIN_FOUNDATION.sidebar, `${key} input`);
     assert.deepEqual(D['--pg'], DARK_ADMIN_IDS[key], `${key} identity`);
     assert.deepEqual(D['--pg-line'], DARK_ADMIN_IDS[key], `${key} page line`);
@@ -700,13 +700,13 @@ test('dark learner, admin and sign-in palettes match the supplied target values'
   }
 });
 
-test('dark learner palettes are distinct, admin pages share one foundation and identities stay unique', () => {
+test('neutral learner pages share a foundation; specialty and admin identities stay distinct', () => {
   assert.deepEqual([...LEARNER_PAGES].sort(), [...Object.keys(DARK_LEARNER_TARGETS)].sort());
   assert.deepEqual([...ADMIN_PAGES].sort(), [...Object.keys(DARK_ADMIN_IDS)].sort());
 
   const learnerIdentities = new Set();
   const learnerFamilies = new Set();
-  for (const key of LEARNER_PAGES) {
+  for (const key of LEARNER_PAGES.filter(key => !NEUTRAL_LEARNER_PAGES.has(key))) {
     const D = rgbPages.dark.get(key);
     const identityKey = D['--pg'].join(' ');
     assert.ok(!learnerIdentities.has(identityKey), `${key}: duplicate learner identity ${hex(D['--pg'])}`);
@@ -745,8 +745,9 @@ test('dark learner palettes are distinct, admin pages share one foundation and i
     '--pg-input',
     '--pg-ink',
   ];
-  const baseline = rgbPages.dark.get(ADMIN_PAGES[0]);
-  for (const key of ADMIN_PAGES.slice(1)) {
+  const sharedAdminPages = ADMIN_PAGES.filter(key => key !== 'admin-dashboard');
+  const baseline = rgbPages.dark.get(sharedAdminPages[0]);
+  for (const key of sharedAdminPages.slice(1)) {
     const D = rgbPages.dark.get(key);
     for (const token of foundationTokens) {
       assert.deepEqual(D[token], baseline[token], `${key} ${token} should match shared admin foundation`);

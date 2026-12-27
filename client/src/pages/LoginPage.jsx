@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, LogIn, ShieldCheck, User, UserPlus } from 'lucide-react';
 import Button from '../components/Button.jsx';
+import { usePageBackground } from '../utilities/usePageBackground.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { fieldErrors as apiFieldErrors } from '../utilities/apiMessages.js';
 
@@ -18,6 +19,7 @@ const DISPLAY_NAME_MAX = 80;
  * land on the admin dashboard.
  */
 export default function LoginPage() {
+  const background = usePageBackground('sign-in');
   const { account, checking, login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -93,7 +95,7 @@ export default function LoginPage() {
 
   if (checking) {
     return (
-      <div data-page="sign-in" className="auth-page grid min-h-screen place-items-center text-muted">
+      <div data-page="sign-in" {...background} className="auth-page grid min-h-screen place-items-center text-muted">
         <p className="flex items-center gap-2 text-sm" role="status">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
           Checking your session…
@@ -105,7 +107,7 @@ export default function LoginPage() {
   const showError = Boolean(error) && Object.keys(fields).length === 0;
 
   return (
-    <div data-page="sign-in" className="auth-page flex min-h-screen flex-col items-center justify-center px-4 py-10">
+    <div data-page="sign-in" {...background} className="auth-page flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2.5">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-on-accent">

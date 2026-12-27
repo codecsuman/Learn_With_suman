@@ -17,8 +17,11 @@ Compare what `PROGRESS.md` claims with what the code actually does. The code win
 ## 2. Phase discipline
 
 - The original 14 phases are implemented; post-14 extensions (hybrid file courses/content study, syntax
-  highlighting, admin system status, charcoal dark theme with frozen light mode, hosted deployment/CI) are
-  also in place. Work on one requested phase/extension at a time.
+  highlighting, admin system status, charcoal dark theme with frozen light mode, resizable split panel,
+  optional learner accounts, private profile/settings/preferences/avatars, System mode, independent page
+  backgrounds, hosted deployment/CI) are also in place. Work on one requested phase/extension at a time.
+  Shared client/server preference/background contracts live in `shared/`; account/settings/background
+  reference is `docs/account-settings-and-backgrounds.md`.
 - Implement, run checks, fix, then stop and report using the template in section 8.
 - If the user says "next", read `PROGRESS.md`, pick the next unfinished item, continue.
 - If the user explicitly requests all phases, run them in order, testing each before moving on.
@@ -27,8 +30,11 @@ Compare what `PROGRESS.md` claims with what the code actually does. The code win
 
 1. **Never delete, drop, reset or reseed the real database** (`lms` or production Atlas). Tests use
    `lms_test` and the helper refuses databases whose name does not end in `_test`.
-2. **No unauthenticated write endpoints**, not even "temporary" ones. Every database/private study write,
-   owner report, admin/system route and backup operation requires the owner session.
+2. **No unauthenticated write endpoints**, not even "temporary" ones. Every database/private study/account
+   write, owner report, admin/system route and backup operation requires the owner/account session (guest
+   checkbox writes require a valid signed `lms_guest` cookie; `/api/study/guest/session` only bootstraps
+   that cookie and writes no study data). `/api/account/*` requires `requireAccount`, enforces
+   `X-LWS-Account` binding and returns `Cache-Control: private, no-store`.
 3. **No placeholder UI.** No fake counts, no dead buttons, no hardcoded lessons. If a control is not wired
    yet, it does not ship.
 4. **No secrets in Git or tracked docs.** `.env`, `.env.production` and other real env files are ignored;
@@ -38,18 +44,28 @@ Compare what `PROGRESS.md` claims with what the code actually does. The code win
 5. **Preserve existing work.** Check for uncommitted changes and existing endpoints before editing. Do not
    rename fields or routes that already work without documenting a migration.
 6. **Back up before destructive changes.** Owner-only JSON export (skills/modules/questions, database study
-   state and optional file-article `contentStudyStates`, never owners/hashes/tokens) plus `mongodump` when
-   available, with documented rollback; backups/owner snapshots stay under ignored `server/backups/`.
+   state and optional file-article `contentStudyStates`; never owners/users/hashes/tokens/account
+   preferences/avatars/guest rows) plus `mongodump` when available (a full dump does include those private
+   collections), with documented rollback; backups/owner snapshots stay under ignored `server/backups/`.
+   Signed-in accounts can export their own profile/preferences/study/notes via `/api/account/export` (never
+   hashes/tokens/avatar bytes). Notifications, account deletion and email/push delivery are not enabled.
 7. **Report failures honestly.** "Build passed" is not "workflow works". Separate automated checks from
    manual/device checks, and state unverified real-device/screen-reader QA explicitly.
 8. **Never push or deploy** unless explicitly asked.
 9. **Protect the theme contract.** Preserve the five-layer token system; page blocks declare only `--pg*`
    roles; semantic tokens never derive from page identity; dark primitives are centralized (`--dc-*` /
    `--dk-*`); no hardcoded colour literals in JS/JSX; no new `!important`; keep Tailwind `<alpha-value>`
-   mapping; preserve the `lms-theme` key and pre-paint script; light mode is frozen by snapshot tests (do
-   not change light tokens without explicit approval and an intentional snapshot update). Keep charcoal
-   per-page dark palettes, shared admin charcoal foundation, independent dark code palette, WCAG contrast
-   targets, luminance hierarchy and blue-channel safeguard passing.
+   mapping; preserve the `lms-theme` key (`light`/`dark`/`system`) and pre-paint script; light mode is frozen
+   by snapshot tests (do not change light tokens without explicit approval and an intentional snapshot
+   update). Keep charcoal per-page dark palettes, shared admin charcoal foundation, independent dark code
+   palette, WCAG contrast targets, luminance hierarchy and blue-channel safeguard passing. Backgrounds are
+   an independent renderer (`themes/background-palette.css`, `pages/background-presets.css`,
+   `pages/background-defaults.css`, `layouts/background-effects.css`, shared/backgrounds.js) owning only
+   `--page-bg-*`/backdrop variables and must never alter cards, dialogs, semantic or code colours. The four
+   new page identities (`profile`, `settings`, `admin-profile`, `admin-settings`; 25 total) reuse frozen
+   light roles and are validated separately. Root preference attributes in `components/settings.css` affect
+   sizing/spacing/motion only; `prefers-reduced-motion` always wins. Answer/profile/account editors must
+   keep unsaved-change guards; no placeholder account controls (notifications/deletion stay explicitly off).
 10. **Owner identity:** the single `owners` database document is authoritative (normalised username,
     cost-12 bcrypt hash, optional `displayName` from `OWNER_DISPLAY_NAME`). The login placeholder is only a
     UI hint. `owner:create` is a no-op for an existing normalised username and does not rename existing
@@ -70,15 +86,20 @@ Compare what `PROGRESS.md` claims with what the code actually does. The code win
 - Data fetching through `useApiResource` + `api/*` modules only. No `fetch` in components.
 - Every fetched region: `loading`, `error` (with Retry), `empty`, `data`.
 - Tailwind utility classes; tokens come from `tailwind.config.js` / CSS variable layers; no hardcoded colour literals in JS/JSX. Use semantic/component tokens, `--pg*` page blocks only, and the independent dark code palette.
-- Preserve `index.html`'s pre-paint theme script and `lms-theme` storage key; use `ThemeToggle`/`themeStorage.js` rather than introducing another theme mechanism.
+- Preserve `index.html`'s pre-paint theme script and `lms-theme` storage key (`light`/`dark`/`system`); use
+  `ThemeToggle`/`themeStorage.js`/`ThemeContext` rather than introducing another theme mechanism. Use
+  `shared/preferences.js` validation and `context/PreferencesContext.jsx` for account/device preference
+  state; background selection goes through `usePageBackground.js`/`shared/backgrounds.js`, not ad-hoc
+  colour classes.
 - Lazy-load heavy features (TipTap question editor, `highlight.js` languages) and keep Copy output original text.
 - Accessible markup: labels, `aria-*`, focus rings, keyboard handlers; automated contrast tests exist, but real-browser visual QA is still manual.
 - Files: `PascalCase.jsx` for components/pages, `camelCase.js` for utilities. Client tests live in `client/tests/*.test.js` (node:test, no browser).
 
 ### Naming
-- Collections: plural lower-case (`skills`, `modules`, `questions`, `studystates`, `contentstudystates`, `owners`, `users`, `noteboards`).
-- API JSON: camelCase (`skillId`, `moduleCount`, `createdAt`); file content uses permanent `file:<id>` ids and `source`/`href` in merged results.
-- Routes: kebab-case where multi-word (`/api/backup/export`); content routes `/api/content`, `/api/content/owner*`, `/api/content/report`, `/api/study/content/:contentId/*`, `/api/admin/system`.
+- Collections: plural lower-case (`skills`, `modules`, `questions`, `studystates`, `contentstudystates`, `owners`, `users`, `noteboards`, `accountpreferences`, `accountavatars`, guest study collections).
+- API JSON: camelCase (`skillId`, `moduleCount`, `createdAt`, `sessionVersion`, `avatarVersion`); file content uses permanent `file:<id>` ids and `source`/`href` in merged results.
+- Routes: kebab-case where multi-word (`/api/backup/export`, `/api/account/sessions/revoke`); content routes `/api/content`, `/api/content/owner*`, `/api/content/report`, `/api/study/content/:contentId/*`, `/api/admin/system`; private account routes `/api/account/{profile,preferences,password,avatar,stats,export,sessions/revoke}`. Client account pages are `/profile`, `/settings/:section?`, `/admin/profile`, `/admin/settings/:section?`.
+- Shared ESM contracts: `shared/preferences.js` (defaults/validation) and `shared/backgrounds.js` (preset/effect/position/direction IDs and per-page defaults; no colour literals).
 
 ## 5. Definition of done for a phase
 
@@ -114,22 +135,24 @@ cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
 npm --prefix server run dev        # API on 127.0.0.1:5000
 npm --prefix client run dev        # UI  on 127.0.0.1:5173
-npm --prefix server test           # 242 tests / 54 suites, against lms_test
-npm --prefix client test           # 47 theme/pages/highlighting/request-pool tests
-npm --prefix client run test:browser  # Playwright responsive/a11y/workflow suites (local Chrome)
+npm --prefix server test           # 255 tests / 54 suites, against lms_test
+npm --prefix client test           # 56 theme/pages/background/preferences/request-pool tests
+npm --prefix client run test:browser  # 83 Playwright suite tests (Chromium/local Chrome; lms_browser_test)
 npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build      # production build check (1847 modules currently)
+npm --prefix client run build      # production build check (1862 modules currently)
+npm run lint                       # repository lint check
 npm run prod:check                 # validate + server tests + client tests + build
 npm --prefix server run seed:sample  # idempotent demo data (never deletes)
 npm --prefix server run owner:create         # bootstrap/refresh env owner if absent; no secrets logged
 npm --prefix server run owner:create -- --force  # reset the same normalised username only, after backup
 ```
 
-Current automated status (2026-12-26): 242/242 server tests, 47/47 client tests, content validation
-1384/0 errors, production build clean. The Playwright suite passes in Chromium (local Chrome):
-70 tests in one run: responsive/accessibility matrix across 17 widths (320–3840 px) in both themes
-plus sidebar, checkbox, note-board and workflow suites. Firefox/WebKit, physical devices and screen
-readers remain unverified. CI
+Current automated status (2026-12-26 account-settings/background verification): **255/255 server tests
+(54 suites)**, **56/56 client tests**, content validation **1384/0 errors**, lint passed and production
+build clean (**1862 modules**). The Playwright Chromium suite contains **83 tests** (73 baseline + 9
+`account-settings.spec.js` + 1 rendered `background-contrast.spec.js`) against `lms_browser_test`; the
+last clean run passed **83/83** in 22.0 min after fixing a closed desktop account-menu layout regression
+caught by an earlier 77/83 run (details in `PROGRESS.md`). Firefox/WebKit, physical devices and screen readers remain unverified. CI
 (`.github/workflows/ci.yml`) runs content validation + server tests and client tests + client build.
 
 ## 8. Required report format after each phase
@@ -158,4 +181,6 @@ readers remain unverified. CI
 - Committing a real credential into a tracked `.env.production.example` or docs — examples must be placeholders; a history-exposed credential must be rotated, not just deleted.
 - Assuming the login placeholder is validation — the database owner document and normalised username are authoritative, and `owner:create` does not rename owners.
 - Editing light tokens, page blocks beyond `--pg*`, semantic page-derived colours, hardcoded JS/JSX colours or adding `!important` — the snapshot/palette/contrast/hygiene tests exist to catch these regressions.
-- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (242 server / 47 client / 1384 entities 0 errors / 1204 published / 0 pending).
+- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (255 server / 54 suites / 56 client / 1384 entities 0 errors / 1204 published / 0 pending / Playwright result in `PROGRESS.md`).
+- Leaving closed account-menu `<details>` content laid out (author `display` overrides can leak hidden panel boxes into sidebar layout) or forgetting that signed-in calls need `X-LWS-Account` binding, `sessionVersion` checks, `Cache-Control: private, no-store` and optimistic preference-revision conflict handling.
+- Letting background presets or root preference attributes alter surface/semantic/code colour tokens, light snapshots, or ignoring `prefers-reduced-motion`; recreating preference caches without identity namespacing and per-tab dirty drafts.

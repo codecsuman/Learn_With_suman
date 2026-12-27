@@ -1,5 +1,5 @@
 import { EMPTY_LIST, byOrder, descendantsOf } from '../utilities/contentTree.js';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Brain,
@@ -15,6 +15,7 @@ import EmptyState from '../components/EmptyState.jsx';
 import AnswerRenderer from '../components/AnswerRenderer.jsx';
 import { buttonClasses } from '../components/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { usePreferences } from '../context/PreferencesContext.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import { useSkills } from '../context/SkillsContext.jsx';
 import { listContent } from '../api/content.js';
@@ -48,13 +49,15 @@ function ResultTile({ label, value, tone }) {
 }
 
 export default function RevisionPage() {
+  const { preferences } = usePreferences();
   const { checking } = useAuth();
   const { signedIn } = useStudy();
   const { skills, loading: skillsLoading, error: skillsError, reload: reloadSkills } = useSkills();
 
   const [skillId, setSkillId] = useState('');
   const [moduleId, setModuleId] = useState('');
-  const [shuffleOn, setShuffleOn] = useState(true);
+  const [shuffleOn, setShuffleOn] = useState(() => preferences.learning.revisionShuffle);
+  useEffect(() => setShuffleOn(preferences.learning.revisionShuffle), [preferences.learning.revisionShuffle]);
   const [tick, setTick] = useState(0);
   const [session, setSession] = useState(null);
   const [index, setIndex] = useState(0);
@@ -158,7 +161,7 @@ export default function RevisionPage() {
         setNotice('There are no cards in this selection yet.');
         return;
       }
-      setSession({ cards: shuffleOn ? shuffleCopy(cards) : [...cards], results: {}, scope });
+      setSession({ cards: (shuffleOn ? shuffleCopy(cards) : [...cards]).slice(0, preferences.learning.revisionLimit), results: {}, scope });
       setIndex(0);
       setRevealed(false);
     } catch (error) {
@@ -284,7 +287,7 @@ export default function RevisionPage() {
       />
 
       {!session && (
-        <section className="mt-6 rounded-card border border-line bg-surface p-5 shadow-card">
+        <section className="workspace-filters mt-6 rounded-card border border-line bg-surface p-5 shadow-card">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="revision-skill" className="block text-xs font-semibold uppercase tracking-wide text-muted">
@@ -295,7 +298,7 @@ export default function RevisionPage() {
                 value={skillId}
                 onChange={(event) => selectSkill(event.target.value)}
                 disabled={skillsLoading || starting}
-                className="mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+                className="workspace-input mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
               >
                 <option value="">All courses and skills</option>
                 {fileSkills.length > 0 && (
@@ -344,7 +347,7 @@ export default function RevisionPage() {
                 value={moduleId}
                 onChange={(event) => selectModule(event.target.value)}
                 disabled={!skillId || modulesLoading || starting}
-                className="mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+                className="workspace-input mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
               >
                 <option value="">
                   {skillId
@@ -485,12 +488,12 @@ export default function RevisionPage() {
 
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
             <div
-              className="h-full rounded-full bg-accent transition-[width] duration-300"
+              className="workspace-progress-fill h-full rounded-full bg-accent transition-[width] duration-300"
               style={{ width: `${(index / session.cards.length) * 100}%` }}
             />
           </div>
 
-          <article className="mt-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-7">
+          <article className="surface-card mt-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-7">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               {currentCard.skill && <span>{currentCard.skill.name}</span>}
               {currentCard.module && (

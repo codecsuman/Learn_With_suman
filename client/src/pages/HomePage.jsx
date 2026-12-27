@@ -26,7 +26,7 @@ import { plural, sumBy } from '../utilities/format.js';
 
 function StatTile({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
+    <div className="workspace-stat flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
         <Icon size={17} aria-hidden="true" />
       </span>
@@ -120,16 +120,18 @@ export default function HomePage() {
             <StatTile icon={ListChecks} label="Saved answers" value={answerTotal} />
           </div>
 
-          {progress?.contentOverall?.total > 0 && (
-            <div className="mt-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
-              <ProgressBar
-                done={progress.contentOverall.done}
-                total={progress.contentOverall.total}
-                percent={progress.contentOverall.percent}
-                label="Course topics completed"
-              />
-            </div>
-          )}
+          <div className="mt-3 min-h-[3.5rem]">
+            {progress?.contentOverall?.total > 0 && (
+              <div className="workspace-progress rounded-card border border-line bg-surface px-4 py-3 shadow-card">
+                <ProgressBar
+                  done={progress.contentOverall.done}
+                  total={progress.contentOverall.total}
+                  percent={progress.contentOverall.percent}
+                  label="Course topics completed"
+                />
+              </div>
+            )}
+          </div>
 
           <section className="mt-10">
             <div className="flex flex-wrap items-end justify-between gap-2">

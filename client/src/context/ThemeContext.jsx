@@ -3,34 +3,40 @@ import {
   browserStorage,
   nextTheme,
   persistTheme,
-  resolveInitialTheme,
+  readStoredTheme,
+  isValidTheme,
 } from '../utilities/themeStorage.js';
 
 const ThemeContext = createContext(null);
 
-function readInitialTheme() {
-  const prefersDark =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-      : false;
-  return resolveInitialTheme({ storage: browserStorage(), prefersDark });
-}
-
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(readInitialTheme);
+  const [mode, setMode] = useState(() => readStoredTheme(browserStorage()) ?? 'system');
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const sync = event => setSystemDark(event.matches);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  const setTheme = useCallback((value, { silent = false } = {}) => {
+    if (!isValidTheme(value)) return;
+    setMode(value);
+    if (!silent) window.dispatchEvent(new CustomEvent('lms:theme-selected', { detail: value }));
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
     root.style.colorScheme = theme;
-    persistTheme(theme);
-  }, [theme]);
+    persistTheme(mode);
+  }, [theme, mode]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((current) => nextTheme(current));
-  }, []);
+    setTheme(nextTheme(theme));
+  }, [theme, setTheme]);
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, toggleTheme]);
+  const value = useMemo(() => ({ theme, mode, setTheme, toggleTheme }), [theme, mode, setTheme, toggleTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

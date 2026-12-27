@@ -2,12 +2,17 @@
    Order: palette → theme tokens → semantic tokens → base → page identities →
    shared layout/chrome → components → learning → admin. */
 @import './themes/palette.css';
+@import './themes/background-palette.css';
 @import './themes/light.css';
 @import './themes/dark.css';
 @import './tokens.css';
 @import './base.css';
 @import './pages/identities.css';
 @import './layouts/shell.css';
+@import './pages/background-presets.css';
+@import './layouts/background-effects.css';
+@import './pages/background-defaults.css';
+@import './components/settings.css';
 @import './components/surfaces.css';
 @import './components/forms.css';
 @import './learning/reader.css';
@@ -17,3 +22,5 @@
 @import './admin/editor.css';
 @import './admin/admin.css';
 @import './components/responsive.css';
+
+@import './components/workspace-colors.css';

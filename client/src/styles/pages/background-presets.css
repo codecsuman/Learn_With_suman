@@ -1,0 +1,222 @@
+.dark [data-bg='ocean-blue'],
+.dark [data-bg='sky'] {
+  --page-bg-primary: var(--bg-palette-deep-blue);
+  --page-bg-secondary: var(--bg-palette-ocean-blue);
+  --page-bg-glow: var(--bg-palette-sky-blue);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-bg='royal-midnight'] {
+  --page-bg-primary: var(--bg-palette-royal-blue);
+  --page-bg-secondary: var(--bg-palette-deep-blue);
+  --page-bg-glow: var(--bg-palette-light-sky);
+  --page-bg-ambient: var(--bg-palette-light-blue);
+}
+.dark [data-bg='cyan-atmosphere'],
+.dark [data-bg='mint'] {
+  --page-bg-primary: var(--bg-palette-ocean-blue);
+  --page-bg-secondary: var(--bg-palette-deep-blue);
+  --page-bg-glow: var(--bg-palette-cyan);
+  --page-bg-ambient: var(--bg-palette-powder-blue);
+}
+.dark [data-bg='purple-nebula'],
+.dark [data-bg='lavender'] {
+  --page-bg-primary: var(--bg-palette-deep-purple);
+  --page-bg-secondary: var(--bg-palette-royal-purple);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-violet);
+}
+.dark [data-bg='violet-night'] {
+  --page-bg-primary: var(--bg-palette-violet);
+  --page-bg-secondary: var(--bg-palette-deep-purple);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-bg='burnt-sunset'],
+.dark [data-bg='peach'] {
+  --page-bg-primary: var(--bg-palette-copper-brown);
+  --page-bg-secondary: var(--bg-palette-burnt-orange);
+  --page-bg-glow: var(--bg-palette-cream);
+  --page-bg-ambient: var(--bg-palette-warm-stone);
+}
+.dark [data-bg='copper-night'],
+.dark [data-bg='rose'] {
+  --page-bg-primary: var(--bg-palette-copper-brown);
+  --page-bg-secondary: var(--bg-palette-charcoal);
+  --page-bg-glow: var(--bg-palette-burnt-orange);
+  --page-bg-ambient: var(--bg-palette-warm-stone);
+}
+.dark [data-bg='steel-blue'],
+.dark [data-bg='sage'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-palette-steel-blue);
+  --page-bg-glow: var(--bg-palette-light-blue);
+  --page-bg-ambient: var(--bg-palette-powder-blue);
+}
+.dark [data-bg='slate-atmosphere'],
+.dark [data-bg='slate'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-palette-slate-grey);
+  --page-bg-glow: var(--bg-palette-slate-blue);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-bg='warm-midnight'],
+.dark [data-bg='lemon'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-palette-copper-brown);
+  --page-bg-glow: var(--bg-palette-warm-stone);
+  --page-bg-ambient: var(--bg-palette-cream);
+}
+html:not(.dark) [data-bg='ocean-mist'],
+html:not(.dark) [data-bg='sky'] {
+  --page-bg-primary: var(--bg-light-ocean);
+  --page-bg-secondary: var(--bg-light-ocean-end);
+  --page-bg-glow: var(--bg-light-ocean-glow);
+  --page-bg-ambient: var(--bg-light-ocean-glow);
+}
+html:not(.dark) [data-bg='royal-sky'] {
+  --page-bg-primary: var(--bg-light-royal);
+  --page-bg-secondary: var(--bg-light-royal-end);
+  --page-bg-glow: var(--bg-light-royal-glow);
+  --page-bg-ambient: var(--bg-light-royal-glow);
+}
+html:not(.dark) [data-bg='cyan-breeze'],
+html:not(.dark) [data-bg='mint'] {
+  --page-bg-primary: var(--bg-light-cyan);
+  --page-bg-secondary: var(--bg-light-cyan-end);
+  --page-bg-glow: var(--bg-light-cyan-glow);
+  --page-bg-ambient: var(--bg-light-cyan-glow);
+}
+html:not(.dark) [data-bg='lavender-dream'],
+html:not(.dark) [data-bg='lavender'] {
+  --page-bg-primary: var(--bg-light-lavender);
+  --page-bg-secondary: var(--bg-light-lavender-end);
+  --page-bg-glow: var(--bg-light-lavender-glow);
+  --page-bg-ambient: var(--bg-light-lavender-glow);
+}
+html:not(.dark) [data-bg='peach-sunset'],
+html:not(.dark) [data-bg='peach'] {
+  --page-bg-primary: var(--bg-light-peach);
+  --page-bg-secondary: var(--bg-light-peach-end);
+  --page-bg-glow: var(--bg-light-peach-glow);
+  --page-bg-ambient: var(--bg-light-peach-glow);
+}
+html:not(.dark) [data-bg='steel-mist'] {
+  --page-bg-primary: var(--bg-light-steel);
+  --page-bg-secondary: var(--bg-light-steel-end);
+  --page-bg-glow: var(--bg-light-steel-glow);
+  --page-bg-ambient: var(--bg-light-steel-glow);
+}
+html:not(.dark) [data-bg='warm-ivory'],
+html:not(.dark) [data-bg='lemon'] {
+  --page-bg-primary: var(--bg-light-ivory);
+  --page-bg-secondary: var(--bg-light-ivory-end);
+  --page-bg-glow: var(--bg-light-ivory-glow);
+  --page-bg-ambient: var(--bg-light-ivory-glow);
+}
+html:not(.dark) [data-bg='soft-sage'],
+html:not(.dark) [data-bg='sage'] {
+  --page-bg-primary: var(--bg-light-sage);
+  --page-bg-secondary: var(--bg-light-sage-end);
+  --page-bg-glow: var(--bg-light-sage-glow);
+  --page-bg-ambient: var(--bg-light-sage-glow);
+}
+html:not(.dark) [data-bg='rose-cloud'],
+html:not(.dark) [data-bg='rose'] {
+  --page-bg-primary: var(--bg-light-rose);
+  --page-bg-secondary: var(--bg-light-rose-end);
+  --page-bg-glow: var(--bg-light-rose-glow);
+  --page-bg-ambient: var(--bg-light-rose-glow);
+}
+html:not(.dark) [data-bg='silver-slate'],
+html:not(.dark) [data-bg='slate'] {
+  --page-bg-primary: var(--bg-light-slate);
+  --page-bg-secondary: var(--bg-light-slate-end);
+  --page-bg-glow: var(--bg-light-slate-glow);
+  --page-bg-ambient: var(--bg-light-slate-glow);
+}
+html:not(.dark) [data-bg='soft-indigo'] {
+  --page-bg-primary: var(--bg-light-indigo);
+  --page-bg-secondary: var(--bg-light-indigo-end);
+  --page-bg-glow: var(--bg-light-indigo-glow);
+  --page-bg-ambient: var(--bg-light-indigo-glow);
+}
+html:not(.dark) [data-bg='blue-lavender'] {
+  --page-bg-primary: var(--bg-light-blue-lavender);
+  --page-bg-secondary: var(--bg-light-blue-lavender-end);
+  --page-bg-glow: var(--bg-light-blue-lavender-glow);
+  --page-bg-ambient: var(--bg-light-blue-lavender-glow);
+}
+
+/* Additional modern background combinations. */
+.dark [data-bg='emerald-night'] {
+  --page-bg-primary: var(--bg-modern-emerald);
+  --page-bg-secondary: var(--bg-palette-charcoal);
+  --page-bg-glow: var(--bg-modern-mint);
+  --page-bg-ambient: var(--bg-palette-powder-blue);
+}
+.dark [data-bg='plum-noir'] {
+  --page-bg-primary: var(--bg-palette-deep-purple);
+  --page-bg-secondary: var(--bg-palette-charcoal);
+  --page-bg-glow: var(--bg-modern-rose);
+  --page-bg-ambient: var(--bg-palette-lavender);
+}
+.dark [data-bg='graphite-mint'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-modern-emerald);
+  --page-bg-glow: var(--bg-modern-mint);
+  --page-bg-ambient: var(--bg-palette-warm-stone);
+}
+.dark [data-bg='cobalt-dusk'] {
+  --page-bg-primary: var(--bg-palette-royal-blue);
+  --page-bg-secondary: var(--bg-palette-slate-grey);
+  --page-bg-glow: var(--bg-palette-light-sky);
+  --page-bg-ambient: var(--bg-palette-lavender);
+}
+.dark [data-bg='amber-noir'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-palette-copper-brown);
+  --page-bg-glow: var(--bg-modern-amber);
+  --page-bg-ambient: var(--bg-palette-cream);
+}
+.dark [data-bg='midnight-rose'] {
+  --page-bg-primary: var(--bg-modern-rose);
+  --page-bg-secondary: var(--bg-palette-deep-purple);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-warm-stone);
+}
+html:not(.dark) [data-bg='mint-paper'] {
+  --page-bg-primary: var(--bg-light-sage);
+  --page-bg-secondary: var(--bg-light-cyan-end);
+  --page-bg-glow: var(--bg-modern-mint);
+  --page-bg-ambient: var(--bg-light-cyan-glow);
+}
+html:not(.dark) [data-bg='lilac-mist'] {
+  --page-bg-primary: var(--bg-light-lavender);
+  --page-bg-secondary: var(--bg-light-blue-lavender-end);
+  --page-bg-glow: var(--bg-light-indigo-glow);
+  --page-bg-ambient: var(--bg-light-rose-glow);
+}
+html:not(.dark) [data-bg='pearl-blue'] {
+  --page-bg-primary: var(--bg-light-steel);
+  --page-bg-secondary: var(--bg-light-ocean-end);
+  --page-bg-glow: var(--bg-light-ocean-glow);
+  --page-bg-ambient: var(--bg-light-slate-glow);
+}
+html:not(.dark) [data-bg='apricot-cream'] {
+  --page-bg-primary: var(--bg-light-peach);
+  --page-bg-secondary: var(--bg-light-ivory-end);
+  --page-bg-glow: var(--bg-light-peach-glow);
+  --page-bg-ambient: var(--bg-palette-cream);
+}
+html:not(.dark) [data-bg='blush-linen'] {
+  --page-bg-primary: var(--bg-light-rose);
+  --page-bg-secondary: var(--bg-light-ivory-end);
+  --page-bg-glow: var(--bg-light-rose-glow);
+  --page-bg-ambient: var(--bg-light-ivory-glow);
+}
+html:not(.dark) [data-bg='sage-linen'] {
+  --page-bg-primary: var(--bg-light-sage);
+  --page-bg-secondary: var(--bg-light-ivory-end);
+  --page-bg-glow: var(--bg-light-sage-glow);
+  --page-bg-ambient: var(--bg-light-ivory-glow);
+}

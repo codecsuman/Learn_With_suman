@@ -6,7 +6,6 @@ import {
   Home,
   Library,
   LogIn,
-  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -19,6 +18,8 @@ import { useSkills } from '../context/SkillsContext.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import ApiStatus from './ApiStatus.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import AccountMenu from './AccountMenu.jsx';
+import PageColorPicker from './PageColorPicker.jsx';
 import ProgressBar from './ProgressBar.jsx';
 import { SidebarSkeleton } from './LoadingState.jsx';
 
@@ -74,7 +75,7 @@ function NavGroup({ label, children, collapsed = false }) {
 export default function Sidebar({ onNavigate, collapsed = false, onToggleSidebar }) {
   const { skills, loading, error } = useSkills();
   const { progress } = useStudy();
-  const { account, checking, logout } = useAuth();
+  const { account, checking } = useAuth();
   const contentOverall = progress?.contentOverall;
   // Signed-in learners never see the admin entry; the owner (admin) always does.
   const showAdminLink = !account || account.kind === 'owner';
@@ -256,6 +257,8 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleSidebar
         }`}
       >
         <ApiStatus compact={collapsed} />
+        <AccountMenu compact={collapsed} onNavigate={onNavigate} />
+        <PageColorPicker compact={collapsed} />
 
         {!checking && !account && (
           <Link
@@ -272,39 +275,6 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleSidebar
             <LogIn size={14} aria-hidden="true" />
             {!collapsed && 'Sign in'}
           </Link>
-        )}
-
-        {!checking && account && (
-          <div
-            className={
-              collapsed
-                ? 'flex flex-col items-center gap-1'
-                : 'flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5'
-            }
-          >
-            {!collapsed && (
-              <span
-                className="min-w-0 truncate text-xs font-medium text-ink"
-                title={account.displayName || account.username}
-              >
-                {account.displayName || account.username}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => logout()}
-              title={collapsed ? 'Sign out' : undefined}
-              aria-label="Sign out"
-              className={
-                collapsed
-                  ? 'grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-pg-hover hover:text-ink'
-                  : 'flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-muted transition hover:bg-pg-hover hover:text-ink'
-              }
-            >
-              <LogOut size={13} aria-hidden="true" />
-              {!collapsed && 'Sign out'}
-            </button>
-          </div>
         )}
 
         {showAdminLink && (

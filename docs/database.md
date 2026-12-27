@@ -139,32 +139,42 @@ Guests only have `done`: unchecking deletes the row instead of leaving an empty 
 | `passwordHash` | String | bcrypt hash (cost 12), `select: false`; never returned by any endpoint |
 | `displayName` | String | optional, ≤ 80 chars |
 | `lastLoginAt` | Date \| null | updated on successful sign-in |
+| `profile` | Object | added by shared `accountFields`: `fullName` ≤ 100, `bio` ≤ 1000, `location` ≤ 100, `education` ≤ 160, `profession` ≤ 160, `website`/`githubUrl`/`linkedinUrl` ≤ 300 — all trimmed strings, `""` defaults; API validates URLs and allow-lists fields |
+| `sessionVersion` | Number | default `0`, min `0`; embedded in session JWT as `sv`; missing legacy value means 0. Incremented by password change/session revoke to invalidate older cookies |
+| `avatarPresent` | Boolean | default `false`; metadata only (source of truth is the unique `accountavatars` row) |
+| `avatarVersion` | Number | default `0`; incremented on avatar upload/delete so clients can refresh cached blob keys |
 
 Indexes: unique `username`. Created by `npm --prefix server run owner:create`, which reads
 `OWNER_USERNAME` / `OWNER_PASSWORD` / optional `OWNER_DISPLAY_NAME` from the environment, normalises the
 username (trimmed, NFKC, lower-case), hashes the password with bcrypt cost 12 and never logs the password.
 It creates a new owner when the normalised username is absent and otherwise reports that the owner already
 exists; `-- --force` resets the password and display name for that same username. `POST /api/auth/register`
-never writes to this collection (owner usernames are rejected with `409 DUPLICATE`, so the owner cannot be
+never writes to this collection (owner usernames are rejected with `409 USERNAME_TAKEN`, so the owner cannot be
 shadow-registered). Operationally the app expects **exactly one owner document**: changing
 `OWNER_USERNAME` on a database that already has an owner does not rename the old document and can create a
 second owner, so back up first and update/remove the old owner deliberately. Keep real credentials in
-ignored env files or the deployment host's secret store only.
+ignored env files or the deployment host's secret store only. All new fields are additive and backward
+compatible; no migration is required for existing owner documents.
 
 ### 2.6 `users` (registered learners)
 
 | Field | Type | Rules |
 | --- | --- | --- |
-| `username` | String | required, trimmed, NFKC + lower-case normalised in a `pre('validate')` hook, 3–60 chars after normalisation, **unique across `users` and `owners`** (checked at registration; an owner name → `409 DUPLICATE`) |
+| `username` | String | required, trimmed, NFKC + lower-case normalised in a `pre('validate')` hook, 3–60 chars after normalisation, **unique across `users` and `owners`** (checked at registration; an owner name → `409 USERNAME_TAKEN`) |
 | `passwordHash` | String | bcrypt hash (cost 12), `select: false`; never returned by any endpoint |
-| `displayName` | String | optional, ≤ 80 chars, default = username |
+| `displayName` | String | optional, ≤ 80 chars, default `""` |
 | `lastLoginAt` | Date \| null | updated on successful sign-in |
+| `profile` | Object | same shared `accountFields.profile` shape and field limits as `owners` |
+| `sessionVersion` | Number | default `0`, min `0`; invalidates old sessions after password change/revoke |
+| `avatarPresent` | Boolean | default `false` |
+| `avatarVersion` | Number | default `0`, incremented on upload/delete |
 | `createdAt` / `updatedAt` | Date | automatic |
 
 Indexes: unique `username`. Created only by `POST /api/auth/register` (rate-limited 10 / hour / IP).
-There is no password-reset flow yet. Deleting users is not exposed through the API — the owner reviews
-them in `/admin/learners`. Study rows written by a user keep `ownerId = user._id`, so owner data and user
-data never mix.
+There is no password-reset flow; signed-in users can change their password with the current password
+from Settings. Deleting users is not exposed through the API — the owner reviews them in
+`/admin/learners`. Study rows written by a user keep `ownerId = user._id`, so owner data and user data
+never mix. Profile/session/avatar additions are backward-compatible defaults requiring no bulk migration.
 
 ### 2.7 `noteboards` (sticky / side notes for accounts)
 
@@ -181,6 +191,36 @@ Indexes: unique `{ ownerId: 1, kind: 1, topicId: 1 }` — one board per account,
 `GET /api/study/boards/:kind/:topicId`. Anonymous viewers never reach this collection: their boards live
 in `sessionStorage` for the lifetime of the browser session.
 
+### 2.8 `accountpreferences` (private account preferences)
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `accountKind` | String enum | `owner` \| `user`, required |
+| `accountId` | ObjectId | required; `_id` of the owning `owners` or `users` document |
+| `revision` | Number | required, default `0`; API-visible optimistic concurrency version, starts at 1 when a row is created and increments on each successful save |
+| `preferences` | Mixed | required, validated by `shared/preferences.js` before every write (`minimize: false` preserves empty maps); no raw CSS or unknown keys |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Index: unique `{ accountKind: 1, accountId: 1 }`. Written only by `PATCH /api/account/preferences`
+(`revision: 0` insert or compare-and-swap `findOneAndUpdate` on exact `{ accountKind, accountId, revision }`);
+a stale revision returns `409 PREFERENCE_CONFLICT` without overwriting. Reads return validated defaults with
+revision 0 when no document exists, so rows are created lazily on first save. No version key.
+
+### 2.9 `accountavatars` (private binary profile photos)
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `accountKind` | String enum | `owner` \| `user`, required |
+| `accountId` | ObjectId | required; `_id` of the owning account |
+| `contentType` | String enum | `image/png` \| `image/jpeg` \| `image/webp`, required |
+| `bytes` | Buffer | required, private inline binary data, `select: false` so ordinary queries never load it; max 2 MB and validated PNG/JPEG/WebP signatures/dimensions (≤ 4096×4096) on upload |
+| `createdAt` / `updatedAt` | Date | automatic |
+
+Index: unique `{ accountKind: 1, accountId: 1 }`. Avatar is stored separately from credentials/study rows,
+upserted atomically before owner/user metadata (`avatarPresent`/`avatarVersion`) is updated; delete removes
+the row and clears metadata. Responses are private (`Cache-Control: private, no-store`, `nosniff`,
+`Content-Security-Policy: default-src 'none'`). No version key.
+
 ## 3. Relationships
 
 ```
@@ -192,6 +232,8 @@ owners 1 ──── n contentstudystates (per ownerId + file contentId)
 users  1 ──── n contentstudystates (per ownerId + file contentId)
 
 owners/users 1 ──── n noteboards (per ownerId + kind + topicId)
+owners/users 1 ──── 0..1 accountpreferences (per accountKind + accountId)
+owners/users 1 ──── 0..1 accountavatars (per accountKind + accountId)
 
 guest_<uuid> 1 ──── n gueststudystates (per guestId + questionId)
 guest_<uuid> 1 ──── n guestcontentstudystates (per guestId + file contentId)
@@ -245,6 +287,14 @@ bodies into MongoDB; only private file-article study state is stored in `content
 6. Creating a record without `order` appends it (`max(order)+1`); a reorder PATCH must list every sibling
    exactly once (`400 INVALID_ORDER` otherwise) and rewrites `order` to the array index.
 7. Orphan records are reported by the backup validator (Phase 7) and never silently repaired.
+8. Account preference updates are compare-and-swap on `{ accountKind, accountId, revision }`; an absent row
+   on update or duplicate create returns `PREFERENCE_CONFLICT` and never partially writes preferences.
+9. Avatar binary upsert/delete and `avatarPresent`/`avatarVersion` metadata are owner-scoped from the
+   session (`req.account`), never from the request body; SVG, HTML, unsupported content, animated WebP and
+   images over 2 MB or 4096×4096 are rejected before storage.
+10. Password change uses compare-and-swap on the current `passwordHash` (stale hash → `409
+    ACCOUNT_CHANGED`) then increments `sessionVersion`; older tokens fail `requireOwner`/`requireAccount`
+    until re-authenticated. Profile/avatar/preferences remain additive per-account records.
 
 ## 6. Migrations and field mapping
 
@@ -256,8 +306,9 @@ migration is run against `lms` without a verified `mongodump` backup.
 
 | Layer | What | Where |
 | --- | --- | --- |
-| App JSON export/restore | Versioned logical backup (`learn-with-suman-backup`, schema 1) with skills, modules, questions, database study state and optional file-article `contentStudyStates`; no secrets | Downloaded from `/admin/backup`; pre-restore safety snapshots written to `server/backups/pre-restore-<timestamp>.json` (git-ignored) |
-| `mongodump` | Binary BSON dump (optional, documented; not installed on this machine) | `server/backups/dump-<timestamp>/` (git-ignored) |
+| App JSON export/restore | Versioned logical backup (`learn-with-suman-backup`, schema 1) with skills, modules, questions, database study state and optional file-article `contentStudyStates`; **excludes** owners/users, password hashes, sessions, account preferences, avatars and guest rows | Downloaded from `/admin/backup`; pre-restore safety snapshots written to `server/backups/pre-restore-<timestamp>.json` (git-ignored) |
+| Personal account export | Logged-in owner/learner's own `version`, `exportedAt`, `kind`, profile, question/article study rows, note boards and preferences; no password hash, tokens or avatar bytes; `Cache-Control: no-store` | Downloaded from Settings → Data and Privacy; not a full disaster-recovery backup |
+| `mongodump` | Binary BSON dump (optional, documented; not installed on this machine). Includes `accountpreferences`/`accountavatars` along with every other collection when run against the database | `server/backups/dump-<timestamp>/` (git-ignored) |
 | Off-device copy | Manual copy of the backup folder | Another drive / cloud drive chosen by the owner |
 
 Restore replaces all skills, modules, questions and the owner's study state (and optional
@@ -288,6 +339,10 @@ db.contentstudystates.getIndexes()
 db.owners.find({}, { passwordHash: 0 }).pretty()
 db.users.find({}, { passwordHash: 0 }).pretty()
 db.noteboards.getIndexes()
+db.accountpreferences.find().pretty()
+db.accountpreferences.getIndexes()
+db.accountavatars.find({}, { bytes: 0 }).pretty()
+db.accountavatars.getIndexes()
 ```
 
 ## 9. Test database safety

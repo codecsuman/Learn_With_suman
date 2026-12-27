@@ -52,7 +52,7 @@ function walk(dir, extension) {
   return files;
 }
 
-test('light theme snapshot is frozen: existing light tokens and page blocks never change', () => {
+test('approved light theme snapshot preserves primitives, semantic tokens and page identities', () => {
   // Palette: supplied light primitives and D1–D4 stay exact (dark primitives may change).
   const paletteRoot = extractBlock(readStyle('themes/palette.css'), ':root');
   for (const [token, value] of Object.entries(snapshot.paletteRoot)) {
@@ -76,7 +76,7 @@ test('light theme snapshot is frozen: existing light tokens and page blocks neve
 
   // All light page identity blocks are byte-equivalent at the declaration level.
   const currentPages = readLightPages(readStyle('pages/identities.css'));
-  assert.deepEqual(Object.keys(currentPages).sort(), Object.keys(snapshot.pages).sort());
+  for (const key of Object.keys(snapshot.pages)) assert.ok(currentPages[key], `existing light page ${key} must remain`);
   for (const [key, before] of Object.entries(snapshot.pages)) {
     assert.deepEqual(currentPages[key], before, `light page block ${key} changed`);
   }

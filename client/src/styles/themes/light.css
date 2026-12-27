@@ -2,6 +2,8 @@
    Layer 2 — global light theme tokens
    Default semantic colours for the app, brand teal actions, and status tones.
    Page identities override only the page atmosphere tokens in pages/identities.css.
+   A custom accent colour from appearance preferences is applied as an inline
+   --accent custom property on <html> (see PreferencesContext.jsx).
    --------------------------------------------------------------------------- */
 
 :root {
@@ -26,7 +28,8 @@
   --border-control: var(--l-control-border);
   --focus-ring: var(--accent);
 
-  /* Brand actions and links — intentionally independent of page identities. */
+  /* Brand actions and links — intentionally independent of page identities.
+   Custom values are applied by PreferencesContext as inline properties. */
   --accent: 13 116 105;
   --accent-hover: var(--accent);
   --accent-pressed: var(--accent);

@@ -1,7 +1,35 @@
 import { env, authConfigured } from './config/env.js';
-import { connectToDatabase, watchDatabase } from './config/db.js';
+import { connectToDatabase, watchDatabase, isDatabaseReady } from './config/db.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
+import { setDbParentResolver, startContentWatcher } from './content/contentRegistry.js';
+import { closeContentChangeStreams } from './routes/content.js';
+import { Skill } from './models/Skill.js';
+import { Module } from './models/Module.js';
+
+/**
+ * File content may point at database parents through a 24-hex `parentRef`.
+ * Verify those references against the live collections so missing parents are
+ * reported (and their children excluded) instead of rendering orphaned trees.
+ * Returns null (skip) whenever the connection is not ready, which keeps the
+ * standalone `content:validate` CLI behaviour unchanged.
+ */
+function installDbParentResolver() {
+  setDbParentResolver(async (id, expectedKinds) => {
+    if (!isDatabaseReady()) return null;
+    try {
+      const [skill, module] = await Promise.all([
+        Skill.exists({ _id: id }),
+        Module.exists({ _id: id }),
+      ]);
+      const foundKind = skill ? 'skill' : module ? 'module' : null;
+      if (!foundKind) return false;
+      return expectedKinds.includes(foundKind);
+    } catch {
+      return null;
+    }
+  });
+}
 
 function redactUri(uri) {
   return uri.replace(/\/\/([^:@/]+):([^@/]+)@/, '//***:***@');
@@ -59,6 +87,10 @@ async function main() {
   watchDatabase(connection, logger);
   logger.info(`[db] connected to ${redactUri(env.mongoUri)}`);
 
+  installDbParentResolver();
+  const stopContentWatcher = startContentWatcher();
+  logger.info('[content] watching server/content for changes (push refresh enabled)');
+
   const app = createApp();
   const server = app.listen(env.port, env.host, () => {
     logger.info(`[api] listening on http://${env.host}:${env.port} (api: http://${env.host}:${env.port}/api)`);
@@ -106,6 +138,8 @@ async function main() {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info(`[api] ${signal} received, shutting down gracefully`);
+    stopContentWatcher?.();
+    closeContentChangeStreams();
 
     const forceExit = setTimeout(() => {
       logger.warn('[api] shutdown timed out after 8s, forcing exit');

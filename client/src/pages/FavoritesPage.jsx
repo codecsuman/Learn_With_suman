@@ -119,7 +119,7 @@ export default function FavoritesPage() {
         </div>
       ) : (
         <>
-          <div className="relative mt-6">
+          <div className="workspace-field relative mt-6">
             <label htmlFor="favorites-search" className="sr-only">
               Search favorites
             </label>
@@ -135,7 +135,7 @@ export default function FavoritesPage() {
               onChange={(event) => setInput(event.target.value)}
               placeholder="Search inside your favorites…"
               autoComplete="off"
-              className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 [&::-webkit-search-cancel-button]:hidden"
+              className="workspace-input h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-9 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 [&::-webkit-search-cancel-button]:hidden"
             />
             {input && (
               <button

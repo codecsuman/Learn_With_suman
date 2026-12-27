@@ -1,0 +1,192 @@
+/* Page defaults are independent from explicit user presets. */
+.dark [data-page='home'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-deep-blue);
+  --page-bg-secondary: var(--bg-palette-ocean-blue);
+  --page-bg-glow: var(--bg-palette-sky-blue);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-page='courses'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-royal-blue);
+  --page-bg-secondary: var(--bg-palette-steel-blue);
+  --page-bg-glow: var(--bg-palette-light-sky);
+  --page-bg-ambient: var(--bg-palette-powder-blue);
+}
+.dark [data-page='lesson-reader'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-palette-deep-blue);
+  --page-bg-glow: var(--bg-palette-light-blue);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-page='search'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-ocean-blue);
+  --page-bg-secondary: var(--bg-palette-deep-blue);
+  --page-bg-glow: var(--bg-palette-cyan);
+  --page-bg-ambient: var(--bg-palette-powder-blue);
+}
+.dark [data-page='revision'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-deep-purple);
+  --page-bg-secondary: var(--bg-palette-royal-purple);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-page='favorites'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-copper-brown);
+  --page-bg-secondary: var(--bg-palette-burnt-orange);
+  --page-bg-glow: var(--bg-palette-cream);
+  --page-bg-ambient: var(--bg-palette-warm-stone);
+}
+.dark [data-page='prompts'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-deep-purple);
+  --page-bg-secondary: var(--bg-palette-violet);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-royal-purple);
+}
+.dark [data-page='skill'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-deep-blue);
+  --page-bg-secondary: var(--bg-palette-steel-blue);
+  --page-bg-glow: var(--bg-palette-light-sky);
+  --page-bg-ambient: var(--bg-palette-light-blue);
+}
+.dark [data-page='module'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-copper-brown);
+  --page-bg-secondary: var(--bg-palette-charcoal);
+  --page-bg-glow: var(--bg-palette-burnt-orange);
+  --page-bg-ambient: var(--bg-palette-cream);
+}
+.dark [data-page='question'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-royal-blue);
+  --page-bg-secondary: var(--bg-palette-violet);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-page='sign-in'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-royal-blue);
+  --page-bg-secondary: var(--bg-palette-deep-purple);
+  --page-bg-glow: var(--bg-palette-sky-blue);
+  --page-bg-ambient: var(--bg-palette-lavender);
+}
+.dark [data-page='not-found'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-palette-slate-grey);
+  --page-bg-glow: var(--bg-palette-warm-stone);
+  --page-bg-ambient: var(--bg-palette-cream);
+}
+.dark [data-page='admin-dashboard'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-deep-blue);
+  --page-bg-secondary: var(--bg-palette-royal-blue);
+  --page-bg-glow: var(--bg-palette-light-sky);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-page='admin-content'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-ocean-blue);
+  --page-bg-secondary: var(--bg-palette-charcoal);
+  --page-bg-glow: var(--bg-palette-sky-blue);
+  --page-bg-ambient: var(--bg-palette-powder-blue);
+}
+.dark [data-page='admin-skills'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-steel-blue);
+  --page-bg-secondary: var(--bg-palette-charcoal);
+  --page-bg-glow: var(--bg-palette-light-blue);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-page='admin-modules'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-copper-brown);
+  --page-bg-secondary: var(--bg-palette-charcoal);
+  --page-bg-glow: var(--bg-palette-burnt-orange);
+  --page-bg-ambient: var(--bg-palette-cream);
+}
+.dark [data-page='admin-questions'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-deep-purple);
+  --page-bg-secondary: var(--bg-palette-violet);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+.dark [data-page='question-editor'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-royal-blue);
+  --page-bg-secondary: var(--bg-palette-deep-purple);
+  --page-bg-glow: var(--bg-palette-lavender);
+  --page-bg-ambient: var(--bg-palette-light-sky);
+}
+.dark [data-page='admin-import'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-ocean-blue);
+  --page-bg-secondary: var(--bg-palette-deep-blue);
+  --page-bg-glow: var(--bg-palette-cyan);
+  --page-bg-ambient: var(--bg-palette-powder-blue);
+}
+.dark [data-page='admin-backup'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-copper-brown);
+  --page-bg-secondary: var(--bg-palette-slate-grey);
+  --page-bg-glow: var(--bg-palette-cream);
+  --page-bg-ambient: var(--bg-palette-warm-stone);
+}
+.dark [data-page='admin-api'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-palette-charcoal);
+  --page-bg-secondary: var(--bg-palette-slate-grey);
+  --page-bg-glow: var(--bg-palette-slate-blue);
+  --page-bg-ambient: var(--bg-palette-pastel-blue);
+}
+:root {
+  --bg-light-admin-dashboard: 237 244 255;
+  --bg-light-admin-dashboard-glow: 173 204 237;
+  --bg-light-admin-content: 239 249 251;
+  --bg-light-admin-content-glow: 176 224 230;
+  --bg-light-admin-skills: 240 247 242;
+  --bg-light-admin-skills-glow: 197 227 205;
+  --bg-light-admin-modules: 255 245 235;
+  --bg-light-admin-modules-glow: 244 196 159;
+  --bg-light-admin-questions: 246 240 255;
+  --bg-light-admin-questions-glow: 220 197 245;
+  --bg-light-question-editor: 245 246 252;
+  --bg-light-question-editor-glow: 199 206 248;
+  --bg-light-admin-import: 237 249 248;
+  --bg-light-admin-import-glow: 184 226 221;
+  --bg-light-admin-backup: 250 247 237;
+  --bg-light-admin-backup-glow: 237 232 208;
+  --bg-light-admin-api: 241 244 247;
+  --bg-light-admin-api-glow: 196 206 218;
+}
+html:not(.dark) [data-page='admin-dashboard'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-dashboard);
+  --page-bg-glow: var(--bg-light-admin-dashboard-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='admin-content'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-content);
+  --page-bg-glow: var(--bg-light-admin-content-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='admin-skills'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-skills);
+  --page-bg-glow: var(--bg-light-admin-skills-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='admin-modules'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-modules);
+  --page-bg-glow: var(--bg-light-admin-modules-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='admin-questions'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-questions);
+  --page-bg-glow: var(--bg-light-admin-questions-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='question-editor'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-question-editor);
+  --page-bg-glow: var(--bg-light-question-editor-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='admin-import'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-import);
+  --page-bg-glow: var(--bg-light-admin-import-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='admin-backup'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-backup);
+  --page-bg-glow: var(--bg-light-admin-backup-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}
+html:not(.dark) [data-page='admin-api'][data-bg-default='true'] {
+  --page-bg-primary: var(--bg-light-admin-api);
+  --page-bg-glow: var(--bg-light-admin-api-glow);
+  --page-bg-secondary: var(--bg-light-slate-end);
+}

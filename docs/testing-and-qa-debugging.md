@@ -1,5 +1,41 @@
 # Testing, QA and Debugging — Personal MERN LMS
 
+## Account settings and page backgrounds verification — 2026-12-26
+
+Automated checks on the current working tree:
+
+- `npm run lint` passed.
+- `npm --prefix client test` passed: **56/56** client tests.
+- `npm --prefix server test` passed: **255/255 tests / 54 suites** against guarded `lms_test`.
+- `npm --prefix server run content:validate` reported **1384 entities / 0 errors**.
+- `npm --prefix client run build` passed: **1862 modules transformed**, CSS 123.38 kB (gzip 22.58 kB).
+- `npm --prefix client run test:browser` runs **83 Chromium tests** (the previous 73 plus 9 in
+  `account-settings.spec.js` and 1 rendered `background-contrast.spec.js`) against the disposable
+  `lms_browser_test` fixture. Final clean run after rebuilding the account-menu layout fix: **83/83
+  passed** in 22.0 min (a first pre-fix run passed 77/83 and identified the closed desktop account-menu
+  layout regression fixed in `components/settings.css`; see [`PROGRESS.md`](../PROGRESS.md)).
+
+The account/settings/background implementation adds private profile, preferences, avatar, password,
+session-revoke, stats and personal-export routes; System mode; 25 page identities; the independent
+background renderer; and account/device preference caches. Verification must cover: profile/avatar
+persistence, preference isolation and sync conflicts, cross-tab drafts and stale-account rejection,
+System OS changes, preview/apply/reset background flows, rendered text/muted contrast over presets, and
+desktop/mobile AccountMenu layout (closed `<details>` must hide its panel; opening it is an overlay).
+Manual/real-device checks still pending: real touch/pen hardware, Firefox/WebKit, screen readers and an
+actual deployment target.
+
+## Resizable syllabus/index panel verification — 2026-12-26
+
+- Lint: `npm run lint` passed.
+- Client unit suite: `npm --prefix client test` passed, 47/47.
+- Production build: `npm --prefix client run build` passed, 1849 modules.
+- Browser suite: `npm --prefix client run test:browser` passed, 73/73 in Chromium. The suite used only `lms_browser_test`.
+- The resize tests cover course overview, article reader and module index: visible desktop handle, pointer drag, shared saved width after reload, keyboard, double-click reset, no sideways page scroll, 390/768/1024/1366/1920px, and desktop sidebar open/collapsed. Screenshots at 260px, 272px and 480px are in `client/test-results/syllabus-{min,default,max}.png`.
+- Pointer Events provide mouse/touch/pen handling. Desktop mouse drag was exercised in Playwright; physical touch/pen devices were not available. Firefox/WebKit and screen-reader testing remain unverified.
+- Drag cleanup regression: synthetic Pointer Events verify that unrelated pointers cannot resize or end a drag, cancellation restores the previous text-selection setting, and navigating Home during a drag removes the listeners without changing the saved width afterward.
+
+The shared width is a validated value from 260–480px in `lws-split-width` (default 272px); the handle is hidden and panels stack below 640px. “On this page” and compact “Notes” stay in a sticky right rail at 44rem article-pane width and stack below the article when narrower. The separate in-article sticky-note section stays in place; tables and code scroll locally.
+
 ## Responsive layout and note-board release — 2026-12-21
 
 - Server: **187/187 tests passed**, 37 suites, guarded `lms_test` database.
@@ -22,28 +58,39 @@
 - Mobile and desktop screenshots were visually reviewed. Physical devices, Firefox,
   WebKit and screen readers remain unverified. Earlier results below are historical.
 
-> **Current automated status (2026-12-26):**
-> - Server: **242 tests, 242 passed, 0 failed, 54 suites** (~200 s) against `lms_test` using
+> **Current automated status (2026-12-26 account-settings/background pass):**
+> - Server: **255 tests, 255 passed, 0 failed, 54 suites** against guarded `lms_test` using
 >   `npm --prefix server test`.
-> - Client: **47 tests, 47 passed, 0 failed** using `npm --prefix client test`
->   (syntax highlighting, frozen light snapshot/hygiene guards, route page identities, dark/light
->   palettes and WCAG contrast, theme storage, note storage/migration, shared request pool).
+> - Client: **56 tests, 56 passed, 0 failed** using `npm --prefix client test`
+>   (syntax highlighting, frozen light snapshot/hygiene guards, 25 route page identities,
+>   dark/light palettes and WCAG contrast, background palette registry, preference validation/defaults,
+>   theme storage, note storage/migration, shared request pool).
 > - Content validation: **1384 entities, 0 errors** using
 >   `npm --prefix server run content:validate` (68 containers + 1316 articles/references; 1204
 >   published learning articles and 112 source references).
-> - Client production build: **passed, 1847 modules** (main JS 302.85 kB / gzip 96.17 kB; lazy editor
->   436.86 kB / gzip 138.29 kB; CSS 90.17 kB / gzip 17.73 kB; no chunk-size warning).
-> - Browser: **70 Playwright tests passed** in Chromium (local Chrome) using
->   `npm --prefix client run test:browser` against isolated `lms_browser_test` fixtures: 38 responsive
->   checks (24 route examples × 17 widths 320–3840 px × both themes, plus drawer/dialog/code-table/axe
->   checks) and 4 workflow regressions. Lighthouse lab runs (390×844, simulated mobile):
->   performance **100/100/100**, accessibility **100**, LCP ~1.21 s, **CLS 0.000**, TBT ~13 ms.
+> - Client production build: **passed, 1862 modules** (CSS 123.38 kB / gzip 22.58 kB).
+> - Lint: `npm run lint` passed.
+> - Browser: **83 Chromium Playwright/axe tests** using `npm --prefix client run test:browser`
+>   against isolated `lms_browser_test` fixtures on port 4175: prior 73 baseline plus 9
+>   `account-settings.spec.js` and 1 `background-contrast.spec.js`. Last clean run after the layout fix:
+>   **83/83 passed** (22.0 min; details in [`PROGRESS.md`](../PROGRESS.md)).
 > - CI (`.github/workflows/ci.yml`) runs server content validation + server tests and client tests +
 >   client build.
+>
+> The earlier Lighthouse lab runs (390×844, simulated mobile) reported performance **100/100/100**,
+> accessibility **100**, LCP ~1.21 s, **CLS 0.000**, TBT ~13 ms; they were not rerun for this pass.
+> The earlier 242/47/70/1847 baseline remains in the dated resizable-panel and phase sections below as history.
 >
 > Still **unverified**: physical iOS/Android devices, Firefox/WebKit, screen readers, real mobile
 > keyboards/safe areas, and the older B19–B49 manual walkthroughs. Sections below preserve earlier
 > phase history.
+
+## 0. Historical UI update — Resizable split panel
+
+- **Feature:** shared resizable syllabus/index panel for Courses and Module pages.
+- **Code:** `client/src/components/ResizableSplit.jsx`, `client/src/utilities/resizableLayout.js`, `client/src/styles/learning/reader.css` (`.split-panel*`), integrated in `client/src/pages/CoursesPage.jsx` and `client/src/pages/ModulePage.jsx`.
+- **Earlier status:** component/page integration and initial clamp/storage behavior were implemented.
+- **Superseded by the 2026-12-26 verification above:** visible sticky handle, all three reader views, keyboard/reset/drag behavior and responsive browser coverage are verified in Chromium.
 
 ## 1. Test layers
 
@@ -52,7 +99,8 @@
 | Unit / API integration | `node:test` + `supertest` | `server/tests/` | `lms_test` |
 | Client unit/theme checks | `node:test` (no browser) | `client/tests/` + `tests/fixtures/` | static/compiled fixture files |
 | Content integrity | content registry validator | `server/content/` | static file registry |
-| Build verification | `vite build` | `client/` | static |
+| Build/lint verification | `vite build` + repository lint script | `client/`, root | static |
+| Automated browser QA | Playwright + axe (Chromium) | `client/e2e/` + `server/scripts/browser-test-server.js` | disposable `lms_browser_test` |
 | Manual browser QA | Chrome/Edge | checklist below | real `lms` data |
 | Data integrity | `mongosh` queries | manual | `lms` (read-only) |
 | Export inspection | open generated files | manual (Phase 5 implemented) | generated output |
@@ -62,10 +110,12 @@
 ```powershell
 cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
-npm --prefix server test          # 185 API tests (lms_test only)
-npm --prefix client test          # 29 client theme/palette/highlight tests
+npm --prefix server test          # 255 tests / 54 suites (lms_test only)
+npm --prefix client test          # 56 client theme/page/background/preference tests
 npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build     # production build must succeed
+npm --prefix client run build     # production build (1862 modules currently)
+npm --prefix client run test:browser       # 83 Playwright Chromium tests (lms_browser_test)
+npm run lint                      # repository lint check
 npm run prod:check                # validate + server tests + client tests + build
 npm --prefix server run dev       # terminal A
 npm --prefix client run dev       # terminal B
@@ -240,9 +290,9 @@ The browser automation tool was still disconnected, so these are **not** verifie
 These suites use `lms_test` only and run in one process
 (`node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/`). The Phase 5–14 handoff run
 (2026-12-17) reported **143 tests, 143 passed, 0 failed, 33 suites, ~126 s** (see section 5j for those
-details). That total is historical: the current suite is **242 tests / 54 suites** including the
+details). That total is historical: the current suite is **255 tests / 54 suites** including the
 post-14 extension suites listed in section 5k. The handoff client build then emitted 1,807 modules and
-has since been rebuilt.
+has since been rebuilt (**1862 modules** on the current tree).
 
 | Phase | Suite | Tests | What is covered |
 | --- | --- | --- | --- |
@@ -314,18 +364,21 @@ layout, screen readers, keyboard behaviour on mobile, session expiry in the UI, 
 viewer opening of exported files, and the Phase 13 Copy prompt action in a real clipboard. The Chromium
 Playwright matrix now covers the responsive routes, keyboard dialogs and copy payload automatically.
 
-## 5k. Post-14 extensions and current verification (2026-12-19)
+## 5k. Post-14 extensions and current verification (updated 2026-12-26)
 
 These extensions were added after the original 14-phase handoff. Their suites are included in the
-current 242 server tests / 54 suites and the current 47 client tests.
+current **255 server tests / 54 suites** and **56 client tests**; the Chromium Playwright/axe suite
+currently contains **83 tests** (account-settings + rendered background contrast added to the 73-test
+baseline; last clean run **83/83 passed**, 22.0 min, in [`PROGRESS.md`](../PROGRESS.md)).
 
 | Area | Suite(s) | Coverage |
 | --- | --- | --- |
 | Hybrid file courses + Content Manager | `content.phase16.test.js` (9), `contentMetadata.test.js` (3), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4), `javaAuthoredCompletion.test.js` (2), `trackerTopics.test.js` (2), `moduleColors.test.js` (3) | file registry schema/IDs/order, unified content reads, owner-only unpublished detail/report, Java six-part/61-module skeleton and import/completion manifests, tracker/topic/color metadata, content validation |
 | Hybrid content study + backup | `contentStudy.phase17.test.js` (6) | content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates` |
 | Admin system status | `adminSystem.test.js` (2) | owner-only `/api/admin/system` checks, runtime/db/content summary, public 401 behavior |
-| Answer sanitization | `answerSanitizer.test.js` (included in the current 37-suite total) | server-side allow-list/sanitization edge cases; render-time DOMPurify remains the second layer |
-| Dark theme, light freeze, highlight | `client/tests/highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `themeStorage.test.js`, `contentTree.test.js`, `requestPool.test.js`, `apiBase.test.js` | 38 tests covering lazy highlight.js + escaping + language coverage, frozen light snapshot and CSS/JS hygiene guards, route→identity mapping, dark `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, unique learner/admin palettes, luminance hierarchy, blue-channel safeguard, computed WCAG contrast, `lms-theme` pre-paint/persistence contract, shared content-tree helpers and in-flight request deduplication |
+| Answer sanitization | `answerSanitizer.test.js` (included in the current 54-suite total) | server-side allow-list/sanitization edge cases; render-time DOMPurify remains the second layer |
+| Learner accounts + private account/settings APIs | `accountSettings.test.js` plus `userAccounts`, `userStudy`, `noteBoards`, `adminUsers` (all included in the current 255/54 total) | registered learner sign-up/login, account/owner isolation, `X-LWS-Account` binding/`409 ACCOUNT_CHANGED`, study/favourite/note/revision/note-board persistence, owner learner review, profile/avatar/preferences/revision conflicts, password change/session revoke, personal export/stats, private/no-store responses |
+| Dark theme, light freeze, backgrounds, preferences, highlight | `client/tests/highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `backgroundPalette.test.js`, `preferences.test.js`, `themeStorage.test.js`, `sidebarStorage.test.js`, `contentTree.test.js`, `requestPool.test.js`, `topicNotes.test.js`, `apiBase.test.js` | **56 tests** covering lazy highlight.js + escaping + language coverage, frozen light snapshot and CSS/JS hygiene guards, 25 route→identity mappings, dark `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, unique learner/admin palettes, luminance hierarchy, blue-channel safeguard, computed WCAG contrast, background palette ownership/registry, preference defaults/validation/migration, `lms-theme` light/dark/system pre-paint/persistence contract, sidebar storage, note helpers, shared content-tree helpers and in-flight request deduplication |
 | Content inventory | `npm --prefix server run content:validate` | **1384 entities, 0 errors** (68 containers + 1316 articles/references; 1204 published learning articles, 112 references); see [content-testing.md](./content-testing.md) |
 
 ### Route-level manual QA still pending
@@ -402,6 +455,15 @@ Verdict:   passed / partial / blocked  → PROGRESS.md updated
 - Session expiry mid-edit: a `401` redirects to sign-in and unsaved editor text is lost (known limit).
 - Exports after a schema or type change (Phase 5+).
 - Backup round trip after any new field (Phase 7+).
+- Account isolation and `sessionVersion`: password change/session revoke invalidates old cookies; a stale
+  `X-LWS-Account` header returns `409 ACCOUNT_CHANGED`; preference saves keep optimistic revisions and
+  never overwrite a newer server row.
+- Theme/background contract: frozen light tokens, dark palettes/blue-channel safeguard, semantic/code
+  colours unchanged by backgrounds, System mode reacts to OS changes, preference attributes only change
+  sizing/spacing/motion, and `prefers-reduced-motion` wins.
+- Account menu/sidebar layout: closed `<details>` panels must not leak layout boxes into the footer;
+  compact/mobile menus must remain keyboard reachable and contain focus; repeated account/settings checks
+  should cover both learner and admin shells across desktop/collapsed/mobile.
 
 ## 9. Honesty rules for reporting
 

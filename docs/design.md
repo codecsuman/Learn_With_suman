@@ -14,9 +14,14 @@
 Defined in `client/tailwind.config.js` and mirrored as CSS variables across
 `client/src/styles/themes/palette.css` (supplied L1–L4 and reference D1–D4 primitives,
 dark `--dc-*` charcoal/text/accent/semantic/code primitives and `--dk-*` page families),
+`themes/background-palette.css` (independent `--bg-*` dark/light background RGB primitives),
 `themes/light.css` and `themes/dark.css` (global theme), `tokens.css` (semantic, topic,
-syntax and component roles) and `pages/identities.css` (page environments). `index.css`
-only imports the stylesheet files. Light mode is unchanged and frozen by a snapshot test.
+syntax and component roles), `pages/identities.css` (page environments), the background
+preset/default files plus `layouts/background-effects.css`, and `components/settings.css`
+(account/settings layouts and root preference attributes). `index.css` imports 21 stylesheets
+in a fixed order. Light mode surface/page tokens are unchanged and frozen by a snapshot test;
+the selectable backdrop is an independent layer that never changes cards, semantic or code colours.
+Theme mode supports explicit `light`/`dark` plus `system` (resolved through `prefers-color-scheme`).
 
 | Token | Light | Dark (global default) | Use |
 | --- | --- | --- | --- |
@@ -61,11 +66,16 @@ Each route owns one identity, set once by the layout as `data-page` from
 
 | Area | Pages and light palette intent |
 | --- | --- |
-| Learner | Home L2/L4 · Courses L1/L4 · Search L2/L4 · Prompts L2/L3 · Favorites L3/L4 · Revision L1/L2 · Sign in L1/L2 · Skill L2/L3 · Module L1/L3 · Question L1/L4 · Lesson reader L2/L4 |
+| Learner | Home L2/L4 · Profile L2/L4 · Courses L1/L4 · Search L2/L4 · Settings L2/L4 · Prompts L2/L3 · Favorites L3/L4 · Revision L1/L2 · Sign in L1/L2 · Skill L2/L3 · Module L1/L3 · Question L1/L4 · Lesson reader L2/L4 |
 | Studio | Content Manager L2/L4 · Question editor L1/L4 · Import L2/L4 |
-| Admin | Dashboard L1/L4 · Skills L1/L3 · Modules L2/L3 · Questions L1/L4 · Backup L1/L4 · API status L2/L3 · Not found L1/L4 |
+| Admin | Dashboard L1/L4 · Admin profile L1/L4 · Skills L1/L3 · Modules L2/L3 · Questions L1/L4 · Backup L1/L4 · API status L2/L3 · Admin settings L2/L3 · Not found L1/L4 |
 
-Light blocks are unchanged. Every identity also has a 16-token dark block built from its
+**25 page identities** exist in total. The four account/settings identities (`profile`, `settings`,
+`admin-profile`, `admin-settings`) reuse existing light token layers and dark families rather than
+introducing new colours: learner profile uses the Home family (`#5cd6c8`), learner settings the Search
+family (`#9db8d6`), admin profile shares the admin foundation with the Dashboard identity (`#8fb4d9`),
+admin settings shares the foundation with the API identity (`#7ed0c4`). Original light blocks are
+unchanged. Every identity also has a 16-token dark block built from its
 own charcoal family (`--dk-<page>-bg/sidebar/card/elevated/hover/border/id`), never from
 the old navy D-series:
 
@@ -104,25 +114,57 @@ page-derived. Code blocks keep independent dark surfaces and their own dark synt
 (`#111315` background, `#191c20` header, `#34383e` border, `#e3e6eb` text) in dark mode;
 light code styling is unchanged.
 
-### 2.2 Theme verification and QA limits
+### 2.2 Theme modes, backgrounds and preference presentation
 
-The client test suite (`npm --prefix client test`, 47 tests) enforces the design rules:
+- `lms-theme` stores selected mode `light`, `dark` or `system`; System resolves through the OS
+  `prefers-color-scheme` and updates live. `ThemeContext` separates selected `mode` from resolved `theme`;
+  Appearance changes/`ThemeToggle` update it, and non-silent changes emit `lms:theme-selected` so
+  `PreferencesProvider` can sync the choice to account preferences.
+- Backgrounds are an independent renderer owned by `--page-bg-*`/`--bg-*` tokens:
+  `themes/background-palette.css` (21 supplied dark RGB colours, neutral foundations, light ground/glow/end
+  triples), `pages/background-presets.css` (dark/light presets plus legacy aliases),
+  `pages/background-defaults.css` (per-page/theme combinations while `data-bg-default='true'`) and
+  `layouts/background-effects.css` (foundation, opacity limits, effects Gradient/Aurora/Spotlight/Mesh/
+  Grid/Minimal, position/direction, Neutral/Classic Light, legacy, decorations-off, mobile glow cap and
+  reduced-motion). They never alter cards, dialog/editor surfaces, page identity accents, status or code
+  colours. Slider maxima are bounded design maxima, not opaque fills.
+- Appearance preferences render through root data attributes (`data-font-size`, `data-reading-font-size`,
+  `data-reading-line-height`, `data-density`, `data-sidebar`, `data-animations`, `data-decorations`) mapped
+  by `components/settings.css`; admin list density uses `data-list-density`. These are sizing/spacing/motion
+  only — they never edit colour tokens. `prefers-reduced-motion` always wins over optional animation.
+- Preview changes in Settings stay local until Apply to this page (or Cancel preview); Reset this page
+  restores that page's default. Apply to all pages and Reset workspace backgrounds require confirmation
+  and affect only the selected theme/workspace. Quick-picker changes apply immediately to the current
+  page. Text/muted contrast is verified over composited preset colours at maximum intensity in browser
+  tests.
+
+### 2.3 Theme verification and QA limits
+
+The client test suite (`npm --prefix client test`, **56 tests**) enforces the design rules:
 
 - `lightThemeFreeze.test.js` + `tests/fixtures/lightTheme.snapshot.json` freeze the supplied
   `L1–L4` / reference `D1–D4` primitives, global light tokens, the pre-paint `lms-theme` contract and
-  all light `[data-page]` blocks. New light-only tokens must equal an existing light colour.
+  all original light `[data-page]` blocks. New light-only tokens must equal an existing light colour; the
+  four new page keys reuse existing light roles and are validated separately.
 - `pageThemes.test.js` verifies dark charcoal/teal/semantic/code primitives, complete 16-token dark
-  page blocks, unique learner palettes, shared admin foundation, luminance hierarchy, the
+  page blocks across 25 keys, unique learner palettes, shared admin foundation, luminance hierarchy, the
   blue-channel safeguard and computed WCAG contrast from RGB values (including alpha blends).
+- `backgroundPalette.test.js` verifies all 21 supplied dark background RGB colours and palette ownership;
+  `preferences.test.js` verifies shared defaults/validation, page-key agreement with
+  `shared/backgrounds.js`/`config/pages.js`, storage helpers and legacy migration reads.
 - JS/JSX and stylesheet hygiene tests reject hardcoded colour literals and new `!important`
   declarations, and preserve Tailwind's `<alpha-value>` mapping.
 - `highlightCode.test.js` covers syntax-highlight classes, escaping and language coverage;
-  `pages.test.js` and `themeStorage.test.js` cover route identities and theme persistence.
+  `pages.test.js` and `themeStorage.test.js` cover route identities (including profile/settings) and the
+  light/dark/system persistence contract.
 
-Browser tooling now exists: Playwright (with axe) and Lighthouse run against local Chrome. Automated
-tests prove token math, compilation and Chromium rendering; the full responsive matrix passes in both
-themes at 320–3840 px. Firefox/WebKit, physical devices, screen readers and hover/focus feel remain
-unverified.
+Browser tooling exists: Playwright (with axe), a rendered background-contrast spec and Lighthouse run
+against local Chrome. Automated tests prove token math, compilation and Chromium rendering; the full
+**83-test** suite passed **83/83** in one clean Chromium run (22.0 min), covering the responsive matrix in
+both themes at 320–3840 px plus `account-settings.spec.js` and `background-contrast.spec.js`. An earlier
+pre-fix run passed 77/83 and caught the closed desktop account-menu panel layout regression, now fixed in
+`components/settings.css` and guarded by the layout-overlap suite. Firefox/WebKit, physical devices,
+screen readers and hover/focus feel remain unverified.
 
 ## 3. Typography
 
@@ -130,6 +172,10 @@ unverified.
 - Code: `JetBrains Mono, Cascadia Code, Consolas, "Courier New", monospace` on a dark code surface.
 - Scale: 12 / 14 / 16 / 18 / 20 / 24 / 30 / 36 px. Body 16px, line-height 1.65. Answer prose capped at
   `74ch` (`max-w-prose`); course-reader prose at `78ch` (`max-w-reader`).
+- Interface font size (`small/default/large/extra-large`) uses relative units and preserves browser zoom;
+  lesson reading size and line height (`compact/comfortable/relaxed`) are independent controls mapped by
+  root data attributes. Density adjusts workspace spacing; admin table density affects list row spacing and
+  question page size drives client pagination without moving reorder controls.
 
 ## 4. Layout
 
@@ -146,13 +192,31 @@ Desktop ≥1024px                          Mobile <1024px
 ```
 
 - Sidebar: brand + desktop collapse toggle, grouped Learn/Study navigation, course progress mini-card,
-  question-skill list, theme toggle and admin link. When collapsed to 72px it keeps icon-only links with
-  title tooltips, hides section/skill labels, and persists via `localStorage['lms-sidebar-collapsed']`.
-  Owner admin uses its own grouped `AdminShell` (not collapsible).
-- Mobile: drawer with overlay, closes on route change, `Escape` and overlay click.
+  question-skill list, quick `PageColorPicker`, theme toggle, `AccountMenu` (avatar/initials, profile,
+  settings, sign out; or Sign in) and admin link. When collapsed to 72px it keeps icon-only links with
+  title tooltips, hides section/skill labels, and persists via `localStorage['lms-sidebar-collapsed']`;
+  account preference `sidebar: remember|expanded|collapsed` can override that state.
+  Owner admin uses its own grouped `AdminShell` (not collapsible) with `AccountMenu`, profile/settings
+  routes and `data-list-density`.
+- Mobile: drawer with overlay, closes on route change, `Escape` and overlay click. Header holds a compact
+  account trigger opening an accessible account `<dialog>`, plus compact `PageColorPicker`/theme controls.
+- Account screens: shared `ProfilePage` (wrapping profile header + auto-fit stats grid, avatar upload/remove,
+  validated form, unsaved-change guard) and `SettingsPage` (two-column `minmax(12rem,15rem) minmax(0,1fr)`
+  with sticky section nav, collapsing below 768 px; background preset preview grid; theme-option cards).
+  Screen styles live in `components/settings.css`; full values/geometry are in
+  [`THEME_AND_LAYOUT_README.md`](../THEME_AND_LAYOUT_README.md).
 - Breadcrumbs on every nested page; last crumb is plain text with `aria-current="page"`.
 - Course reader: sticky syllabus on the left, article in the centre, generated table of contents on the
   right (stacked below xl), plus article-scroll progress bar, study controls and note editor.
+- **Resizable split panels (current implementation):** Courses and Module pages use a shared `ResizableSplit`
+  component (`client/src/components/ResizableSplit.jsx`) for `left syllabus/index + sticky visible separator + right content`.
+  The left panel width is persisted in `localStorage` (`lws-split-width`), clamped to `260–480px`
+  (default `272px`), validated on read/write, synced across mounted pages, resettable by double-click,
+  and keyboard-adjustable (`ArrowLeft`/`ArrowRight`, Home/End) when focused. The pointer handle works
+  with mouse/touch/pen and highlights on hover/focus. On mobile (`<=639px`) it is hidden and panels
+  stack vertically. At article-pane widths of at least 44rem, “On this page” and compact “Notes” stay
+  in the sticky right rail; below 44rem they move below the article. The separate in-article sticky-note
+  section stays in place. Styles live in `client/src/styles/learning/reader.css` (`.split-panel*`).
 - Admin uses `max-w-7xl` to fit the Content Manager filters, topic list and authoring guide.
 
 ## 5. Components
@@ -173,7 +237,10 @@ Desktop ≥1024px                          Mobile <1024px
 | `RichTextEditor` | TipTap answer editor + toolbar + Paste Markdown dialog | disabled, empty |
 | `RowControls` | accessible up/down/edit/delete buttons per row | disabled at list ends |
 | `Breadcrumbs` | `nav aria-label="Breadcrumb"` | — |
-| `ThemeToggle` | full or compact light/dark switch; initial choice falls back to system preference | — |
+| `ThemeToggle` | full or compact light/dark switch; System mode selected by default on first visit; flips resolved theme to explicit light/dark | — |
+| `AccountMenu` | desktop popover / compact mobile `<dialog>`: avatar/initials, profile/settings links, theme, sign out | unsaved-draft sign-out confirmation |
+| `PageColorPicker` | quick per-page background preset/effect controls bound to shared account/device preferences | loading/error from preferences, per-theme selection |
+| `ProfileAvatar` | private blob avatar fetched via API object URL, initials fallback, Retry on load error | loading, missing, error |
 
 Rounded corners: `16px` cards (`rounded-card`), `8px` buttons/inputs, `9999px` pills. Shadows: subtle card
 shadow and a lifted hover shadow. Gradients are limited to the page background wash and active/reader
@@ -196,8 +263,9 @@ accents; no heavy glassmorphism.
 - `AdminShell` is the same visual language as the learner shell: fixed sidebar on desktop, drawer on mobile,
   grouped navigation with one item per screen that actually exists (Dashboard, Content Manager, Skills,
   Modules, Questions, Import, Backup, API status; the question editor is reached from Questions or its
-  own route). Admin/studio pages share one charcoal foundation and vary only the identity colour; the
-  standalone sign-in page uses its own charcoal gradient family.
+  own route). Owner `AccountMenu` links to `/admin/profile` and `/admin/settings/:section?`; list density
+  follows `data-list-density`. Admin/studio pages share one charcoal foundation and vary only the identity
+  colour; the standalone sign-in page uses its own charcoal gradient family.
 - List screens use a simple bordered list (not a data grid): name/title, metadata line, counts, then
   `RowControls`. Create/edit forms sit on the same page, above the list, so there is no route churn.
 - Filters on Modules and Questions live in the URL query string, so a refresh or a link keeps the same
@@ -228,7 +296,11 @@ accents; no heavy glassmorphism.
   focused an element (the `/search` input), so screen readers still announce the new page.
 - Loading uses skeletons after 150 ms to avoid flashing on fast local responses.
 - Errors are inline (not toasts) when they block a region; toasts only confirm background saves.
-- Reduced motion: transitions ≤ 120 ms and disabled under `prefers-reduced-motion: reduce`.
+- Reduced motion: transitions ≤ 120 ms and disabled under `prefers-reduced-motion: reduce`, which always
+  overrides the optional `animations` preference; essential focus indicators remain visible.
+- Destructive/workspace-wide preference actions (reset appearance, apply/reset all page backgrounds, sign
+  out with unsaved preference drafts) use `ConfirmDialog` or an explicit inline confirmation; profile edits
+  warn on unsaved navigation/reload.
 
 ## 8. Copy and tone
 

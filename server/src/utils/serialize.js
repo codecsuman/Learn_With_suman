@@ -27,7 +27,7 @@ export function serializeUser(doc) {
  * for the original `data.owner` contract.
  */
 export function serializeAccount(kind, doc) {
-  return { kind, ...(kind === 'owner' ? serializeOwner(doc) : serializeUser(doc)) };
+  return { kind, ...(kind === 'owner' ? serializeOwner(doc) : serializeUser(doc)), hasAvatar: doc.avatarPresent ?? false, avatarVersion: doc.avatarVersion ?? 0 };
 }
 
 /** Public shape of a skill. Counts are passed in from one aggregation per request. */

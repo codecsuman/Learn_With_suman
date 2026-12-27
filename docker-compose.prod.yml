@@ -8,7 +8,8 @@ name: learn-with-suman-prod
 services:
   server:
     build:
-      context: ./server
+      context: .
+      dockerfile: server/Dockerfile
     restart: unless-stopped
     env_file:
       - ./server/.env.production
@@ -20,8 +21,8 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
     volumes:
-      - ./server/backups:/app/backups
-      - ./server/content:/app/content:ro
+      - ./server/backups:/app/server/backups
+      - ./server/content:/app/server/content:ro
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/api/health"]
       interval: 30s
@@ -31,7 +32,8 @@ services:
 
   client:
     build:
-      context: ./client
+      context: .
+      dockerfile: client/Dockerfile
       args:
         VITE_API_URL: /api
     restart: unless-stopped

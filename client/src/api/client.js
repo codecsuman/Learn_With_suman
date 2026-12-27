@@ -31,6 +31,7 @@ api.interceptors.response.use(
 
     const status = error.response?.status ?? 0;
     const payload = error.response?.data?.error;
+    if (payload?.code === 'ACCOUNT_CHANGED' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('lms:account-changed'));
 
     // A 401 on a protected call means the session ended. Tell the app to drop the
     // owner state, but never for the two auth probes themselves.

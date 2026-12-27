@@ -8,18 +8,41 @@ import Button from '../components/Button.jsx';
 import { SkeletonLine } from '../components/LoadingState.jsx';
 import { useSkills } from '../context/SkillsContext.jsx';
 import { searchLibrary } from '../api/lms.js';
+import { listContent } from '../api/content.js';
 import { useApiResource } from '../utilities/useApiResource.js';
 import { formatDate, plural } from '../utilities/format.js';
 
 const DEBOUNCE_MS = 300;
+const PAGE_SIZE = 50;
 
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /** Highlights the query terms inside already-plain text. No HTML is injected. */
-function Highlight({ text, terms }) {
+function Highlight({ text, terms, ranges }) {
   if (!text) return null;
+
+  // Server-provided ranges mark exactly what matched inside this snippet.
+  if (Array.isArray(ranges) && ranges.length > 0) {
+    const nodes = [];
+    let cursor = 0;
+    ranges.forEach(([rawStart, rawEnd], index) => {
+      const start = Math.max(0, Math.min(text.length, rawStart));
+      const end = Math.max(start, Math.min(text.length, rawEnd));
+      if (start > cursor) nodes.push(text.slice(cursor, start));
+      if (end > start) {
+        nodes.push(
+          <mark key={index} className="rounded bg-accent-soft px-0.5 text-ink">
+            {text.slice(start, end)}
+          </mark>,
+        );
+      }
+      cursor = Math.max(cursor, end);
+    });
+    if (cursor < text.length) nodes.push(text.slice(cursor));
+    return nodes;
+  }
 
   const unique = [...new Set(terms.filter(Boolean))].sort((a, b) => b.length - a.length);
   if (unique.length === 0) return text;
@@ -60,7 +83,16 @@ export default function SearchPage() {
   const [query, setQuery] = useState(initialQuery);
   const [skillId, setSkillId] = useState(searchParams.get('skillId') ?? '');
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const lastWrittenUrl = useRef(null);
+
+  // File courses (skills from the content registry) join the skill filter so
+  // database skills and file courses are both selectable.
+  const content = useApiResource((signal) => listContent(signal), []);
+  const fileSkills = (content.data ?? [])
+    .filter((entry) => entry.kind === 'skill')
+    .map((entry) => ({ id: entry.id, name: entry.title }));
+  const skillOptions = [...skills, ...fileSkills.filter((file) => !skills.some((skill) => skill.id === file.id))];
 
   // Debounce typing, but clear instantly so the idle state is not delayed.
   useEffect(() => {
@@ -96,12 +128,18 @@ export default function SearchPage() {
   }, [searchParams]);
 
   const active = debouncedQuery.length > 0;
+
+  // A new query or filter starts back at the first page.
+  useEffect(() => {
+    setLimit(PAGE_SIZE);
+  }, [debouncedQuery, skillId]);
+
   const search = useApiResource(
     (signal) =>
       active
-        ? searchLibrary({ q: debouncedQuery, skillId: skillId || undefined }, signal)
+        ? searchLibrary({ q: debouncedQuery, skillId: skillId || undefined, limit }, signal)
         : Promise.resolve(null),
-    [debouncedQuery, skillId],
+    [debouncedQuery, skillId, limit],
   );
 
   const pending = active && query.trim() !== debouncedQuery;
@@ -129,10 +167,10 @@ export default function SearchPage() {
       <form
         role="search"
         onSubmit={(event) => event.preventDefault()}
-        className="mt-6 rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
+        className="workspace-filters mt-6 rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
       >
         <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative min-w-0 flex-1">
+          <div className="workspace-field relative min-w-0 flex-1">
             <label htmlFor="library-search" className="sr-only">
               Search saved answers
             </label>
@@ -148,7 +186,7 @@ export default function SearchPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search titles, tags and answers…"
-              className="h-11 w-full rounded-lg border border-line bg-bg pl-9 pr-10 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+              className="workspace-input h-11 w-full rounded-lg border border-line bg-bg pl-9 pr-10 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
             {query && (
               <button
@@ -170,11 +208,11 @@ export default function SearchPage() {
               id="search-skill"
               value={skillId}
               onChange={(event) => setSkillId(event.target.value)}
-              disabled={skillsLoading && skills.length === 0}
-              className="h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+              disabled={skillsLoading && skills.length === 0 && content.loading}
+              className="workspace-input h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
             >
               <option value="">All skills</option>
-              {skills.map((skill) => (
+              {skillOptions.map((skill) => (
                 <option key={skill.id} value={skill.id}>
                   {skill.name}
                 </option>
@@ -286,7 +324,7 @@ export default function SearchPage() {
 
                   {result.snippet && (
                     <p className="mt-2 text-sm leading-relaxed text-ink/80">
-                      <Highlight text={result.snippet} terms={data.terms} />
+                      <Highlight text={result.snippet} terms={data.terms} ranges={result.snippetRanges} />
                     </p>
                   )}
 
@@ -307,11 +345,27 @@ export default function SearchPage() {
             ))}
           </ul>
 
-          {data.truncated && (
-            <p className="mt-4 text-xs leading-relaxed text-muted">
-              Showing the first {data.limit} of {plural(data.total, 'match', 'matches')}. Add a word or
-              choose a skill to narrow the results.
-            </p>
+          {data.hasMore ? (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <p className="text-xs leading-relaxed text-muted">
+                Showing {data.results.length} of {plural(data.total, 'match', 'matches')}. Load more or
+                add a word to narrow the results.
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => setLimit((current) => current + PAGE_SIZE)}
+                disabled={busy}
+              >
+                Load more results
+              </Button>
+            </div>
+          ) : (
+            data.truncated && (
+              <p className="mt-4 text-xs leading-relaxed text-muted">
+                Showing the first {data.limit} of {plural(data.total, 'match', 'matches')}. Add a word or
+                choose a skill to narrow the results.
+              </p>
+            )
           )}
         </>
       )}

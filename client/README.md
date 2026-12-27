@@ -33,24 +33,27 @@ component is styled with Tailwind utility classes; shared visual patterns live i
 ```powershell
 npm --prefix client install
 npm --prefix client run dev      # http://127.0.0.1:5173 (strict port)
-npm --prefix client test         # 47 route, theme, palette, contrast, sidebar and highlight tests
+npm --prefix client test         # 56 route/theme/background/preference/sidebar/highlight tests
+npm --prefix client run test:browser  # Playwright Chromium suite (lms_browser_test, port 4175)
 npm --prefix client run build    # production build into client/dist
 npm --prefix client run preview  # http://127.0.0.1:4173
+npm run lint                     # run from the repository root
 ```
 
 `vite.config.js` binds to loopback only and uses `strictPort: true`, so a occupied port
 fails loudly instead of silently moving.
 
-The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **10 test
-files / 47 tests**: `apiBase.test.js`, `contentTree.test.js`, `highlightCode.test.js`,
-`lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `requestPool.test.js`,
-`sidebarStorage.test.js`, `themeStorage.test.js` and `topicNotes.test.js`.
-`lightThemeFreeze.test.js` compares against `tests/fixtures/lightTheme.snapshot.json`; updating any
-light-mode token or page block is intentionally a failing change unless the light freeze is explicitly
-revisited. The latest recorded production build emitted **1844 modules** (main JS 300.66 kB / gzip
-95.66 kB, lazy editor chunk 436.86 kB / gzip 138.28 kB, CSS 89.95 kB / gzip 17.71 kB). Playwright + axe
-cover Chromium at 320–3840 px in both themes; Firefox/WebKit, physical devices and screen readers remain
-unverified.
+The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **12 test
+files / 56 tests**: `apiBase.test.js`, `backgroundPalette.test.js`, `contentTree.test.js`,
+`highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`,
+`preferences.test.js`, `requestPool.test.js`, `sidebarStorage.test.js`, `themeStorage.test.js` and
+`topicNotes.test.js`. `lightThemeFreeze.test.js` compares against
+`tests/fixtures/lightTheme.snapshot.json`; updating any light-mode token or page block is intentionally a
+failing change unless the light freeze is explicitly revisited. The latest verified production build
+transformed **1862 modules** (CSS 123.38 kB / gzip 22.58 kB). `account-settings.spec.js` (9) and
+`background-contrast.spec.js` (1) extend the Chromium Playwright + axe suite to **83 tests**; the latest
+clean full run passed **83/83** in 22.0 min (details in [`PROGRESS.md`](../PROGRESS.md)). Firefox/WebKit, physical devices and
+screen readers remain unverified.
 
 The API base URL comes from `VITE_API_URL` (for example `http://127.0.0.1:5000/api`).
 Loopback pages default to `http://127.0.0.1:5000/api`; HTTPS pages use the same-origin
@@ -68,22 +71,29 @@ client/
 ├─ postcss.config.js           # tailwindcss + autoprefixer
 ├─ tailwind.config.js          # design tokens mapped to CSS variables
 ├─ vite.config.js              # loopback host, strict ports
-├─ tests/
+├─ tests/                     # 12 node --test files / 56 tests
+│  ├─ apiBase.test.js          # API base resolution / loopback alignment
+│  ├─ backgroundPalette.test.js # background palette ownership and 25-page registry
+│  ├─ contentTree.test.js      # hybrid content tree helpers
 │  ├─ highlightCode.test.js    # syntax highlight classes, escaping, language coverage
 │  ├─ lightThemeFreeze.test.js # frozen light snapshot, CSS/JS hygiene guards
-│  ├─ pages.test.js            # route -> page identity mapping
+│  ├─ pages.test.js            # route -> page identity mapping (25 identities)
 │  ├─ pageThemes.test.js       # dark palettes, 16-token blocks, contrast and safeguards
+│  ├─ preferences.test.js      # shared preference validation/defaults/migration
+│  ├─ requestPool.test.js      # shared GET request pool
 │  ├─ sidebarStorage.test.js   # lms-sidebar-collapsed preference helper
-│  ├─ themeStorage.test.js     # lms-theme contract and toggling
+│  ├─ themeStorage.test.js     # lms-theme light/dark/system contract
+│  ├─ topicNotes.test.js       # local sticky-note board helpers
 │  └─ fixtures/lightTheme.snapshot.json
 └─ src/
    ├─ main.jsx                 # ReactDOM root, BrowserRouter, global CSS import
    ├─ App.jsx                  # provider composition
    ├─ api/                     # Axios modules (one per resource group)
-   │  ├─ client.js             # base URL, ApiError, interceptors
-   │  ├─ lms.js                # public library reads
+   │  ├─ client.js             # base URL, ApiError, account/unauthorized events
+   │  ├─ lms.js                # public library reads + study calls
    │  ├─ content.js            # hybrid / file content endpoints
    │  ├─ auth.js               # owner + learner login / register / session
+   │  ├─ account.js            # private profile/preferences/avatar/security/export
    │  └─ admin.js              # owner-only admin operations
    ├─ config/                 # topics, module palette/icons, pages, statuses, difficulty
    │  ├─ topics.js            # 7 topic families (key, label, icon, order)
@@ -92,12 +102,14 @@ client/
    │  ├─ statuses.js          # published / pending / draft / reference
    │  └─ difficulty.js        # easy / medium / hard pills
    ├─ components/
-   │  ├─ ui/                  # shared primitives (TopicBadge, DifficultyBadge, IconButton, ToggleChip)
+   │  ├─ ui/                  # shared primitives (TopicBadge, DifficultyBadge)
    │  ├─ admin/RowControls.jsx
    │  ├─ course/
    │  │  ├─ ArticleReader.jsx
    │  │  └─ CourseSyllabus.jsx
    │  ├─ learning/ContentStatusBadge.jsx
+   │  ├─ profile/ProfileAvatar.jsx # compact/full private avatar with cache-busting version
+   │  ├─ AccountMenu.jsx       # desktop details popover / compact account dialog
    │  ├─ AnswerRenderer.jsx    # sanitised lesson HTML + copy buttons
    │  ├─ ApiStatus.jsx
    │  ├─ Badge.jsx
@@ -110,24 +122,30 @@ client/
    │  ├─ LessonArticle.jsx
    │  ├─ LessonView.jsx
    │  ├─ LoadingState.jsx
+   │  ├─ Modal.jsx             # native focus-managed modal dialog
    │  ├─ ModuleTypeReader.jsx
    │  ├─ NoteEditor.jsx
    │  ├─ NotFoundBlock.jsx
+   │  ├─ PageColorPicker.jsx   # quick per-page background preset/effect picker
    │  ├─ PageHeader.jsx
    │  ├─ ProgressBar.jsx
    │  ├─ PromptCard.jsx
+   │  ├─ RequireAccount.jsx    # private learner profile/settings guard
    │  ├─ RequireOwner.jsx
+   │  ├─ ResizableSplit.jsx    # shared syllabus/index resizable panel
    │  ├─ RichTextEditor.jsx
    │  ├─ Sidebar.jsx
+   │  ├─ SideNotes.jsx / TopicStickyNote.jsx
    │  ├─ StudyControls.jsx
    │  ├─ StudyDoneCheckbox.jsx  # optimistic clickable progress checkbox
-   │  ├─ ThemeToggle.jsx
+   │  ├─ ThemeToggle.jsx       # explicit light/dark flip; System mode in settings
    │  └─ TypeBadge.jsx
    ├─ context/                 # React context providers
-   │  ├─ AuthContext.jsx
+   │  ├─ AuthContext.jsx       # session + X-LWS-Account binding/events
+   │  ├─ PreferencesContext.jsx # account/device cache, sync, conflicts, root attributes
    │  ├─ SkillsContext.jsx
    │  ├─ StudyContext.jsx
-   │  └─ ThemeContext.jsx
+   │  └─ ThemeContext.jsx      # light/dark/system + OS listener
    ├─ layouts/
    │  ├─ AppShell.jsx          # learner shell (sidebar + mobile drawer)
    │  └─ AdminShell.jsx        # owner/admin shell (grouped admin nav)
@@ -143,6 +161,8 @@ client/
    │  ├─ RevisionPage.jsx
    │  ├─ NotFoundPage.jsx
    │  ├─ LoginPage.jsx         # /login, optional sign-in / sign-up
+   │  ├─ ProfilePage.jsx       # /profile and /admin/profile (shell-aware)
+   │  ├─ SettingsPage.jsx      # /settings/:section? and /admin/settings/:section?
    │  └─ admin/
    │     ├─ AdminLoginPage.jsx
    │     ├─ AdminDashboardPage.jsx
@@ -157,21 +177,27 @@ client/
    │     └─ ApiStatusPage.jsx    # /admin/api, owner-only system status
    ├─ routes/
    │  └─ AppRoutes.jsx          # every route in one place
-   ├─ styles/
+   ├─ styles/                  # index.css imports these 21 sheets in order
    │  ├─ index.css             # imports only (order below)
    │  ├─ tokens.css            # semantic, topic, syntax and component tokens
    │  ├─ base.css              # Tailwind layers + global element styles
    │  ├─ themes/
    │  │  ├─ palette.css        # L1–L4 / D1–D4 reference + dark --dc-*/--dk-* primitives
+   │  │  ├─ background-palette.css # independent --bg-* background rgb primitives
    │  │  ├─ light.css          # global light theme tokens
    │  │  └─ dark.css           # global dark theme tokens
    │  ├─ pages/
-   │  │  └─ identities.css     # [data-page] light/dark page environments
+   │  │  ├─ identities.css     # [data-page] light/dark page environments
+   │  │  ├─ background-presets.css # per-theme presets/effects/legacy aliases
+   │  │  └─ background-defaults.css # per-page/theme default backgrounds
    │  ├─ layouts/
-   │  │  └─ shell.css          # app shell, sidebar, mobile bars, auth, page header
+   │  │  ├─ shell.css          # app shell, sidebar, mobile bars, auth, page header
+   │  │  └─ background-effects.css # backdrop foundations, opacity limits, effects
    │  ├─ components/
+   │  │  ├─ settings.css       # account/settings screens + root preference attributes
    │  │  ├─ surfaces.css       # .surface-card, .section-label, .animate-rise
-   │  │  └─ forms.css          # control boundaries + native accent colours
+   │  │  ├─ forms.css          # control boundaries + native accent colours
+   │  │  └─ responsive.css     # dialog/drawer/table/touch responsive refinements
    │  ├─ learning/
    │  │  ├─ reader.css         # reader progress, TOC, syllabus links, .skeleton
    │  │  ├─ prose.css          # rendered lesson typography
@@ -181,17 +207,29 @@ client/
    │     ├─ editor.css         # .tiptap editor styles
    │     └─ admin.css          # admin strip, admin lists, editor page surfaces
    └─ utilities/
+      ├─ apiBase.js            # VITE_API_URL/loopback resolution
       ├─ apiMessages.js        # user-facing error copy
+      ├─ contentTree.js        # hybrid content tree helpers
       ├─ enhanceAnswer.js      # post-process rendered answers (code shells, tables)
-      ├─ format.js            # dates, counts and labels
-      ├─ highlightCode.js     # lazy highlight.js + sanitised span output
-      ├─ moduleTypes.js       # five module type labels/hints
-      ├─ noteBoard.js         # shared sticky/side board hook (server or session mode)
-      ├─ sideNotes.js         # side-note parse/create helpers + storage key
-      ├─ sidebarStorage.js    # lms-sidebar-collapsed read/write helpers
-      ├─ themeStorage.js      # shared lms-theme read/write helpers
-      └─ useApiResource.js    # loading / error / empty / data hook
+      ├─ format.js             # dates, counts and labels
+      ├─ highlightCode.js      # lazy highlight.js + sanitised span output
+      ├─ moduleTypes.js        # five module type labels/hints
+      ├─ noteBoard.js          # shared sticky/side board hook (server or session mode)
+      ├─ preferencesStorage.js # identity-namespaced caches, per-tab drafts, legacy reads
+      ├─ requestPool.js        # shared GET request deduplication
+      ├─ resizableLayout.js    # lws-split-width constraints/persistence/events
+      ├─ sidebarStorage.js     # lms-sidebar-collapsed read/write helpers
+      ├─ sideNotes.js          # side-note parse/create helpers + storage key
+      ├─ themeStorage.js       # shared lms-theme light/dark/system helpers
+      ├─ topicNotes.js         # local sticky-note board helpers
+      ├─ useApiResource.js     # loading / error / empty / data hook
+      ├─ usePageBackground.js  # current page background to renderer attributes/vars
+      └─ useUnsavedChanges.js  # link interception + beforeunload guard
 ```
+
+Shared contracts in `../shared/` are plain ESM imported by both client and server:
+`preferences.js` (defaults + validation) and `backgrounds.js` (preset/effect/position/
+direction identifiers and per-page background defaults; no colour literals).
 
 ---
 
@@ -214,6 +252,8 @@ Routes are declared in `src/routes/AppRoutes.jsx`.
 | `/prompts` | `PromptLibraryPage` | Cross-module prompt library |
 | `/favorites` | `FavoritesPage` | Starred items |
 | `/revision` | `RevisionPage` | Revision mode |
+| `/profile` | `ProfilePage` (guarded by `RequireAccount`) | Private profile, avatar, stats and personal export |
+| `/settings/:section?` | `SettingsPage` (guarded by `RequireAccount`) | Private settings; default section is `appearance` |
 | `*` | `NotFoundPage` | Learner 404 |
 
 ### Public account routes (outside `AppShell`)
@@ -229,6 +269,8 @@ Routes are declared in `src/routes/AppRoutes.jsx`.
 | `/admin/login` | `AdminLoginPage` | Public login screen |
 | `/admin` | `AdminShell` behind `RequireOwner` | Dashboard |
 | `/admin/learners` | `AdminLearnersPage` | Owner progress + registered learner accounts + guest browser progress / reset |
+| `/admin/profile` | `ProfilePage` | Owner profile/avatar/settings inside the admin shell |
+| `/admin/settings/:section?` | `SettingsPage` | Owner personal settings plus admin `dashboard` workspace preferences |
 | `/admin/content` | `ContentManagerPage` | File-course tracker |
 | `/admin/skills` | `SkillsAdminPage` | DB CRUD |
 | `/admin/modules` | `ModulesAdminPage` | DB CRUD |
@@ -237,10 +279,13 @@ Routes are declared in `src/routes/AppRoutes.jsx`.
 | `/admin/questions/:questionId/edit` | `QuestionEditorPage` (lazy) | TipTap editor |
 | `/admin/import` | `AdminImportPage` | JSON / Markdown / text import |
 | `/admin/backup` | `AdminBackupPage` | Export / validate / restore |
+| `/admin/api` | `ApiStatusPage` | Owner-only system/API status |
 | `/admin/*` | `NotFoundBlock` | Admin 404 |
 
-The TipTap editor is the only lazy route (`React.lazy` + `Suspense`) so the learner
-bundle does not pay for the ~500 kB editor.
+Page routes are lazy-loaded through `React.lazy` + a shared `Suspense` fallback; the TipTap
+`QuestionEditorPage` is a separate lazy chunk so the learner bundle does not pay for the ~500 kB
+editor. Settings sections are `account`, `appearance`, `backgrounds`, `learning` (learner) or
+`dashboard` (owner), `security`, `accessibility`, `notifications`, `privacy`.
 
 ---
 
@@ -258,10 +303,16 @@ bundle does not pay for the ~500 kB editor.
   menu buttons that open the full navigation in a drawer.
 - Mobile navigation is an overlay drawer (`min(18rem, 85vw)`), closed by backdrop,
   Escape or route change; body scroll is locked while open.
+- Sidebar footer is account-aware: signed-in accounts get `AccountMenu` (profile, settings,
+  theme flip, sign out), `PageColorPicker` (quick page background), and `ThemeToggle`; collapsed
+  rails use compact account trigger/modal and compact picker/toggle. Closed desktop `<details>`
+  account panels are hidden by CSS; opening one overlays the footer. Signed-out visitors get the
+  sign-in link instead.
 - Includes the skip link (`#main-content`), a focus-managed `<main>` (`tabIndex={-1}`)
   that receives focus on navigation, and a small footer.
 - Content container: `mx-auto w-full max-w-7xl` with responsive padding
-  `px-4 py-6 sm:px-6 sm:py-8 lg:px-8`.
+  `px-4 py-6 sm:px-6 sm:py-8 lg:px-8`. The `workspace` inner class responds to its own
+  available width for responsive grids/tools.
 
 ### `AdminShell` (owner)
 
@@ -269,8 +320,9 @@ bundle does not pay for the ~500 kB editor.
   **Overview** (Dashboard, Learner progress), **Code content** (Content Manager),
   **Database library** (Skills, Modules, Questions), **Data** (Import, Backup), **System** (API status).
 - Only implemented screens are listed ("no dead admin links").
-- Sidebar footer shows the signed-in owner, a "View as learner" link, logout and the
-  full theme toggle.
+- Sidebar footer shows `AccountMenu` (owner profile, settings, theme flip, sign out), a "View
+  as learner" link, `PageColorPicker` and the theme toggle; the compact header menu uses the
+  same account dialog.
 - Footer reminds that admin writes go straight to local MongoDB and file content is
   edited on disk under `server/content/courses`.
 
@@ -283,15 +335,17 @@ bundle does not pay for the ~500 kB editor.
 ```text
 ThemeProvider
 └─ AuthProvider
-   └─ StudyProvider
-      └─ SkillsProvider
-         └─ AppRoutes
+   └─ PreferencesProvider
+      └─ StudyProvider
+         └─ SkillsProvider
+            └─ AppRoutes
 ```
 
 | Provider | Responsibility |
 | --- | --- |
-| `ThemeContext` | `light` / `dark` state, `toggleTheme`, persistence and the `dark` class on `<html>` |
-| `AuthContext` | Account session (`/auth/me`, login, register, logout) for the owner **and** registered learners (`account.kind`), plus the `lms:unauthorized` event |
+| `ThemeContext` | Selected `light` / `dark` / `system` mode, resolved theme class on `<html>`, `toggleTheme` (explicit flip), `lms-theme` persistence and live `prefers-color-scheme` listener for System mode |
+| `AuthContext` | Account session (`/auth/me`, login, register, logout) for the owner **and** registered learners (`account.kind`), default `X-LWS-Account` header, `lms:unauthorized`/`lms:account-changed` re-checks and cross-tab session sync |
+| `PreferencesContext` | Shared-validated account/device preference state, identity-namespaced caches, debounced optimistic `PATCH` with revisions, `409 PREFERENCE_CONFLICT` resolution, root `data-*` preference attributes and theme bridge |
 | `StudyContext` | Bootstraps an anonymous guest session when signed out; checkbox progress (`canTrack`) works for accounts and guests with optimistic single/bulk toggles and rollback on failure. Favourites, notes, revision and note boards require a signed-in account (`signedIn`); viewers keep private notes in `sessionStorage`. |
 | `SkillsContext` | Shared skill/module summary data for navigation and pages |
 
@@ -312,13 +366,25 @@ and the `api/*` modules; components never call `fetch` directly.
   `127.0.0.1` (or vice versa), the host is rewritten to match the page. The session
   cookie is host-only and `SameSite=Lax`, so mixing the two spellings would silently
   drop the cookie.
-- Axios instance: `withCredentials: true`, 15 s timeout, JSON `Accept` header.
+- Axios instance: `withCredentials: true`, 15 s timeout, JSON `Accept` header. While signed in,
+  `AuthContext` sets the default `X-LWS-Account: <kind>:<id>` binding header; `/auth/me` probes
+  explicitly omit it. A `409 ACCOUNT_CHANGED` means another tab switched accounts, dispatches
+  `lms:account-changed`, and the old tab stops writing the previous identity's drafts/preferences.
+- Private `/account/*` calls go through `api/account.js` and expect `Cache-Control: private, no-store`;
+  preference responses are validated against `shared/preferences.js` with a safe-integer `revision`.
+  Avatar fetches are blob GETs; upload sends the raw raster file as the body with its image `Content-Type`.
 - Signed-out visitors use `ensureGuestSession()` (`POST /study/guest/session`) from `api/lms.js`; the
   server sets the HttpOnly `lms_guest` cookie and the browser never stores the guest token in JS.
 - Response interceptor normalises failures into `ApiError { message, status, code, details }`
-  and emits `lms:unauthorized` on protected 401s (except the auth probes and guest bootstrap). For a
-  stale guest cookie, `StudyContext` starts a fresh anonymous session automatically.
-- Network and timeout failures get explicit, actionable messages.
+  and emits `lms:unauthorized` on protected 401s (except the auth probes and guest bootstrap) or
+  `lms:account-changed` on `ACCOUNT_CHANGED`. For a stale guest cookie, `StudyContext` starts a fresh
+  anonymous session automatically.
+- Network and timeout failures get explicit, actionable messages. `apiMessages.js` turns validation
+  `details.fields` into readable form errors.
+
+Persistent browser state (never content): `lms-theme`, `lms-sidebar-collapsed`, `lws-split-width`,
+validated account/device preference caches under `lws-preferences:v1:*`, and per-tab dirty drafts
+in `sessionStorage`. Old picker keys are read for migration without deleting originals.
 
 ---
 
@@ -327,9 +393,6 @@ and the `api/*` modules; components never call `fetch` directly.
 | Component | Role |
 | --- | --- |
 | `Button` | Variant (`primary`, `module`, `secondary`, `ghost`, `danger`, `danger-outline`) and size (`sm`, `md`) classes |
-| `IconButton` | Square icon-only button with a required accessible label/tooltip |
-| `ToggleChip` | Filter pill that fills with the current context colour when active |
-| `Badge` | Rounded pill with `neutral`, `accent`, `success`, `danger` tones |
 | `TopicBadge` / `TopicDot` | Topic-family pill or colour dot (`data-topic`) |
 | `DifficultyBadge` | Easy / medium / hard pill using the difficulty tokens |
 | `TypeBadge` | Module-type pill (Q&A, Notes, Cheat sheet, Roadmap, Prompt library) |
@@ -348,9 +411,15 @@ and the `api/*` modules; components never call `fetch` directly.
 | `ExportMenu` | PDF / Word / PowerPoint download menu |
 | `PromptCard` | Prompt preview, tags, expand/collapse, exact copy |
 | `ConfirmDialog` | Destructive-action confirmation |
+| `Modal` | Native `<dialog>`-based focus-managed modal used by compact account menus/settings confirmations |
+| `AccountMenu` | Signed-in menu: profile/settings links, theme flip, sign out; compact mode opens a modal, desktop mode uses a `<details>` popover |
+| `ProfileAvatar` | Private `/api/account/avatar` image with initials fallback, compact/full sizes and `avatarVersion` cache key |
+| `PageColorPicker` | Quick current-page background preset/effect picker backed by shared preferences; loading/error states and per-theme selection |
+| `ResizableSplit` | Shared resizable syllabus/index split panel (pointer/keyboard/reset, mobile stack) |
+| `RequireAccount` | Route guard for private learner profile/settings routes |
 | `RequireOwner` | Route guard for `/admin` |
-| `ThemeToggle` | Full or compact light/dark switch |
-| `Sidebar` | Learner navigation |
+| `ThemeToggle` | Full or compact explicit light/dark flip with accessible labels |
+| `Sidebar` | Learner navigation, account footer and page background picker |
 | `ApiStatus` | API / database health indicator |
 
 ---
@@ -360,31 +429,38 @@ and the `api/*` modules; components never call `fetch` directly.
 ### 9.1 Pipeline
 
 ```text
-src/styles/index.css        (imports only)
-   ├─ themes/palette.css    → L1–L4 / D1–D4 reference primitives, neutral anchors,
-   │                          dark --dc-* charcoal/text/accent/semantic/code primitives
-   │                          and --dk-* page families + shared admin foundation
-   ├─ themes/light.css      → global light theme tokens (unchanged)
-   ├─ themes/dark.css       → global dark theme tokens (charcoal + teal + semantics)
-   ├─ tokens.css            → semantic, topic, syntax and component tokens
-   ├─ base.css              → @tailwind base / components / utilities
-   │                          + @layer base global element styles
-   ├─ pages/identities.css   → [data-page] light + dark page environments
-   │                          + dark-only bridge from global roles to page roles
-   ├─ layouts/shell.css     → app shell, sidebar, mobile header/nav, auth, PageHeader
-   ├─ components/surfaces.css → @layer components: cards, labels, rise animation
-   ├─ components/forms.css  → control-boundary colours, native accents, .study-check hit targets
-   ├─ learning/reader.css   → @layer components: progress, TOC, syllabus, .skeleton
-   ├─ learning/prose.css    → .prose-answer lesson typography
-   ├─ learning/code.css     → code shell, copy button, syntax tokens
-   ├─ learning/topics.css   → [data-topic] / [data-module] context mapping
-   ├─ admin/editor.css      → @layer components: .tiptap editor styles
-   └─ admin/admin.css       → admin strip, admin list rows and editor surfaces
+src/styles/index.css                    (imports only, 21 sheets)
+   ├─ themes/palette.css                → L1–L4 / D1–D4 reference primitives, neutral anchors,
+   │                                       dark --dc-* charcoal/text/accent/semantic/code primitives
+   │                                       and --dk-* page families + shared admin foundation
+   ├─ themes/background-palette.css     → independent --bg-* dark/light background RGB primitives
+   ├─ themes/light.css                  → global light theme tokens (unchanged, frozen)
+   ├─ themes/dark.css                   → global dark theme tokens (charcoal + teal + semantics)
+   ├─ tokens.css                        → semantic, topic, syntax and component tokens
+   ├─ base.css                          → @tailwind base / components / utilities + global base
+   ├─ pages/identities.css              → [data-page] light + dark page environments
+   │                                       + dark-only bridge from global roles to page roles
+   ├─ layouts/shell.css                 → app shell, sidebar, mobile header/nav, auth, PageHeader
+   ├─ pages/background-presets.css      → per-theme background presets/effects/legacy aliases
+   ├─ layouts/background-effects.css    → backdrop foundations, opacity limits and effects
+   ├─ pages/background-defaults.css     → per-page/theme default backgrounds
+   ├─ components/settings.css           → account/settings screens + root preference attributes
+   ├─ components/surfaces.css           → @layer components: cards, labels, rise animation
+   ├─ components/forms.css              → control-boundary colours, native accents, .study-check hit targets
+   ├─ learning/reader.css               → @layer components: progress, TOC, syllabus, split panel, .skeleton
+   ├─ learning/prose.css                → .prose-answer lesson typography
+   ├─ learning/code.css                 → code shell, copy button, syntax tokens
+   ├─ learning/topics.css               → [data-topic] / [data-module] context mapping
+   ├─ admin/editor.css                  → @layer components: .tiptap editor styles
+   ├─ admin/admin.css                   → admin strip, admin list rows and editor surfaces
+   └─ components/responsive.css         → dialog/drawer/table/touch responsive refinements
 ```
 
-Import order matters: primitive palette → global light/dark → semantic tokens → base
-→ page identities → shell → components → learning → admin. Component classes sit
-inside `@layer components` so Tailwind utility classes always override them.
+Import order matters: primitive palettes → global light/dark → semantic tokens → base
+→ page identities → shell/background renderer → settings/surfaces/forms → learning →
+admin → responsive. Component classes sit inside `@layer components` so Tailwind
+utility classes always override them. Background presets/effects own only backdrop
+variables (`--page-bg-*`/`--bg-*`) and never alter card, dialog, semantic or code colours.
 
 Vite inlines the imports before PostCSS runs, so the single `@tailwind`
 directive set in `base.css` still covers every file.
@@ -421,6 +497,16 @@ The colour system has **five layers**, each with one job:
 5. **Component** (`tokens.css` + component sheets) — only genuinely shared component
    values such as `--border-control`, `--pg-line-alpha`, `--ctx-line-alpha`, editor
    selection and code-copy translucency.
+
+The **background renderer** is deliberately outside those five semantic layers: it owns
+`--page-bg-*`/`--bg-*` backdrop values fed by `themes/background-palette.css`,
+`pages/background-presets.css`, `pages/background-defaults.css` and
+`layouts/background-effects.css`, with identifiers/defaults in `shared/backgrounds.js`.
+It changes only the page backdrop, never card/dialog/semantic/code colours. Root
+preference attributes in `components/settings.css` adjust interface/reading size, line
+height, density and optional motion/decorations only. `config/pages.js` now defines
+**25 page identities** (the original 21 plus `profile`, `settings`, `admin-profile`,
+`admin-settings`).
 
 Colours are declared as **space-separated RGB triplets**, then mapped into Tailwind so
 both themes share one set of utility class names:
@@ -550,11 +636,20 @@ on the page identity:
   light/theme/token/identity roots and every light `[data-page]` block against
   `tests/fixtures/lightTheme.snapshot.json`. New light-only tokens must equal an existing
   light colour and must not change rendered light appearance.
-- No hex or RGB literals in JSX/JS (`*.js`, `*.jsx`) and no colour literals in hand-written CSS
-  outside the token layers (`themes/palette.css`, `themes/light.css`, `themes/dark.css`,
-  `tokens.css`, `pages/identities.css`). Every colour is a space-separated RGB triplet,
-  so Tailwind opacity modifiers (`bg-surface/95`, `text-ink/80`, `border-danger/30`)
-  work identically in both themes. No new `!important` is allowed.
+- No hex or RGB literals in JSX/JS (`*.js`, `*.jsx`); CSS colour literals are banned by
+  the guard (outside `prefers-reduced-motion` for `!important`); raw RGB triplets live in
+  the palette layers including `themes/background-palette.css`, and all other stylesheets
+  reference variables. Every colour is a space-separated RGB triplet, so Tailwind opacity
+  modifiers (`bg-surface/95`, `text-ink/80`, `border-danger/30`) work identically in both
+  themes. No new `!important` is allowed outside reduced-motion rules.
+- System mode: `lms-theme` stores `light`, `dark` or `system`; `index.html` and
+  `themeStorage.js` share the same pre-paint contract, resolving `system` through
+  `prefers-color-scheme` without a flash.
+- Account preferences are validated by `shared/preferences.js` on both sides; the client
+  caches confirmed values by identity (`lws-preferences:v1:account:<kind>:<id>` and
+  `lws-preferences:v1:device`), keeps per-tab dirty drafts, debounces saves with optimistic
+  revisions and requires explicit resolution on conflict. Backgrounds never clear progress,
+  notes, profile or the other theme's choices (`docs/account-settings-and-backgrounds.md`).
 - Dark raw values live only in `themes/palette.css`; dark semantic tokens never reference
   page tokens. Each dark `[data-page]` block declares exactly the 16 `--pg*` roles through
   `var(--dk-* | --dc-*)` references, and the Tailwind `<alpha-value>` pattern is preserved.
@@ -638,7 +733,11 @@ Light intents (frozen):
 |  | Module | L1 / L3 |
 |  | Question | L1 / L4 |
 |  | Lesson reader | L2 / L4, near-neutral reading area |
-| Admin / studio | Dashboard | L1 / L4 |
+|  | Profile | L2 / L4 (new identity; reuses frozen light roles) |
+|  | Settings | L2 / L4 (new identity; reuses frozen light roles) |
+| Admin / studio | Dashboard (also Learner progress) | L1 / L4 |
+|  | Admin Profile | L1 / L4 (new identity; reuses frozen light roles) |
+|  | Admin Settings | L2 / L3 (new identity; reuses frozen light roles) |
 |  | Content Manager | L2 / L4 |
 |  | Skills | L1 / L3 |
 |  | Modules | L2 / L3 |
@@ -664,6 +763,12 @@ Dark learner families (no navy; each page has its own charcoal family):
 | Module | `#1A120E` | `#211713` | `#291D17` | `#30231C` | `#372820` | `#5C4234` | `#F0A070` |
 | Question | `#131415` | `#181A1C` | `#1E2022` | `#24272A` | `#272A2D` | `#3C4045` | `#C0C4CC` |
 | Sign in | `#0E1516` → `#17130E` | `#131C1E` | `#182325` | `#1D2A2C` | `#213033` | `#35494D` | `#5CD6C8` |
+| Profile (new) | `#0E1516` (home family) | `#131C1E` | `#182325` | `#1D2A2C` | `#213033` | `#35494D` | `#5CD6C8` |
+| Settings (new) | `#12151A` (search family) | `#171B21` | `#1D2229` | `#222831` | `#272E38` | `#3C4655` | `#9DB8D6` |
+
+The four new identities (`profile`, `settings`, `admin-profile`, `admin-settings`) reuse
+existing frozen light roles and dark families/foundation while remaining distinct
+`data-page` keys; total identities: **25**.
 
 Admin and studio screens (except standalone sign-in) share one foundation; only their
 identity colour varies:
@@ -676,7 +781,7 @@ identity colour varies:
 | Elevated | `#24272D` |
 | Hover | `#272A31` |
 | Border | `#3A3E46` |
-| Identities | Dashboard `#8FB4D9` · Content Manager `#7CC7C9` · Skills `#A9C98F` · Modules `#D9A87C` · Questions `#C9A9D9` · Question editor `#B8BEC8` · Import `#86C9BF` · Backup `#C9B79A` · API status `#7ED0C4` · Not found `#C7A9B8` |
+| Identities | Dashboard / Learner progress `#8FB4D9` · Admin Profile `#8FB4D9` (dashboard family) · Content Manager `#7CC7C9` · Skills `#A9C98F` · Modules `#D9A87C` · Questions `#C9A9D9` · Question editor `#B8BEC8` · Import `#86C9BF` · Backup `#C9B79A` · API status / Admin Settings `#7ED0C4` (API family) · Not found `#C7A9B8` |
 
 Dark blocks declare exactly 16 `--pg*` tokens (`--pg-bg`, `--pg-bg-2`,
 `--pg-grad-start`, `--pg-grad-end`, `--pg-header-bg`, `--pg-soft`, `--pg-section`,
@@ -722,6 +827,10 @@ Rendered-answer scale (`.prose-answer`):
 - Inline code: `0.86em`; code blocks: `0.82rem`, line-height `1.7`, `tab-size: 4`,
   `white-space: pre`.
 - Tables: `0.9rem`; table headers `0.8rem` with uppercase-style tracking.
+- Personal settings expose interface font size (`small`/`default`/`large`/`extra-large`,
+  relative root sizing preserving browser zoom), reading font size/line height
+  (`--reading-font-size`, `--reading-line-height`) and workspace density (`compact`/
+  `comfortable`/`spacious`) through root `data-*` attributes in `components/settings.css`.
 
 ### 9.5 Shape, elevation and widths
 
@@ -791,21 +900,32 @@ styles the resulting markup.
 ### 9.8 Theme switching
 
 1. `index.html` runs a tiny inline script **before first paint**: it reads
-   `localStorage['lms-theme']`, accepts only `light`/`dark`, otherwise falls back to
-   `prefers-color-scheme`, toggles `dark` on `<html>` and sets `color-scheme`.
-2. `ThemeContext` uses `utilities/themeStorage.js` for the same key and preference
-   order, toggles the class on `document.documentElement`, updates `color-scheme` and
-   persists the choice. Invalid or unavailable storage never locks the theme.
+   `localStorage['lms-theme']`, accepts `light`/`dark`/`system` (defaulting to `system`),
+   resolves `system` through `prefers-color-scheme`, toggles `dark` on `<html>` and sets
+   `color-scheme`.
+2. `ThemeContext` uses `utilities/themeStorage.js` for the same key and resolution,
+   listens to OS `prefers-color-scheme` changes while System is selected, toggles the class
+   on `document.documentElement`, updates `color-scheme` and persists the selected mode.
+   Invalid or unavailable storage never locks the theme. Invalid `system`/media listener
+   fallbacks still resolve to a concrete light/dark appearance.
 3. `ThemeToggle` exposes a labelled button (full-width in sidebars, compact icon in
-   headers).
-
-Because the pre-paint script already applied the theme, there is no flash of the wrong
-theme on load.
+   headers) that flips the **resolved** appearance to explicit light/dark; System mode is
+   selected from Settings → Appearance. The pre-paint script and theme storage keep
+   `lms-theme` authoritative, so there is no flash of the wrong theme on load.
+4. Theme and background preferences are personal: the authenticated identity uses its
+   server preferences/cache; signed-out visitors use the device cache. Theme can initially
+   preserve the device selection for a new account, while background presets are per page
+   and theme.
 
 ### 9.9 Motion and accessibility
 
-- One keyframe animation (`rise-in`) plus Tailwind's `animate-pulse`/`animate-spin`.
-- Every animation is disabled/truncated under `prefers-reduced-motion`.
+- One keyframe animation (`rise-in`) plus Tailwind's `animate-pulse`/`animate-spin`;
+  optional decorative background effects add no content or interaction requirement.
+- Every animation and optional background motion is disabled/truncated under
+  `prefers-reduced-motion`, which always wins over the personal "reduce animations"
+  preference or decorative-background toggle. Essential focus indicators remain visible.
+- Dialogs/drawers contain keyboard focus and restore it on close; compact account menus
+  trap focus and respond to Escape; unsaved profile/preference drafts guard navigation.
 - Focus is always visible via `:focus-visible`; interactive icons carry
   `aria-hidden` and their buttons carry `aria-label`.
 - The shells manage focus on route change, trap nothing incorrectly, close the drawer
@@ -822,7 +942,7 @@ Tailwind's default breakpoints apply:
 
 | Breakpoint | Width | What changes |
 | --- | --- | --- |
-| (base) | 0 px+ | Single column, mobile header, drawer navigation. The Playwright matrix now covers 320–3840 px in both themes in Chromium; Firefox/WebKit and physical devices remain unverified |
+| (base) | 0 px+ | Single column, mobile header, drawer navigation. The Playwright matrix covers 320–3840 px in both themes in Chromium (plus account/settings profile/settings flows and background contrast); Firefox/WebKit and physical devices remain unverified |
 | `sm` | 640 px | Larger page padding, headers switch from stacked to inline |
 | `md` | 768 px | Wider grids and tables |
 | `lg` | 1024 px | Sidebar appears in the grid (`clamp(15rem, 12vw, 19rem)`, or `4.5rem` when collapsed); mobile header/menu drawer disappear; main content expands to fill the remaining width |
@@ -849,7 +969,85 @@ From `docs/agents.md`:
 
 ---
 
-## 12. Where to change what
+## 12. Resizable syllabus/index split panel (new implementation)
+
+The course syllabus panel (`CoursesPage`) and module index panel (`ModulePage`) share one resizable split layout.
+
+### Files
+- `src/components/ResizableSplit.jsx`
+  - Shared UI component for left panel + drag handle + right panel.
+  - Props: `left`, `right`, `leftClassName`, `rightClassName`, `handleLabel`.
+  - Shows a sticky separator on desktop; handles mouse/touch/pen pointer drag, ArrowLeft/ArrowRight and Home/End keyboard resize, and double-click reset.
+  - Pointer dragging suppresses text selection; moving the pointer right increases the left panel width.
+  - A drag follows its initiating pointer and focuses the separator. Cancellation, window blur, mobile stacking and component unmount restore text selection and remove drag listeners.
+  - Tracks viewport changes and removes the hidden mobile separator from keyboard focus.
+- `src/utilities/resizableLayout.js`
+  - Shared persistence and constraints.
+  - localStorage key: `lws-split-width`
+  - Defaults/limits: `DEFAULT_SPLIT_WIDTH=272`, `MIN_SPLIT_WIDTH=260`, `MAX_SPLIT_WIDTH=480`
+  - Emits `lws-split-width-changed` on write so mounted split panels stay in sync.
+- `src/styles/learning/reader.css`
+  - `.split-panel`, `.split-panel-left`, `.split-panel-right`, `.split-panel-handle`
+  - Desktop: visible full-height handle highlights on hover/focus. Mobile breakpoint (`max-width: 639px`): hide handle and stack panels.
+  - At 44rem and wider article panes, “On this page” and compact “Notes” stay in the sticky right rail; narrower panes stack them below the article. The separate in-article sticky-note section stays in place. Overview module/topic lists use one column; code and tables scroll locally.
+
+### Page integration
+- `src/pages/CoursesPage.jsx` uses `ResizableSplit` for syllabus (left) + lesson/article content (right).
+- `src/pages/ModulePage.jsx` uses `ResizableSplit` for question index (left) + question/content (right).
+
+### Behavior summary
+- Drag handle resizes left panel width
+- Width clamped to 260–480px
+- One shared saved width across pages
+- Double-click resets to default (272px)
+- Keyboard-accessible resize on focused handle
+- Mobile layout stacks panels and hides the handle
+- Malformed or unavailable localStorage values fall back to 272px; widths stay within 260–480px.
+- Browser tests cover course overview, article reader and module index at 390/768/1024/1366/1920px, with the desktop sidebar open/collapsed; minimum/default/maximum screenshots are emitted to `test-results/`.
+
+### Verification (2026-12-26 account-feature pass)
+- `npm run lint`: passed.
+- `npm --prefix client test`: **56/56** passed.
+- `npm --prefix server test`: **255/255 tests / 54 suites** passed against `lms_test`.
+- `npm --prefix client run build`: passed (**1862 modules**; CSS 123.38 kB / gzip 22.58 kB).
+- `npm --prefix client run test:browser`: **83 Chromium Playwright/axe tests** against isolated
+  `lms_browser_test`; **83/83 passed** in the last clean run (22.0 min; see [`PROGRESS.md`](../PROGRESS.md)).
+- Firefox/WebKit, physical touch/pen hardware and screen-reader checks remain unverified.
+
+---
+
+## 13. Account profile, settings, preferences and page backgrounds
+
+- **Routes/screens:** `/profile` and `/settings/:section?` for any signed-in account (learner shell
+  view); `/admin/profile` and `/admin/settings/:section?` for the owner in `AdminShell`. Settings
+  sections are `account`, `appearance`, `backgrounds`, `learning` (learner) or `dashboard`
+  (owner), `security`, `accessibility`, `notifications` (honest no-delivery notice), `privacy`.
+  Learner routes use `RequireAccount`; admin routes keep `RequireOwner`.
+- **Profile/avatar:** `ProfilePage` edits allow-listed personal fields, HTTP(S)-only links,
+  private raster avatar upload/remove with preview and error states, shows real account stats and
+  a personal JSON download link. `ProfileAvatar` points at the private blob endpoint and uses
+  `avatarVersion` to bust cache.
+- **Preferences:** `PreferencesContext` hydrates a validated preference document from the account
+  (when signed in) or device cache, applies personal typography/reading/density/motion/decorations,
+  and exposes preview/apply/reset actions for page backgrounds. Changes update optimistically with
+  per-tab drafts and debounced revisioned saves; on conflicts the local draft stays and the user
+  chooses server vs local; failures show Retry. Account switches clear stale caches and stale drafts
+  stop writing.
+- **Theme + backgrounds:** `ThemeContext` handles `light`/`dark`/`system`; System reacts live to
+  OS changes. `shared/backgrounds.js` defines 10 dark presets, 12 light presets, 8 legacy aliases,
+  effects (`default`, `gradient`, `aurora`, `spotlight`, `mesh`, `grid`, `minimal`), positions,
+  directions and defaults for all 25 page identities. `usePageBackground.js` maps the current
+  account/device preference and theme to `data-bg*` attributes on the shell. The background renderer
+  draws only the page backdrop; foreground surfaces/semantic/code tokens stay unchanged.
+- **Security/sync limits:** password change/session revoke require the current password and
+  invalidate other sessions via `sessionVersion`; notifications, email/push delivery, device
+  inventory and account deletion are intentionally not enabled. No content is cached client-side;
+  see [`docs/account-settings-and-backgrounds.md`](../docs/account-settings-and-backgrounds.md) and
+  [`docs/architecture.md`](../docs/architecture.md).
+
+---
+
+## 14. Where to change what
 
 | Goal | Files |
 | --- | --- |
@@ -866,6 +1064,11 @@ From `docs/agents.md`:
 | Add/update theme tests | `client/tests/` (plain `node --test tests/*.test.js`) |
 | Add a learner nav item | `src/components/Sidebar.jsx` (and the mobile tab list in `src/layouts/AppShell.jsx`) |
 | Add an admin nav item | `NAV_GROUPS` in `src/layouts/AdminShell.jsx` |
-| Add an API call | The matching module in `src/api/`, then `useApiResource` in the page |
+| Add an API call | The matching module in `src/api/` (`account.js` for private account routes), then `useApiResource` in the page |
 | Change theme persistence | `src/utilities/themeStorage.js` + `src/context/ThemeContext.jsx` + the pre-paint script in `index.html` |
+| Change account profile/settings screens | `src/pages/ProfilePage.jsx` + `src/pages/SettingsPage.jsx` + `src/components/profile/ProfileAvatar.jsx` + `src/components/AccountMenu.jsx` + `src/styles/components/settings.css` |
+| Change preference defaults/validation | `shared/preferences.js` + `src/context/PreferencesContext.jsx` + `src/utilities/preferencesStorage.js` + server validator/tests |
+| Change background presets/effects/defaults | `shared/backgrounds.js` + `src/utilities/usePageBackground.js` + background CSS sheets/palette + `tests/backgroundPalette.test.js` / e2e contrast test |
+| Change account privacy/session behaviour | `docs/api.md` + `docs/database.md` + `docs/authentication-and-security.md` + server `account*` routes/tests + `src/api/account.js`/`AuthContext` |
 | Change sidebar collapse persistence/layout | `src/utilities/sidebarStorage.js` + `src/layouts/AppShell.jsx` + `src/components/Sidebar.jsx` + `src/styles/layouts/shell.css` |
+| Change resizable syllabus/index split panel | `src/components/ResizableSplit.jsx` + `src/utilities/resizableLayout.js` + `src/styles/learning/reader.css` + page usage in `src/pages/CoursesPage.jsx` / `src/pages/ModulePage.jsx` |

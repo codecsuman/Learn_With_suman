@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { setTestTheme } from './helpers/preferences.js';
 
 let fixtures;
 test.beforeAll(async ({ request }) => { fixtures = await (await request.get('/__test/fixtures')).json(); });
@@ -9,6 +10,8 @@ async function login(page) {
   await page.getByLabel('Password', { exact: true }).fill(fixtures.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  await setTestTheme(page.request, 'light');
+  await page.reload();
 }
 async function ready(page, route) {
   await page.goto(route);
@@ -78,7 +81,8 @@ test('owner creates and edits content, learner study persists, then delete confi
   await expect(remove).toHaveCount(0);
   await ready(page, '/admin');
   await page.getByRole('button', { name: 'Open admin navigation', exact: true }).click();
-  await page.getByRole('button', { name: 'Log out', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Account menu', { exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
 });
 
@@ -92,6 +96,7 @@ test('all module types, theme persistence, search navigation, prompts and export
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Switch to dark theme', exact: true }).first().click();
+  await expect.poll(async () => (await (await page.request.get('/api/account/preferences')).json()).data.preferences.appearance.theme).toBe('dark');
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await ready(page, '/search?q=Browser');
@@ -104,7 +109,7 @@ test('all module types, theme persistence, search navigation, prompts and export
   await page.getByRole('button', { name: 'Copy prompt', exact: true }).first().click();
   await expect(page.getByText('Copied', { exact: true }).first()).toBeVisible();
   await ready(page, `/questions/${fixtures.questions.qa}`);
-  await page.locator('summary').click();
+  await page.getByLabel('Export question', { exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: /Word Editable/ }).click();
   const file = await download;

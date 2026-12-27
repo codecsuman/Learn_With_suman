@@ -2,8 +2,9 @@
 
 This document covers the owner/admin screens of **Learn With Suman**:
 
-- the colour layers and how an admin route gets its page environment,
-- the structure of `AdminShell` and the admin screens,
+- the colour layers and how an admin route gets its page environment (including the
+  independent background renderer, System theme mode and personal preference attributes),
+- the structure of `AdminShell` and the admin screens (including owner profile/settings),
 - the classes and accessibility rules used there.
 
 Related docs:
@@ -25,6 +26,8 @@ Admin colours are layered. Each layer has one job and must not leak into another
 | 3. Page identity | `--pg-bg`, `--pg-bg-2`, `--pg-grad-start/end`, `--pg-header-bg`, `--pg-soft`, `--pg-section`, `--pg-sidebar-bg`, `--pg-hover`, `--pg-border`, `--pg-line`, `--pg`, `--pg-ink`, `--pg-card`, `--pg-surface`, `--pg-input` | `styles/pages/identities.css` | The current admin/studio page environment; dark blocks declare 16 tokens via `var(--dk-* \| --dc-*)` |
 | 4. Semantic | `--status-*`, `--diff-*`, `--topic-*`, `--callout-*`, `--syn-*`, code surfaces | `styles/tokens.css` | Published/draft/pending, difficulty, learning topics, callouts, syntax. Dark code/syntax maps to `--dc-*` and never depends on the page. |
 | 5. Component | `--pg-line-alpha`, `--ctx-line-alpha`, editor selection, code-copy alpha | `styles/tokens.css` + component sheets | Only values that genuinely belong to a shared component |
+| Background renderer (independent) | `--bg-*`/`--page-bg-*` backdrop primitives/roles/effects | `themes/background-palette.css`, `pages/background-presets.css`, `pages/background-defaults.css`, `layouts/background-effects.css` | Page backdrop only (presets/effects/defaults per theme/page); never card, dialog, semantic or code colours. `shared/backgrounds.js` owns identifiers/defaults. |
+| Preferences | root `data-font-size`, `data-reading-*`, `data-density`, `data-animations`, `data-decorations` attributes | `components/settings.css` + `PreferencesContext`/`ThemeContext` | Personal typography, reading sizing, workspace density, optional motion/decorations and System mode resolution; `prefers-reduced-motion` always wins. |
 
 ### 1.1 How a page gets its environment
 
@@ -33,10 +36,15 @@ Admin colours are layered. Each layer has one job and must not leak into another
    `theme.light` records the L-family intent; `theme.dark` records the charcoal
    foundation, layered elevation and depth label.
 2. `ROUTE_PAGES` maps URL patterns to keys. First match wins:
+   - `/profile` → `profile`; `/settings/:section?` → `settings`;
+   - `/admin/profile` → `admin-profile`; `/admin/settings/:section?` → `admin-settings`;
    - `/admin/login` → `sign-in` (outside `AdminShell`);
    - `/admin/questions/new` and `/admin/questions/:id/edit` → `question-editor`;
+   - `/admin/learners` uses the `admin-dashboard` identity (the dashboard palette family);
    - every other admin path is exact (`/admin`, `/admin/content`, `/admin/skills`, …);
    - unknown `/admin/*` paths → `not-found`.
+   `config/pages.js` has **25 identities** total; `shared/backgrounds.js` defines the
+   background-preset/default registry for those keys (no colour literals).
 3. `AdminShell` calls `pageForPath(location.pathname)` **once** and sets
    `data-page={page.key}` on its root `.app-shell` element. `AdminLoginPage` sets
    `data-page="sign-in"` on its `.auth-page` root because it has no shell.
@@ -62,7 +70,9 @@ The standalone sign-in page uses its own charcoal gradient family (`#0E1516` →
 | Page key | Routes | Light intent | Dark palette / identity |
 | --- | --- | --- | --- |
 | `sign-in` | `/admin/login` | L1 / L2 gradient, separated card | Charcoal sign-in family `#0E1516 → #17130E`, identity `#5CD6C8` |
-| `admin-dashboard` | `/admin` | L1 / L4 | Shared admin foundation · `#8FB4D9` |
+| `admin-dashboard` | `/admin`, `/admin/learners` | L1 / L4 | Shared admin foundation · `#8FB4D9` |
+| `admin-profile` | `/admin/profile` | L1 / L4 | Shared admin foundation · `#8FB4D9` (dashboard family; new identity reuses frozen light roles) |
+| `admin-settings` | `/admin/settings/:section?` | L2 / L3 | Shared admin foundation · `#7ED0C4` (API family; new identity reuses frozen light roles) |
 | `admin-content` | `/admin/content` | L2 / L4 | Shared admin foundation · `#7CC7C9` |
 | `admin-skills` | `/admin/skills` | L1 / L3 | Shared admin foundation · `#A9C98F` |
 | `admin-modules` | `/admin/modules` | L2 / L3 | Shared admin foundation · `#D9A87C` |
@@ -78,8 +88,14 @@ Notes:
 - A page with **`studio: true`** shows the thin strip label **`Studio`**; every other admin
   screen shows **`Admin`** (`AdminShell`: `{page.studio ? 'Studio' : 'Admin'}`).
 - `/admin/login` is outside `AdminShell` and uses the standalone auth layout.
-- The editor routes are matched before the general questions list.
+- The editor routes are matched before the general questions list. `/admin/profile` and
+  `/admin/settings/:section?` use the shared account pages inside `AdminShell`.
 - Unknown admin paths still render inside `AdminShell`, with the `not-found` identity.
+- New identities `profile`, `settings`, `admin-profile` and `admin-settings` reuse existing
+  frozen light roles and existing dark families/foundation while keeping distinct page keys
+  and per-page background defaults. `profile` reuses the home dark family; `settings` reuses
+  the search dark family; `admin-profile`/`admin-settings` reuse the shared admin foundation
+  with dashboard/API identity colours.
 
 ### 1.3 Page tokens and Tailwind
 
@@ -124,7 +140,18 @@ opacity modifiers work everywhere.
    `--text-disabled` for disabled text. Focus styles still override.
 7. **Light is frozen.** Light `[data-page]` blocks and theme roots are unchanged and
    snapshot-tested (`tests/lightThemeFreeze.test.js`); dark-only changes use `.dark` or
-   `dark:` variants and never alter rendered light colours. No new `!important`.
+   `dark:` variants and never alter rendered light colours. No new `!important` outside
+   `prefers-reduced-motion`. New page identities reuse existing frozen light colour roles.
+8. **Backgrounds are independent.** Page backdrop presets/effects/defaults own only
+   `--page-bg-*`/`--bg-*` variables and renderer attributes/classes. They must never change
+   cards, dialogs, semantic tones, statuses or code colours; light and dark preset choices
+   are separate per page/workspace, and previews do not save until Apply.
+9. **System/preferences are personal and bounded.** `lms-theme` stores `light`/`dark`/
+   `system`; System resolves via `prefers-color-scheme` and reacts live. Root preference
+   attributes only change interface/reading sizing, line height, spacing/density and
+   optional motion/decorations. `prefers-reduced-motion` wins; admin studio pages never
+   receive learner workspace preferences, and learner accounts cannot open admin routes or
+   owner dashboard preferences. Closed account-menu `<details>` panels must remain hidden.
 
 ### 1.5 Semantic tones in admin screens
 
@@ -150,13 +177,17 @@ alpha blends for translucent surfaces and text:
 - large text, icons, focus marks, control boundaries, interactive borders and page
   borders: **3:1**.
 
-This covers every configured page in both themes (applying the `.dark [data-page]`
-bridge in dark mode), global brand/status tones, form boundaries, the mode strip, admin
-row hover, mobile header/nav and the auth gradient. The dark redesign also checks dark
-card/elevated/input contrast, per-page surface hierarchy, the blue-channel safeguard and
-the dark code palette. Verification for this change was automated tests plus the
-production build; the Playwright/axe Chromium pass covers both themes, but no real-device
-or Firefox/WebKit check was performed.
+This covers every configured page (now **25 identities**) in both themes (applying the
+`.dark [data-page]` bridge in dark mode), global brand/status tones, form boundaries, the
+mode strip, admin row hover, mobile header/nav and the auth gradient. The dark redesign
+also checks dark card/elevated/input contrast, per-page surface hierarchy, the
+blue-channel safeguard and the dark code palette. `backgroundPalette.test.js` verifies
+the independent background palette ownership/registry, and the Playwright
+`background-contrast.spec.js` checks rendered text/muted contrast over the preset
+gradients. Current automated status: **56/56 client tests**, **255/255 server tests / 54
+suites**, content validation **1384/0**, lint passed, production build **1862 modules**,
+and **83 Chromium Playwright/axe tests** (**83/83 passed** in the last clean run, 22.0 min).
+Firefox/WebKit, physical devices and screen readers remain unverified.
 
 ---
 
@@ -176,24 +207,32 @@ or Firefox/WebKit check was performed.
 ```
 
 - `RequireOwner` blocks every `/admin` child until the owner session is verified.
-- `AdminShell` sets `data-page` once on `<div className="app-shell admin-shell ...">`.
+- `AdminShell` sets `data-page` once on `<div className="app-shell admin-shell ...">`,
+  applies resolved theme/background/preference attributes through shared contexts, and
+  renders the shared owner account menu/profile/settings links.
 - The drawer closes on route change, `Escape` and overlay click; body scroll is locked
   while it is open.
-- Change an identity in `config/pages.js` plus `styles/pages/identities.css`; never in a
-  page component.
+- Change an identity in `config/pages.js` plus `styles/pages/identities.css` (and
+  `shared/backgrounds.js` defaults if adding a backgroundable page); never in a page
+  component.
 
 ### 2.2 Sidebar navigation
 
 | Group | Items |
 | --- | --- |
-| Overview | Dashboard (`/admin`, exact) |
+| Overview | Dashboard (`/admin`, exact), Learner progress (`/admin/learners`) |
 | Code content | Content Manager (`/admin/content`) |
 | Database library | Skills, Modules, Questions |
 | Data | Import, Backup |
-| System | API status |
+| System | API status (`/admin/api`) |
 
-Footer: signed-in owner name, **View as learner**, **Log out** (spinner while pending)
-and the theme toggle.
+Footer: `AccountMenu` (owner profile `/admin/profile`, settings `/admin/settings`,
+explicit light/dark flip, sign out with pending state), **View as learner**,
+`PageColorPicker` for quick admin page backgrounds and the theme toggle. The compact mobile
+header uses a compact account trigger/modal plus compact theme toggle. Desktop non-compact
+menus are `<details>` popovers: closed panels must not render layout boxes; open panels
+overlay the sidebar footer. Signed-in owner identity/profile data comes from the session
+and `/api/account/profile`, not hardcoded UI labels.
 
 Active and inactive nav rows use the **current page** environment:
 
@@ -223,6 +262,26 @@ placeholder is not a validation rule. `GET /api/auth/me` returns the owner's
 `PageHeader` (Refresh), six live count tiles (Skills, Modules, Questions, Marked done,
 Favourites, Notes), an empty state, a recent-questions list (`.admin-list`) and a
 content-editing card with links to the library screens.
+
+#### AdminLearnersPage — `/admin/learners`
+
+Owner-only learner progress review: registered learner accounts and guest browser progress
+with reset actions. Uses the shared `admin-dashboard` page identity so the frozen theme
+snapshots stay unchanged; all numbers come from live APIs.
+
+#### ProfilePage — `/admin/profile` and SettingsPage — `/admin/settings/:section?`
+
+Shared private account screens rendered inside `AdminShell` under `admin-profile` /
+`admin-settings` identities. Profile shows the owner's private avatar, allow-listed
+personal fields, study stats and an edit form with photo upload/remove and unsaved-change
+guard. Settings uses sections `account`, `appearance`, `backgrounds`, `dashboard`
+(admin list density, questions per page), `security`, `accessibility`, `notifications`
+(honest no-delivery notice) and `privacy` (personal export). Preferences save through the
+shared revisioned account endpoint/context; conflicts keep the local draft and require an
+explicit choice. Background editing previews admin-workspace page identities only; apply-to-all and
+reset-workspace actions are confirmed, while apply/reset/cancel for the current page are
+explicit buttons. `notifications` and account deletion are deliberately not implemented
+as placeholder controls.
 
 #### ContentManagerPage — `/admin/content`
 
@@ -290,6 +349,10 @@ editor's prose and code colours remain semantic.
 | `.animate-rise` | `components/surfaces.css` | Shared entry animation |
 | `.tiptap` | `admin/editor.css` | Editor typography, placeholder, tables and selected cells |
 | `.skeleton` | `learning/reader.css` | Pulsing loading block |
+| `.account-page`, `.settings-layout`, `.settings-nav`, `.settings-section`, `.settings-form`, `.settings-actions`, `.preset-grid`, `.background-swatch` | `components/settings.css` | Shared learner/admin profile & settings layout, preview grid and controls (tokens only; responsive stacking; root preference attributes) |
+| `.account-menu`, `.account-menu-panel`, `.account-trigger`, `.account-dialog` | `components/settings.css` | Account footer popover/modal; closed `<details>` hidden, open desktop panel overlays, compact modal is native focus-managed |
+| `.background-swatch`, renderer attributes `[data-bg]`, `[data-bg-default]`, `[data-bg-effect]` | `pages/background-*.css`, `layouts/background-effects.css` | Independent backdrop renderer only; token/variable driven, no semantic/card/code changes |
+| `.modal-panel` / responsive refinements | `components/responsive.css` | Short-height dialogs, safe areas, table/code local scrolling and touch targets |
 
 ### 3.2 Tailwind theme extensions
 
@@ -310,9 +373,18 @@ editor's prose and code colours remain semantic.
 - **Live regions:** `role="status"` for saved/copied messages, `role="alert"` for errors,
   `aria-busy` on loading regions.
 - **Motion:** spin/pulse plus `.animate-rise`; all reduced under
-  `prefers-reduced-motion`.
+  `prefers-reduced-motion`, which always overrides personal reduced-motion/decorative
+  preferences. Background effects add no required content and are disabled in reduced motion.
 - **Danger confirmations:** destructive actions use `ConfirmDialog`; deleting a
-  question requires typing its exact title.
+  question requires typing its exact title; apply-all/reset-workspace backgrounds and
+  photo/session actions use confirmations as appropriate.
+- **Account/settings layout:** settings collapse to one column on narrow viewports,
+  previews wrap, profile/account menus trap focus where modal and restore it on Escape,
+  and dirty drafts warn on navigation/reload. Sensitive security actions require the
+  current password and announce inline status/errors.
+- **Personal response:** interface/reading size, density and motion/decorations change
+  only the signed-in owner's workspace via root attributes; admin/learner background
+  choices are separate, and data/content/semantic colours are unaffected.
 
 ---
 
@@ -327,4 +399,15 @@ editor's prose and code colours remain semantic.
 | Change card/shadow tokens | `tailwind.config.js` + `styles/themes/light.css` / `dark.css` |
 | Change a control boundary | `--border-control` in `themes/light.css` / `dark.css` |
 | Change an admin screen layout | The matching `pages/admin/*.jsx`; keep using `PageHeader`, `Button`, `RowControls`, `ConfirmDialog` and token classes |
+| Change owner profile/settings/account footer | `pages/ProfilePage.jsx` + `pages/SettingsPage.jsx` + `components/AccountMenu.jsx` + `components/PageColorPicker.jsx` + `styles/components/settings.css` |
+| Change admin theme/backgrounds/preferences | `context/ThemeContext.jsx` + `context/PreferencesContext.jsx` + `shared/backgrounds.js` + `shared/preferences.js` + background CSS/palette sheets |
 | Change editor/prose styling | `styles/admin/editor.css` + `styles/learning/prose.css` |
+
+---
+
+## 5. Notes for current UI implementation
+
+- The **resizable syllabus/index split panel** is a learner-side shared UI pattern (`ResizableSplit` + `resizableLayout` + `.split-panel*` CSS) used by course overview, article reader and Module pages. It stores a validated 260–480px width (default 272px) at `lws-split-width`, has a visible sticky pointer/keyboard separator, and stacks below 640px. Playwright covers drag, persistence, reset, keyboard and responsive overflow in the combined **83-test** Chromium suite (**83/83 passed** in the last clean run, 22.0 min; split-panel baseline 73/73); physical touch/pen devices and Firefox/WebKit remain unverified. Admin pages do not use this component.
+- Admin screens do **not** use this split panel; they continue to use the admin shell + page-header/card/list patterns documented above.
+- Layout regression guard: Playwright `layout-overlap.spec.js` caught a real desktop regression where the closed desktop `AccountMenu` `<details>` panel stayed laid out because `.account-menu-panel { display: grid }` overrode the browser's closed-details hiding. `components/settings.css` now explicitly hides `:not([open]) > .account-menu-panel` and positions open desktop panels as a bottom-anchored overlay; keep that rule when changing the menu.
+- When updating learner reader layouts, keep admin layout behavior unchanged and verify both learner and admin routes still render correctly in light/dark/system themes; the account-settings Playwright spec covers learner/admin profile/settings flows, accessibility widths and theme combinations.

@@ -23,7 +23,7 @@ import { formatDate, plural } from '../../utilities/format.js';
 
 function StatTile({ icon: Icon, label, value, hint }) {
   return (
-    <div className="rounded-card border border-line bg-surface p-4 shadow-card">
+    <div className="workspace-stat rounded-card border border-line bg-surface p-4 shadow-card">
       <div className="flex items-center gap-2 text-muted">
         <Icon size={15} aria-hidden="true" />
         <span className="text-xs font-medium uppercase tracking-wide">{label}</span>

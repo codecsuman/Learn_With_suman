@@ -14,7 +14,8 @@ import {
 import {
   SEARCH_QUERY_MAX_LENGTH,
   SEARCH_RESULT_LIMIT,
-  buildSnippet,
+  SEARCH_PAGE_MAX_LIMIT,
+  buildSnippetRanges,
   escapeRegExp,
   evaluateQuestion,
   normalizeSearchQuery,
@@ -27,6 +28,29 @@ const singleParam = (value, field) => {
     throw validationError({ [field]: 'Provide a single value.' });
   }
   return value;
+};
+
+/** `limit` / `offset` pagination for the ranked result list. */
+const parsePagination = (query) => {
+  const limitRaw = singleParam(query.limit, 'limit');
+  const offsetRaw = singleParam(query.offset, 'offset');
+  let limit = SEARCH_RESULT_LIMIT;
+  let offset = 0;
+  if (limitRaw !== undefined && limitRaw !== '') {
+    const value = Number(limitRaw);
+    if (!Number.isInteger(value) || value < 1 || value > SEARCH_PAGE_MAX_LIMIT) {
+      throw validationError({ limit: `limit must be an integer between 1 and ${SEARCH_PAGE_MAX_LIMIT}.` });
+    }
+    limit = value;
+  }
+  if (offsetRaw !== undefined && offsetRaw !== '') {
+    const value = Number(offsetRaw);
+    if (!Number.isInteger(value) || value < 0 || value > 100_000) {
+      throw validationError({ offset: 'offset must be an integer between 0 and 100000.' });
+    }
+    offset = value;
+  }
+  return { limit, offset };
 };
 
 /**
@@ -71,6 +95,7 @@ export async function searchQuestions(req, res) {
 
   const terms = searchTerms(query);
   const phrase = query.toLowerCase();
+  const { limit, offset } = parsePagination(req.query);
   const matches = [];
 
   if (dbAllowed) {
@@ -130,7 +155,7 @@ export async function searchQuestions(req, res) {
             updatedAt: question.updatedAt,
             question,
             matchedIn: evaluation.matchedIn,
-            snippet: buildSnippet(evaluation.plainText, terms),
+            plainText: evaluation.plainText,
           });
         }
       }
@@ -182,11 +207,11 @@ export async function searchQuestions(req, res) {
           title: article.title,
           score: evaluation.score,
           updatedAt: article.updatedAt ?? null,
+          plainText: evaluation.plainText,
           result: {
             id: article.id,
             title: article.title,
             tags: Array.isArray(article.tags) ? article.tags : [],
-            snippet: buildSnippet(evaluation.plainText, terms),
             matchedIn: evaluation.matchedIn,
             source: 'file',
             href: context.href,
@@ -212,7 +237,8 @@ export async function searchQuestions(req, res) {
       left.title.localeCompare(right.title),
   );
 
-  const visible = matches.slice(0, SEARCH_RESULT_LIMIT);
+  const visible = matches.slice(offset, offset + limit);
+  const hasMore = offset + visible.length < matches.length;
 
   const moduleIds = [
     ...new Set(
@@ -232,24 +258,33 @@ export async function searchQuestions(req, res) {
     : [];
   const skillMap = new Map(skills.map((entry) => [String(entry._id), entry]));
 
+  // Snippets are built only for the visible page, with safe term ranges.
+  const snippetFor = (match) => buildSnippetRanges(match.plainText, terms);
+
   res.json({
     data: {
       query,
       terms,
       filters,
       total: matches.length,
-      limit: SEARCH_RESULT_LIMIT,
-      truncated: matches.length > visible.length,
+      limit,
+      offset,
+      truncated: hasMore,
+      hasMore,
       results: visible.map((match) => {
-        if (match.kind === 'content') return match.result;
-        const { question, matchedIn, snippet } = match;
+        const snippet = snippetFor(match);
+        if (match.kind === 'content') {
+          return { ...match.result, snippet: snippet.text, snippetRanges: snippet.ranges };
+        }
+        const { question, matchedIn } = match;
         const module = moduleMap.get(String(question.moduleId)) ?? null;
         const questionSkill = module ? skillMap.get(String(module.skillId)) ?? null : null;
         return {
           id: idOf(question._id),
           title: question.title,
           tags: Array.isArray(question.tags) ? question.tags : [],
-          snippet,
+          snippet: snippet.text,
+          snippetRanges: snippet.ranges,
           matchedIn,
           source: 'database',
           href: `/questions/${idOf(question._id)}`,

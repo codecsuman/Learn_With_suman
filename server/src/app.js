@@ -30,7 +30,7 @@ export function createApp() {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Accept', 'x-request-id'],
+      allowedHeaders: ['Content-Type', 'Accept', 'x-request-id', 'X-LWS-Account'],
       exposedHeaders: ['x-request-id'],
       maxAge: 600,
     }),
