@@ -39,24 +39,27 @@ after(async () => {
 
 beforeEach(async () => {
   await clearTestDatabase();
-  skill = await Skill.create({ name: 'Writing', order: 0 });
+  skill = await Skill.create({ name: 'Writing', order: 0, published: true });
   promptModule = await Module.create({
     skillId: skill._id,
     title: 'Blog prompts',
     type: 'prompt',
     order: 1,
+    published: true,
   });
   secondPromptModule = await Module.create({
     skillId: skill._id,
     title: 'Interview prompts',
     type: 'prompt',
     order: 2,
+    published: true,
   });
   notesModule = await Module.create({
     skillId: skill._id,
     title: 'Notes',
     type: 'notes',
     order: 3,
+    published: true,
   });
 
   await Question.create([
@@ -66,6 +69,7 @@ beforeEach(async () => {
       answer: PROMPT_HTML,
       tags: ['writing', 'code'],
       order: 2,
+      published: true,
     },
     {
       moduleId: promptModule._id,
@@ -73,6 +77,7 @@ beforeEach(async () => {
       answer: '<p>Write an outline about {{topic}} for beginners.</p>',
       tags: ['writing'],
       order: 1,
+      published: true,
     },
     {
       moduleId: secondPromptModule._id,
@@ -80,6 +85,7 @@ beforeEach(async () => {
       answer: '<p>Ask three questions about {{subject}}.</p>',
       tags: ['interview', 'writing'],
       order: 1,
+      published: true,
     },
     {
       moduleId: notesModule._id,
@@ -87,6 +93,7 @@ beforeEach(async () => {
       answer: '<p>This lives in a notes module and must not be listed.</p>',
       tags: ['writing'],
       order: 1,
+      published: true,
     },
   ]);
 });
@@ -239,6 +246,7 @@ describe('Prompt library API', () => {
       answer: `<p>Prompt ${index + 1} about {{topic}}</p>`,
       tags: ['bulk'],
       order: 10 + index,
+      published: true,
     }));
     await Question.insertMany(many);
 

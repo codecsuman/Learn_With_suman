@@ -23,8 +23,8 @@ after(async () => {
 
 beforeEach(async () => {
   await clearTestDatabase();
-  skill = await Skill.create({ name: 'Java', order: 0 });
-  moduleDoc = await Module.create({ skillId: skill._id, title: 'Notes', type: 'notes', order: 0 });
+  skill = await Skill.create({ name: 'Java', order: 0, published: true });
+  moduleDoc = await Module.create({ skillId: skill._id, title: 'Notes', type: 'notes', order: 0, published: true });
   await Question.create([
     {
       moduleId: moduleDoc._id,
@@ -32,6 +32,7 @@ beforeEach(async () => {
       answer: '<p>Second answer</p>',
       tags: ['b'],
       order: 2,
+      published: true,
     },
     {
       moduleId: moduleDoc._id,
@@ -39,6 +40,7 @@ beforeEach(async () => {
       answer: '<h2>First answer</h2><p>Details</p>',
       tags: ['a'],
       order: 1,
+      published: true,
     },
   ]);
 });
@@ -90,7 +92,7 @@ describe('Module type content', () => {
   });
 
   test('works for an empty module', async () => {
-    const empty = await Module.create({ skillId: skill._id, title: 'Empty', type: 'prompt', order: 9 });
+    const empty = await Module.create({ skillId: skill._id, title: 'Empty', type: 'prompt', order: 9, published: true });
     const response = await request(app).get(`/api/modules/${empty._id}/content`).expect(200);
     assert.deepEqual(response.body.data.questions, []);
     assert.equal(response.body.data.module.type, 'prompt');

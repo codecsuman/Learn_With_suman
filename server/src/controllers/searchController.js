@@ -5,6 +5,7 @@ import { contentRegistry, searchTextFor } from '../content/contentRegistry.js';
 import { invalidId, notFound } from '../utils/httpError.js';
 import { validationError } from '../utils/contentHelpers.js';
 import { idOf, isObjectId, iso } from '../utils/normalize.js';
+import { PUBLISHED_FILTER, visibleModuleIds } from '../services/publishService.js';
 import {
   articleContext,
   flattenPublishedHierarchy,
@@ -104,15 +105,23 @@ export async function searchQuestions(req, res) {
     let allowedModuleIds = null;
     let skill = null;
     let contradiction = false;
+    const publicModuleIds = await visibleModuleIds();
 
     if (filters.skillId !== null) {
-      skill = await Skill.findById(filters.skillId).select('name').lean();
-      if (!skill) throw notFound('That skill does not exist.');
+      skill = await Skill.findById(filters.skillId).select('name published').lean();
+      if (!skill || skill.published === false) {
+        throw notFound('That skill does not exist.');
+      }
     }
 
     if (filters.moduleId !== null) {
-      const module = await Module.findById(filters.moduleId).select('skillId').lean();
-      if (!module) throw notFound('That module does not exist.');
+      const module = await Module.findById(filters.moduleId).select('skillId published').lean();
+      if (!module || module.published === false) {
+        throw notFound('That module does not exist.');
+      }
+      if (!publicModuleIds.some((id) => String(id) === String(module._id))) {
+        throw notFound('That module does not exist.');
+      }
       if (skill && String(module.skillId) !== String(skill._id)) {
         // Valid ids, contradictory filters: an honest empty result.
         contradiction = true;
@@ -123,13 +132,20 @@ export async function searchQuestions(req, res) {
 
     if (!contradiction) {
       if (allowedModuleIds === null && filters.skillId !== null) {
-        const modules = await Module.find({ skillId: filters.skillId }).select('_id').lean();
+        const modules = await Module.find({
+          skillId: filters.skillId,
+          ...PUBLISHED_FILTER,
+        })
+          .select('_id')
+          .lean();
         allowedModuleIds = modules.map((module) => module._id);
       }
+      if (allowedModuleIds === null) allowedModuleIds = publicModuleIds;
 
       if (!(allowedModuleIds !== null && allowedModuleIds.length === 0)) {
         const filter = {};
         if (allowedModuleIds !== null) filter.moduleId = { $in: allowedModuleIds };
+        filter.published = { $ne: false };
 
         // Cheap prefilter on the first term. The regex may match HTML tag/attribute text,
         // so every candidate is verified against the plain-text projection below.

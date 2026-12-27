@@ -44,14 +44,15 @@ after(async () => {
 
 beforeEach(async () => {
   await clearTestDatabase();
-  skill = await Skill.create({ name: 'Java', order: 0 });
-  module = await Module.create({ skillId: skill._id, title: 'Collections', type: 'qa', order: 0 });
+  skill = await Skill.create({ name: 'Java', order: 0, published: true });
+  module = await Module.create({ skillId: skill._id, title: 'Collections', type: 'qa', order: 0, published: true });
   first = await Question.create({
     moduleId: module._id,
     title: 'HashMap vs Hashtable',
     answer: longAnswer,
     tags: ['collections', 'map'],
     order: 0,
+    published: true,
   });
   second = await Question.create({
     moduleId: module._id,
@@ -59,6 +60,7 @@ beforeEach(async () => {
     answer: '<p>ArrayList grows by 50% when full.</p>',
     tags: ['collections'],
     order: 1,
+    published: true,
   });
 });
 
@@ -176,7 +178,7 @@ describe('Export endpoint', () => {
   });
 
   test('an empty module still yields a valid DOCX', async () => {
-    const empty = await Module.create({ skillId: skill._id, title: 'Empty', order: 5 });
+    const empty = await Module.create({ skillId: skill._id, title: 'Empty', order: 5, published: true });
     const response = await getFile(`/api/exports/module/${empty._id}?format=docx`).expect(200);
     const xml = new AdmZip(response.body).readAsText('word/document.xml');
     assert.ok(xml.includes('No saved items'));

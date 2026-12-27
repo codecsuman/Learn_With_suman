@@ -14,6 +14,9 @@ const skillSchema = new mongoose.Schema(
     normalizedName: { type: String, required: true, unique: true, select: false },
     description: { type: String, trim: true, maxlength: [2000, 'Description is too long.'], default: '' },
     order: { type: Number, default: 0 },
+    // New admin-created projects start as drafts until the owner publishes them.
+    // Documents saved before this field existed are treated as published.
+    published: { type: Boolean, default: false, index: true },
   },
   { timestamps: true, versionKey: false },
 );

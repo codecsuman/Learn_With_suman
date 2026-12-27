@@ -30,6 +30,9 @@ export function serializeAccount(kind, doc) {
   return { kind, ...(kind === 'owner' ? serializeOwner(doc) : serializeUser(doc)), hasAvatar: doc.avatarPresent ?? false, avatarVersion: doc.avatarVersion ?? 0 };
 }
 
+/** Legacy documents saved before the `published` field exist are treated as published. */
+export const isPublishedDoc = (doc) => doc?.published !== false;
+
 /** Public shape of a skill. Counts are passed in from one aggregation per request. */
 export function serializeSkill(doc, counts = {}) {
   return {
@@ -37,6 +40,7 @@ export function serializeSkill(doc, counts = {}) {
     name: doc.name,
     description: doc.description ?? '',
     order: doc.order ?? 0,
+    published: isPublishedDoc(doc),
     moduleCount: counts.moduleCount ?? 0,
     questionCount: counts.questionCount ?? 0,
     createdAt: iso(doc.createdAt),
@@ -52,6 +56,7 @@ export function serializeModule(doc, counts = {}, skill = null) {
     title: doc.title,
     type: doc.type ?? 'qa',
     order: doc.order ?? 0,
+    published: isPublishedDoc(doc),
     questionCount: counts.questionCount ?? 0,
     createdAt: iso(doc.createdAt),
     updatedAt: iso(doc.updatedAt),
@@ -69,6 +74,7 @@ export function serializeQuestionSummary(doc, module = null, skill = null) {
     title: doc.title,
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     order: doc.order ?? 0,
+    published: isPublishedDoc(doc),
     updatedAt: iso(doc.updatedAt),
   };
 }
@@ -80,6 +86,7 @@ export function serializeQuestion(doc) {
     answer: doc.answer ?? '',
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     order: doc.order ?? 0,
+    published: isPublishedDoc(doc),
     createdAt: iso(doc.createdAt),
     updatedAt: iso(doc.updatedAt),
   };

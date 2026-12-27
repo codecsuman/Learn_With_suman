@@ -19,6 +19,8 @@ const moduleSchema = new mongoose.Schema(
     },
     normalizedTitle: { type: String, required: true, select: false },
     order: { type: Number, default: 0 },
+    // Drafts stay hidden from learners until the owner publishes them.
+    published: { type: Boolean, default: false, index: true },
     type: {
       type: String,
       enum: { values: MODULE_TYPES, message: 'Unknown module type "{VALUE}".' },

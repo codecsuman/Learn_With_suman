@@ -401,6 +401,14 @@ npm run prod:check
 - Content validation must pass whenever file-backed content changes.
 - Never reset/reseed the real `lms` database or production Atlas; take backups before any destructive operation.
 
+### Latest deployment verification (2026-12-28)
+
+- Added the admin desktop sidebar toggle beside the brand, using the shared responsive grid and saved sidebar preference. The collapsed icon rail keeps account, theme and appearance controls accessible; mobile retains its navigation drawer.
+- Reviewed the new publish/unpublish and safe-deletion flows and verified publishing, preview access, import/export, backup and study behavior through the API/browser suites.
+- Verification: **277 server tests**, **67 client tests**, content validation (**1,384 entries, zero errors**) lint and the production build passed (startup JavaScript approximately **104 kB gzip**). Browser checks passed for **13 reader/sidebar/workflow cases**, **four all-route phone/desktop theme sweeps**, and the dedicated admin-sidebar case (including reload and mobile navigation).
+- Preserved lazy-loaded admin/editor/appearance chunks and on-demand course notes. Background API-health polling now pauses while the tab is hidden. Existing native-table and responsive syllabus fixes passed their browser regression checks.
+- Vercel continues to proxy `/api` to the configured Render backend; SPA routes fall back to `index.html`. A GitHub push can trigger the hosting services' configured automatic deployments; local checks do not establish that a hosted deployment is live or healthy. Physical devices and Firefox/WebKit were not tested in this verification.
+
 ### Current implementation status (recorded 2026-12-27)
 
 - Server tests: **261/261 across 54 suites**.

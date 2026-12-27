@@ -1,3 +1,4 @@
+import { readSidebarCollapsed, persistSidebarCollapsed } from '../utilities/sidebarStorage.js';
 import { useWorkspaceColors } from '../utilities/useWorkspaceColors.js';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -8,6 +9,8 @@ import {
   Layers,
   ListChecks,
   Menu,
+  PanelLeftOpen,
+  PanelLeftClose,
   ShieldCheck,
   Database,
   FileUp,
@@ -57,10 +60,11 @@ const NAV_GROUPS = [
   },
 ];
 
-function AdminSidebar({ onLogout, loggingOut, onNavigate }) {
+function AdminSidebar({ onLogout, loggingOut, onNavigate, collapsed = false, onToggle }) {
   return (
     <div className="sidebar-content flex h-full flex-col gap-6 overflow-y-auto p-4">
-      <Link to="/admin" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg px-1">
+      <div className={collapsed ? 'flex flex-col items-center gap-2' : 'flex items-center gap-2'}>
+      <Link to="/admin" aria-label={collapsed ? 'Admin home' : undefined} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent shadow-sm">
           <ShieldCheck size={19} aria-hidden="true" />
         </span>
@@ -71,6 +75,8 @@ function AdminSidebar({ onLogout, loggingOut, onNavigate }) {
           <span className="block text-[11px] text-muted">Admin studio</span>
         </span>
       </Link>
+      {onToggle && <button type="button" onClick={onToggle} aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'} aria-expanded={!collapsed} className="grid h-9 w-9 place-items-center rounded-lg border border-control text-muted">{collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button>}
+      </div>
 
       <div className="space-y-4">
         {NAV_GROUPS.map((group) => (
@@ -84,6 +90,8 @@ function AdminSidebar({ onLogout, loggingOut, onNavigate }) {
                   key={to}
                   to={to}
                   end={end}
+                  title={collapsed ? label : undefined}
+                  aria-label={collapsed ? label : undefined}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     [
@@ -103,7 +111,7 @@ function AdminSidebar({ onLogout, loggingOut, onNavigate }) {
                       >
                         <Icon size={14} aria-hidden="true" />
                       </span>
-                      <span>{label}</span>
+                      <span className="admin-nav-label">{label}</span>
                     </>
                   )}
                 </NavLink>
@@ -114,20 +122,22 @@ function AdminSidebar({ onLogout, loggingOut, onNavigate }) {
       </div>
 
       <div className="app-shell-divider mt-auto space-y-2 border-t pt-4">
-        <AccountMenu admin onNavigate={onNavigate} onLogout={onLogout} />
+        <AccountMenu admin compact={collapsed} onNavigate={onNavigate} onLogout={onLogout} />
         {loggingOut && <p role="status">Signing out…</p>}
 
         <Link
           to="/"
+          aria-label="View as learner"
+          title="View as learner"
           onClick={onNavigate}
           className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted transition hover:bg-pg-hover hover:text-ink"
         >
           <ArrowUpRight size={14} aria-hidden="true" />
-          View as learner
+          <span className="admin-nav-label">View as learner</span>
         </Link>
 
-        <PageColorPicker />
-        <ThemeToggle />
+        <PageColorPicker compact={collapsed} />
+        <ThemeToggle compact={collapsed} />
       </div>
     </div>
   );
@@ -155,12 +165,16 @@ export default function AdminShell() {
     setLoggingOut(false);
     if (signedOut !== false) navigate('/admin/login', { replace: true });
   };
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readSidebarCollapsed());
+  useEffect(() => { persistSidebarCollapsed(sidebarCollapsed); }, [sidebarCollapsed]);
+  useEffect(() => { if (preferences.appearance.sidebar !== 'remember') setSidebarCollapsed(preferences.appearance.sidebar === 'collapsed'); }, [preferences.appearance.sidebar]);
+  const toggleSidebar = () => setSidebarCollapsed((c) => !c);
 
   return (
-    <div className="app-shell admin-shell min-h-screen text-ink" data-page={page.key} data-list-density={preferences.adminWorkspace.tableDensity} {...background} {...colors} style={{ ...background.style, ...colors.style }}>
+    <div className="app-shell admin-shell min-h-screen text-ink" data-sidebar={sidebarCollapsed ? 'collapsed' : 'expanded'} data-page={page.key} data-list-density={preferences.adminWorkspace.tableDensity} {...background} {...colors} style={{ ...background.style, ...colors.style }}>
       <a href="#admin-main" className="skip-link">Skip to content</a>
       <aside className="app-sidebar border-r backdrop-blur">
-        <AdminSidebar owner={owner} onLogout={handleLogout} loggingOut={loggingOut} />
+        <AdminSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} onLogout={handleLogout} loggingOut={loggingOut} />
       </aside>
 
       <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">

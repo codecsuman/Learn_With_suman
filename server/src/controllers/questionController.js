@@ -1,10 +1,7 @@
 import { Question } from '../models/Question.js';
 import { Module } from '../models/Module.js';
 import { Skill } from '../models/Skill.js';
-import { StudyState } from '../models/StudyState.js';
-import { GuestStudyState } from '../models/GuestStudyState.js';
-import { NoteBoard } from '../models/NoteBoard.js';
-import { serializeQuestion, serializeQuestionSummary } from '../utils/serialize.js';
+import { serializeQuestion, serializeQuestionSummary, isPublishedDoc } from '../utils/serialize.js';
 import { invalidId, notFound } from '../utils/httpError.js';
 import { idOf, isObjectId, normalizeTags } from '../utils/normalize.js';
 import { ANSWER_MAX_LENGTH, isBlankAnswer, sanitizeAnswerHtml } from '../services/answerSanitizer.js';
@@ -18,10 +15,22 @@ import {
   requiredText,
   validationError,
 } from '../utils/contentHelpers.js';
+import {
+  PUBLISHED_FILTER,
+  assertQuestionAccessible,
+  isOwnerView,
+  visibleModuleIds,
+} from '../services/publishService.js';
+import {
+  assertNoLearnerActivity,
+  purgePrivateState,
+  unpublishFirstError,
+} from '../services/contentDeletionService.js';
 
 /** GET /api/questions?moduleId=<id> */
 export async function listQuestions(req, res) {
   const { moduleId } = req.query;
+  const showAll = isOwnerView(req);
   const filter = {};
 
   if (moduleId !== undefined) {
@@ -29,8 +38,24 @@ export async function listQuestions(req, res) {
     filter.moduleId = moduleId;
   }
 
+  if (!showAll) {
+    const allowedModuleIds = await visibleModuleIds();
+    if (allowedModuleIds.length === 0) {
+      res.json({ data: [] });
+      return;
+    }
+    filter.published = { $ne: false };
+    filter.moduleId = filter.moduleId
+      ? { $in: allowedModuleIds.filter((id) => String(id) === String(filter.moduleId)) }
+      : { $in: allowedModuleIds };
+    if (filter.moduleId.$in.length === 0) {
+      res.json({ data: [] });
+      return;
+    }
+  }
+
   const questions = await Question.find(filter)
-    .select('moduleId title tags order updatedAt')
+    .select('moduleId title tags order published updatedAt')
     .sort({ order: 1, _id: 1 })
     .lean();
 
@@ -60,8 +85,10 @@ export async function getQuestion(req, res) {
   const { id } = req.params;
   if (!isObjectId(id)) throw invalidId('id');
 
+  const showAll = isOwnerView(req);
   const question = await Question.findById(id).lean();
   if (!question) throw notFound('That question does not exist.');
+  if (!showAll) await assertQuestionAccessible(req, question._id);
 
   const module = await Module.findById(question.moduleId).lean();
   const skill = module ? await Skill.findById(module.skillId).select('name').lean() : null;
@@ -70,7 +97,11 @@ export async function getQuestion(req, res) {
   let previousId = null;
   let nextId = null;
   if (module) {
-    const siblings = await Question.find({ moduleId: module._id })
+    const siblingFilter = {
+      moduleId: module._id,
+      ...(showAll ? {} : PUBLISHED_FILTER),
+    };
+    const siblings = await Question.find(siblingFilter)
       .select('_id')
       .sort({ order: 1, _id: 1 })
       .lean();
@@ -83,9 +114,16 @@ export async function getQuestion(req, res) {
     data: {
       question: serializeQuestion(question),
       module: module
-        ? { id: idOf(module._id), title: module.title, type: module.type ?? 'qa' }
+        ? {
+            id: idOf(module._id),
+            title: module.title,
+            type: module.type ?? 'qa',
+            published: isPublishedDoc(module),
+          }
         : null,
-      skill: skill ? { id: idOf(skill._id), name: skill.name } : null,
+      skill: skill
+        ? { id: idOf(skill._id), name: skill.name, published: isPublishedDoc(skill) }
+        : null,
       navigation: { previousId, nextId },
     },
   });
@@ -119,18 +157,32 @@ function readTags(value) {
   return tags;
 }
 
+function readPublished(value) {
+  if (typeof value !== 'boolean') {
+    throw validationError({ published: 'Published must be true or false.' });
+  }
+  return value;
+}
+
 async function questionContext(moduleId) {
   const module = await Module.findById(moduleId).lean();
   const skill = module ? await Skill.findById(module.skillId).select('name').lean() : null;
   return {
     module: module
-      ? { id: idOf(module._id), title: module.title, type: module.type ?? 'qa' }
+      ? {
+          id: idOf(module._id),
+          title: module.title,
+          type: module.type ?? 'qa',
+          published: isPublishedDoc(module),
+        }
       : null,
-    skill: skill ? { id: idOf(skill._id), name: skill.name } : null,
+    skill: skill
+      ? { id: idOf(skill._id), name: skill.name, published: isPublishedDoc(skill) }
+      : null,
   };
 }
 
-/** POST /api/questions (owner only) — answer is sanitised before it is stored. */
+/** POST /api/questions (owner only) — answer is sanitised before it is stored; starts unpublished. */
 export async function createQuestion(req, res) {
   const body = req.body ?? {};
   if (!isObjectId(String(body.moduleId ?? ''))) throw invalidId('moduleId');
@@ -149,6 +201,7 @@ export async function createQuestion(req, res) {
     answer,
     tags,
     order: order ?? (await nextOrder(Question, { moduleId: module._id })),
+    published: body.published === undefined ? false : readPublished(body.published),
   });
 
   res.status(201).json({
@@ -159,7 +212,7 @@ export async function createQuestion(req, res) {
   });
 }
 
-/** PATCH /api/questions/:id (owner only) */
+/** PATCH /api/questions/:id (owner only) — editing is allowed in every publish state. */
 export async function updateQuestion(req, res) {
   const { id } = req.params;
   if (!isObjectId(id)) throw invalidId('id');
@@ -168,7 +221,7 @@ export async function updateQuestion(req, res) {
   if (!question) throw notFound('That question does not exist.');
 
   const body = req.body ?? {};
-  ensureAtLeastOne(body, ['title', 'answer', 'tags', 'order']);
+  ensureAtLeastOne(body, ['title', 'answer', 'tags', 'order', 'published']);
 
   if (body.title !== undefined) {
     question.title = requiredText(body.title, 'title', { label: 'Question title', max: 200 });
@@ -176,6 +229,7 @@ export async function updateQuestion(req, res) {
   if (body.answer !== undefined) question.answer = readAnswer(body.answer);
   if (body.tags !== undefined) question.tags = readTags(body.tags);
   if (body.order !== undefined) question.order = optionalOrder(body.order);
+  if (body.published !== undefined) question.published = readPublished(body.published);
 
   await question.save();
   res.json({
@@ -186,7 +240,10 @@ export async function updateQuestion(req, res) {
   });
 }
 
-/** DELETE /api/questions/:id — cascades that question's private study state and note boards (owner only) */
+/**
+ * DELETE /api/questions/:id — unpublished only, and refused when a learner
+ * has notes or marks on the question. Owner-only private state is removed too.
+ */
 export async function deleteQuestion(req, res) {
   const { id } = req.params;
   if (!isObjectId(id)) throw invalidId('id');
@@ -194,11 +251,13 @@ export async function deleteQuestion(req, res) {
   const question = await Question.findById(id);
   if (!question) throw notFound('That question does not exist.');
 
-  await Promise.all([
-    StudyState.deleteMany({ questionId: question._id }),
-    GuestStudyState.deleteMany({ questionId: question._id }),
-    NoteBoard.deleteMany({ topicId: idOf(question._id) }),
-  ]);
+  if (isPublishedDoc(question)) throw unpublishFirstError('question');
+
+  await assertNoLearnerActivity(
+    { questionIds: [question._id] },
+    req.owner?._id ?? null,
+  );
+  await purgePrivateState({ questionIds: [question._id] });
   await question.deleteOne();
   res.status(204).end();
 }
@@ -216,7 +275,7 @@ export async function reorderQuestions(req, res) {
 
   const [questions, context] = await Promise.all([
     Question.find({ moduleId: body.moduleId })
-      .select('moduleId title tags order updatedAt')
+      .select('moduleId title tags order published updatedAt')
       .sort({ order: 1, _id: 1 })
       .lean(),
     questionContext(body.moduleId),

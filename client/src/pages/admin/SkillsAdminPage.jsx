@@ -8,8 +8,9 @@ import ErrorState from '../../components/ErrorState.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { RowControls } from '../../components/admin/RowControls.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
+import ContentStatusBadge from '../../components/learning/ContentStatusBadge.jsx';
 
-import { createSkill, deleteSkill, reorderSkills, updateSkill } from '../../api/admin.js';
+import { createSkill, deleteSkill, reorderSkills, setSkillPublished, updateSkill } from '../../api/admin.js';
 import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { plural } from '../../utilities/format.js';
@@ -34,6 +35,7 @@ export default function SkillsAdminPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [movingId, setMovingId] = useState(null);
+  const [publishingId, setPublishingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const createDuplicate = findDuplicate(skills, form.name, { valueKey: 'name' });
@@ -98,18 +100,35 @@ export default function SkillsAdminPage() {
     }
   };
 
+  const togglePublish = async (skill) => {
+    setPublishingId(skill.id);
+    setActionError(null);
+    try {
+      await setSkillPublished(skill.id, !skill.published);
+      reload();
+    } catch (requestError) {
+      setActionError(requestError);
+    } finally {
+      setPublishingId(null);
+    }
+  };
+
   const confirmDelete = async () => {
     if (!confirmTarget) return;
     setDeleting(true);
     setDeleteError(null);
     try {
-      await deleteSkill(confirmTarget.id);
+      await deleteSkill(confirmTarget.id, 'DELETE');
       setConfirmTarget(null);
       reload();
     } catch (requestError) {
-      // Children may have appeared since the list loaded. Close the dialog,
-      // refresh the counts, and report the authoritative server message.
-      if (requestError?.code === 'HAS_CHILDREN' || requestError?.status === 404) {
+      // Stale publish/child state: close the dialog, refresh, and show the
+      // server's message. Learner-activity blocks stay visible in the dialog.
+      if (
+        requestError?.code === 'HAS_CHILDREN' ||
+        requestError?.code === 'UNPUBLISH_FIRST' ||
+        requestError?.status === 404
+      ) {
         setConfirmTarget(null);
         setDeleteError(null);
         setActionError(requestError);
@@ -127,7 +146,7 @@ export default function SkillsAdminPage() {
       <PageHeader
         eyebrow="Admin · Content"
         title="Skills"
-        description="Skills are the top level of the library. Delete is disabled while a skill still has modules; remove its modules first."
+        description="A skill is a learning project. New projects start as Draft; publish the project, its modules and its questions to make them visible to learners. Editing is always allowed. Delete requires the project to be unpublished, typed DELETE confirmation, and no learner notes or marks inside it."
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
@@ -318,19 +337,25 @@ export default function SkillsAdminPage() {
                 ) : (
                   <div className="admin-row">
                     <div className="min-w-0 flex-1">
-                      <Link
-                        to={`/admin/modules?skillId=${skill.id}`}
-                        className="block truncate text-sm font-medium text-ink hover:text-accent"
-                      >
-                        {skill.name}
-                      </Link>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Link
+                          to={`/admin/modules?skillId=${skill.id}`}
+                          className="truncate text-sm font-medium text-ink hover:text-accent"
+                        >
+                          {skill.name}
+                        </Link>
+                        <ContentStatusBadge status={skill.published ? 'published' : 'draft'} />
+                      </div>
                       <p className="mt-0.5 truncate text-xs text-muted">
                         {plural(skill.moduleCount, 'module')} · {plural(skill.questionCount, 'question')}
+                        {!skill.published ? ' · Hidden from learners until published' : ''}
                         {skill.description ? ` · ${skill.description}` : ''}
                       </p>
                     </div>
                     <RowControls
                       name={skill.name}
+                      published={skill.published}
+                      onTogglePublish={() => togglePublish(skill)}
                       onUp={() => move(index, -1)}
                       onDown={() => move(index, 1)}
                       upDisabled={index === 0}
@@ -340,13 +365,13 @@ export default function SkillsAdminPage() {
                         setDeleteError(null);
                         setConfirmTarget(skill);
                       }}
-                      deleteDisabled={skill.moduleCount > 0}
+                      deleteDisabled={skill.published}
                       deleteDisabledReason={
-                        skill.moduleCount > 0
-                          ? `Delete unavailable: this skill still has ${plural(skill.moduleCount, 'module')}. Remove its modules first.`
+                        skill.published
+                          ? 'Delete unavailable: unpublish this project before deleting it.'
                           : undefined
                       }
-                      busy={movingId === skill.id}
+                      busy={movingId === skill.id || publishingId === skill.id}
                     />
                   </div>
                 )}
@@ -358,12 +383,14 @@ export default function SkillsAdminPage() {
 
       <ConfirmDialog
         open={Boolean(confirmTarget)}
-        title="Delete this skill?"
+        title="Delete this project?"
         message={
           confirmTarget
-            ? `"${confirmTarget.name}" will be permanently removed.${confirmTarget.moduleCount > 0 ? ` It still has ${plural(confirmTarget.moduleCount, 'module')}, so deletion will be refused until they are removed.` : ''}`
+            ? `"${confirmTarget.name}" and all ${plural(confirmTarget.moduleCount, 'module')} and ${plural(confirmTarget.questionCount, 'question')} inside it will be permanently removed. If any learner has added notes or marks to this project, deletion is blocked.`
             : ''
         }
+        requireText="DELETE"
+        confirmLabel="Delete project"
         busy={deleting}
         error={deleteError}
         onCancel={() => {

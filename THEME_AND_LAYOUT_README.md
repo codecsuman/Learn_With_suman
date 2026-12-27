@@ -812,7 +812,7 @@ On `/modules/123` in dark mode:
 ```
 
 - **Desktop grid (≥ 1024 px):** `.app-shell` becomes `display: grid; grid-template-columns: var(--app-sidebar-width) minmax(0, 1fr); align-items: start; transition: grid-template-columns 200ms ease;`.
-- **Sidebar width:** `--app-sidebar-width: clamp(15rem, 12vw, 19rem)`. Collapsed state sets `4.5rem` via `.app-shell[data-sidebar='collapsed']`; collapse persistence uses `lms-sidebar-collapsed`.
+- **Sidebar width:** `--app-sidebar-width: clamp(15rem, 12vw, 19rem)` for the learner shell; the admin shell overrides it to `15.625rem` (250 px) so its reserved grid column matches the fixed sidebar width and never overlaps the main column. Collapsed state sets `4.5rem` via `.app-shell[data-sidebar='collapsed']`; collapse persistence uses `lms-sidebar-collapsed`.
 - **Sticky sidebar:** `.app-sidebar` is `display: block; position: sticky; top: 0; height: 100vh/100dvh; z-index: 30; min-width: 0;`. `.sidebar-content` owns scrolling with `overscroll-behavior-y: contain`, `scrollbar-gutter: stable`, `overflow-x: hidden`; direct children are `flex-shrink: 0; min-width: 0`.
 - **Main column:** `.app-main` has `min-width: 0; max-width: 120rem; container: workspace / inline-size;` and is centred with `mx-auto w-full`. Container queries below use this column's inline size, not the viewport.
 - **Shell horizontal alignment:** `AppShell` main/footer use `px-4 sm:px-6 lg:px-8` and share the same `max-w 120rem` centring, so content and footer edges line up. Main padding is `pt-6 pb-24` on mobile, `sm:pt-8 sm:pb-8` from 640 px.
@@ -829,7 +829,7 @@ On `/modules/123` in dark mode:
 
 `AdminShell.jsx` uses the same `.app-shell` grid and sidebar mechanics with `.admin-shell` added:
 
-- Root: `.app-shell.admin-shell[data-page]`; same sticky `.app-sidebar` and mobile header/drawer pattern.
+- Root: `.app-shell.admin-shell[data-page]`; same sticky `.app-sidebar` and mobile header/drawer pattern. The desktop grid uses a `250px` sidebar track (`.admin-shell.app-shell { --app-sidebar-width: 15.625rem; }`) to match `AdminShell`'s fixed aside width, keeping the workspace column clear.
 - `.app-workspace` stacks `.admin-strip`, `<main id="admin-main" class="app-main …">`, and `.app-footer`.
 - `.admin-strip` runs full width inside the workspace with `px-4 py-1 sm:px-6 lg:px-8`; main uses `px-4 py-6 sm:px-6 sm:py-8 lg:px-8`; footer uses `px-4 pb-8 sm:px-6 lg:px-8`.
 - On mobile (< 640 px), `responsive.css` overrides admin main bottom padding to `2rem` and footer to `calc(2rem + safe-area)` because the admin shell has no bottom tab bar.

@@ -101,13 +101,14 @@ beforeEach(async () => {
     passwordHash: await hashPassword(credentials.password),
     displayName: 'Suman',
   });
-  const skill = await Skill.create({ name: 'Guest Java', order: 0 });
-  const moduleDoc = await Module.create({ skillId: skill._id, title: 'Guest Module', order: 0 });
+  const skill = await Skill.create({ name: 'Guest Java', order: 0, published: true });
+  const moduleDoc = await Module.create({ skillId: skill._id, title: 'Guest Module', order: 0, published: true });
   question = await Question.create({
     moduleId: moduleDoc._id,
     title: 'Guest Question',
     answer: '<p>An answer for guest progress tests.</p>',
     order: 0,
+    published: true,
   });
   ownerAgent = await loginOwner();
 });
@@ -344,11 +345,20 @@ describe('Owner admin view of guest progress', () => {
     assert.deepEqual(emptyList.body.data.guests, []);
   });
 
-  test('deleting a question also removes guest progress rows for it', async () => {
+  test('deleting a question is blocked while guest progress exists for it', async () => {
     const { agent, guestId } = await createGuest();
     await agent.put(`/api/study/${question._id}/progress`).send({ done: true }).expect(200);
     assert.equal(await GuestStudyState.countDocuments({ guestId }), 1);
 
+    await ownerAgent.patch(`/api/questions/${question._id}`).send({ published: false }).expect(200);
+    const blocked = await ownerAgent.delete(`/api/questions/${question._id}`).expect(409);
+    assert.equal(blocked.body.error.code, 'HAS_USER_ACTIVITY');
+    assert.equal(await GuestStudyState.countDocuments({ guestId }), 1);
+    assert.equal(await Question.countDocuments({ _id: question._id }), 1);
+
+    // Resetting guest progress clears the learner mark; then the admin can
+    // delete the now-unpublished question, which purges the owner's own rows.
+    await ownerAgent.delete(`/api/admin/guests/${guestId}/progress`).expect(200);
     await ownerAgent.delete(`/api/questions/${question._id}`).expect(204);
     assert.equal(await GuestStudyState.countDocuments({ guestId }), 0);
   });

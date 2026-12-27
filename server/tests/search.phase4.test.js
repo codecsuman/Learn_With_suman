@@ -21,7 +21,7 @@ let moduleJs;
 const search = (query) => request(app).get('/api/search').query(query);
 
 const createQuestion = (moduleId, title, answer, tags = [], order = 0) =>
-  Question.create({ moduleId, title, answer, tags, order });
+  Question.create({ moduleId, title, answer, tags, order, published: true });
 
 before(async () => {
   await connectTestDatabase();
@@ -34,23 +34,26 @@ after(async () => {
 beforeEach(async () => {
   await clearTestDatabase();
 
-  skillJava = await Skill.create({ name: 'Java', order: 0 });
-  skillJs = await Skill.create({ name: 'JavaScript', order: 1 });
+  skillJava = await Skill.create({ name: 'Java', order: 0, published: true });
+  skillJs = await Skill.create({ name: 'JavaScript', order: 1, published: true });
 
   moduleJava = await Module.create({
     skillId: skillJava._id,
     title: 'Java Fundamentals',
     order: 0,
+    published: true,
   });
   moduleCollections = await Module.create({
     skillId: skillJava._id,
     title: 'Collections',
     order: 1,
+    published: true,
   });
   moduleJs = await Module.create({
     skillId: skillJs._id,
     title: 'JS Basics',
     order: 0,
+    published: true,
   });
 
   await createQuestion(
@@ -212,6 +215,7 @@ describe('Search results', () => {
       answer: '<p>needle in a haystack</p>',
       tags: ['needle'],
       order: index + 10,
+      published: true,
     }));
     await Question.insertMany(docs);
 

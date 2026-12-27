@@ -16,18 +16,23 @@ export const getRegisteredUserStudy = (userId, signal) =>
 
 export const createSkill = (payload) => api.post('/skills', payload).then(unwrap);
 export const updateSkill = (id, payload) => api.patch(`/skills/${id}`, payload).then(unwrap);
-export const deleteSkill = (id) => api.delete(`/skills/${id}`);
+export const setSkillPublished = (id, published) => updateSkill(id, { published });
+// Project delete needs typed DELETE confirmation; the server rejects without it.
+export const deleteSkill = (id, confirm = 'DELETE') =>
+  api.delete(`/skills/${id}`, { params: { confirm } });
 export const reorderSkills = (orderedIds) =>
   api.patch('/skills/reorder', { orderedIds }).then(unwrap);
 
 export const createModule = (payload) => api.post('/modules', payload).then(unwrap);
 export const updateModule = (id, payload) => api.patch(`/modules/${id}`, payload).then(unwrap);
+export const setModulePublished = (id, published) => updateModule(id, { published });
 export const deleteModule = (id) => api.delete(`/modules/${id}`);
 export const reorderModules = (skillId, orderedIds) =>
   api.patch('/modules/reorder', { skillId, orderedIds }).then(unwrap);
 
 export const createQuestion = (payload) => api.post('/questions', payload).then(unwrap);
 export const updateQuestion = (id, payload) => api.patch(`/questions/${id}`, payload).then(unwrap);
+export const setQuestionPublished = (id, published) => updateQuestion(id, { published });
 export const deleteQuestion = (id) => api.delete(`/questions/${id}`);
 export const reorderQuestions = (moduleId, orderedIds) =>
   api.patch('/questions/reorder', { moduleId, orderedIds }).then(unwrap);

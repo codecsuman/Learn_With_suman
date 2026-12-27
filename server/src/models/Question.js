@@ -27,6 +27,8 @@ const questionSchema = new mongoose.Schema(
       },
     },
     order: { type: Number, default: 0 },
+    // Drafts stay hidden from learners until the owner publishes them.
+    published: { type: Boolean, default: false, index: true },
   },
   { timestamps: true, versionKey: false },
 );

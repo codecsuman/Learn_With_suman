@@ -8,8 +8,9 @@ import ErrorState from '../../components/ErrorState.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { RowControls } from '../../components/admin/RowControls.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
+import ContentStatusBadge from '../../components/learning/ContentStatusBadge.jsx';
 import { listModules, listQuestions } from '../../api/lms.js';
-import { deleteQuestion, reorderQuestions } from '../../api/admin.js';
+import { deleteQuestion, reorderQuestions, setQuestionPublished } from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
 import { usePreferences } from '../../context/PreferencesContext.jsx';
 import { useSkills } from '../../context/SkillsContext.jsx';
@@ -62,6 +63,7 @@ export default function QuestionsAdminPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [movingId, setMovingId] = useState(null);
+  const [publishingId, setPublishingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const selectSkill = (value) => {
@@ -92,6 +94,19 @@ export default function QuestionsAdminPage() {
     }
   };
 
+  const togglePublish = async (question) => {
+    setPublishingId(question.id);
+    setActionError(null);
+    try {
+      await setQuestionPublished(question.id, !question.published);
+      questionsQuery.reload();
+    } catch (requestError) {
+      setActionError(requestError);
+    } finally {
+      setPublishingId(null);
+    }
+  };
+
   const confirmDelete = async () => {
     setDeleting(true);
     setDeleteError(null);
@@ -102,6 +117,16 @@ export default function QuestionsAdminPage() {
       modulesQuery.reload();
       skillsQuery.reload();
     } catch (requestError) {
+      if (requestError?.code === 'UNPUBLISH_FIRST' || requestError?.status === 404) {
+        setConfirmTarget(null);
+        setDeleteError(null);
+        setActionError(requestError);
+        questionsQuery.reload();
+        modulesQuery.reload();
+        skillsQuery.reload();
+        return;
+      }
+      // HAS_USER_ACTIVITY (learner notes/marks) stays open with the reason.
       setDeleteError(messageFor(requestError));
     } finally {
       setDeleting(false);
@@ -117,7 +142,7 @@ export default function QuestionsAdminPage() {
       <PageHeader
         eyebrow="Admin · Content"
         title="Questions"
-        description="Each question holds one pasted answer. Answers are sanitised on the server before they are stored."
+        description="Each question holds one pasted answer. New questions start as Draft; learners see one only after the question, its module and its project are published. Editing is always allowed. Unpublish before deleting; learner notes or marks block deletion."
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={() => questionsQuery.reload()} disabled={questionsQuery.loading}>
@@ -268,7 +293,7 @@ export default function QuestionsAdminPage() {
                 <EmptyState
                   icon={FileText}
                   title="No questions in this module"
-                  description="Paste the first answer and it will appear in the learner view immediately."
+                  description="Paste the first answer, then publish the question, its module and its project to make it visible to learners."
                   action={
                     <Link to={newQuestionHref}>
                       <Button size="sm">
@@ -288,14 +313,18 @@ export default function QuestionsAdminPage() {
                     <li key={question.id} className="p-3 sm:p-4">
                       <div className="admin-row">
                         <div className="min-w-0 flex-1">
-                          <Link
-                            to={`/admin/questions/${question.id}/edit`}
-                            className="block truncate text-sm font-medium text-ink hover:text-accent"
-                          >
-                            {question.title}
-                          </Link>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Link
+                              to={`/admin/questions/${question.id}/edit`}
+                              className="truncate text-sm font-medium text-ink hover:text-accent"
+                            >
+                              {question.title}
+                            </Link>
+                            <ContentStatusBadge status={question.published ? 'published' : 'draft'} />
+                          </div>
                           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                             <span>{plural(question.tags?.length ?? 0, 'tag')}</span>
+                            {!question.published && <span>Hidden from learners until published</span>}
                             {question.updatedAt && <span>updated {formatDate(question.updatedAt)}</span>}
                             {question.tags?.slice(0, 4).map((tag) => (
                               <span key={tag} className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">
@@ -312,6 +341,8 @@ export default function QuestionsAdminPage() {
                         </Link>
                         <RowControls
                           name={question.title}
+                          published={question.published}
+                          onTogglePublish={() => togglePublish(question)}
                           onUp={() => move(index, -1)}
                           onDown={() => move(index, 1)}
                           upDisabled={index === 0}
@@ -320,7 +351,13 @@ export default function QuestionsAdminPage() {
                             setDeleteError(null);
                             setConfirmTarget(question);
                           }}
-                          busy={movingId === question.id}
+                          deleteDisabled={question.published}
+                          deleteDisabledReason={
+                            question.published
+                              ? 'Delete unavailable: unpublish this question before deleting it.'
+                              : undefined
+                          }
+                          busy={movingId === question.id || publishingId === question.id}
                         />
                       </div>
                     </li>
@@ -338,8 +375,9 @@ export default function QuestionsAdminPage() {
 
           {activeModule && (
             <p className="mt-3 text-xs text-muted">
-              {plural(activeModule.questionCount, 'question')} in {activeModule.title}. Deleting a question also
-              removes its private progress and notes.
+              {plural(activeModule.questionCount, 'question')} in {activeModule.title}. Delete is available only
+              after unpublishing, and is blocked when any learner added notes or marks. Your own private state is
+              removed with the question.
             </p>
           )}
           {pageCount > 1 && <nav aria-label="Question pages" className="settings-actions mt-4"><Button variant="secondary" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)}>Previous page</Button><span>Page {currentPage + 1} of {pageCount}</span><Button variant="secondary" disabled={currentPage >= pageCount - 1} onClick={() => setPageIndex(currentPage + 1)}>Next page</Button></nav>}
@@ -351,7 +389,7 @@ export default function QuestionsAdminPage() {
         title="Delete this question?"
         message={
           confirmTarget
-            ? 'The answer, its tags and any progress, favourites or notes attached to it are permanently removed.'
+            ? 'The answer, its tags and your own private progress, favourites or notes attached to it are permanently removed. Deletion is blocked when any learner has notes or marks on this question.'
             : ''
         }
         requireText={confirmTarget?.title ?? null}

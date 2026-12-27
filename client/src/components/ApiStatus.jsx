@@ -31,8 +31,10 @@ export default function ApiStatus({ compact = false }) {
 
   useEffect(() => {
     check();
-    const timer = setInterval(check, 30000);
-    return () => { clearInterval(timer); pending.current?.abort(); };
+    const checkVisible = () => { if (!document.hidden) check(); };
+    const timer = setInterval(checkVisible, 30000);
+    document.addEventListener('visibilitychange', checkVisible);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', checkVisible); pending.current?.abort(); };
   }, [check]);
 
   const tone =

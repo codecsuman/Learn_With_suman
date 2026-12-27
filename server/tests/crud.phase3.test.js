@@ -41,20 +41,34 @@ beforeEach(async () => {
   await agent.post('/api/auth/login').send(credentials).expect(200);
 });
 
-const createSkill = async (name = 'Java') => {
-  const response = await agent.post('/api/skills').send({ name }).expect(201);
+// Existing CRUD tests work on learner-visible content, so helpers publish by
+// default. Pass { published: false } explicitly when a draft is needed.
+const createSkill = async (name = 'Java', extra = {}) => {
+  const response = await agent
+    .post('/api/skills')
+    .send({ name, published: true, ...extra })
+    .expect(201);
   return response.body.data.skill;
 };
 
 const createModule = async (skillId, title = 'Java Fundamentals', extra = {}) => {
-  const response = await agent.post('/api/modules').send({ skillId, title, ...extra }).expect(201);
+  const response = await agent
+    .post('/api/modules')
+    .send({ skillId, title, published: true, ...extra })
+    .expect(201);
   return response.body.data.module;
 };
 
 const createQuestion = async (moduleId, body = {}) => {
   const response = await agent
     .post('/api/questions')
-    .send({ moduleId, title: 'What is Java?', answer: '<p>Java is a language.</p>', ...body })
+    .send({
+      moduleId,
+      title: 'What is Java?',
+      answer: '<p>Java is a language.</p>',
+      published: true,
+      ...body,
+    })
     .expect(201);
   return response.body.data.question;
 };
@@ -243,19 +257,22 @@ describe('Skills CRUD', () => {
     );
   });
 
-  test('refuses to delete a skill that still has modules, then deletes an empty one', async () => {
+  test('deletes an unpublished project only with typed DELETE confirmation', async () => {
     const java = await createSkill('Java');
-    const empty = await createSkill('Empty');
+    const empty = await createSkill('Empty', { published: false });
 
     await createModule(java.id, 'Java Fundamentals');
 
-    const blocked = await agent.delete(`/api/skills/${java.id}`);
-    assert.equal(blocked.status, 409);
-    assert.equal(blocked.body.error.code, 'HAS_CHILDREN');
-    assert.equal(blocked.body.error.details.count, 1);
+    const noConfirm = await agent.delete(`/api/skills/${java.id}`);
+    assert.equal(noConfirm.status, 400);
+    assert.equal(noConfirm.body.error.code, 'CONFIRM_REQUIRED');
+
+    const published = await agent.delete(`/api/skills/${java.id}?confirm=DELETE`);
+    assert.equal(published.status, 409);
+    assert.equal(published.body.error.code, 'UNPUBLISH_FIRST');
     assert.equal(await Skill.countDocuments({ _id: java.id }), 1);
 
-    await agent.delete(`/api/skills/${empty.id}`).expect(204);
+    await agent.delete(`/api/skills/${empty.id}`).send({ confirm: 'DELETE' }).expect(204);
     const gone = await request(app).get(`/api/skills/${empty.id}`);
     assert.equal(gone.status, 404);
   });
@@ -312,8 +329,8 @@ describe('Modules CRUD', () => {
 
   test('updates title and type, blocks duplicates, and guards deletion', async () => {
     const skill = await createSkill('Java');
-    const module = await createModule(skill.id, 'Fundamentals');
-    const second = await createModule(skill.id, 'Collections');
+    const module = await createModule(skill.id, 'Fundamentals', { published: false });
+    const second = await createModule(skill.id, 'Collections', { published: false });
 
     const updated = await agent
       .patch(`/api/modules/${module.id}`)
@@ -507,10 +524,10 @@ describe('Questions CRUD and sanitisation', () => {
     assert.equal(blank.status, 400);
   });
 
-  test('deleting a question cascades its private study state and note boards', async () => {
+  test('deleting an unpublished question purges the owner’s private state', async () => {
     const skill = await createSkill('Java');
     const module = await createModule(skill.id);
-    const question = await createQuestion(module.id);
+    const question = await createQuestion(module.id, { published: false });
 
     await StudyState.create({
       ownerId,
@@ -519,7 +536,6 @@ describe('Questions CRUD and sanitisation', () => {
       favorite: true,
       note: 'private note',
     });
-    await GuestStudyState.create({ guestId: 'guest-1', questionId: question.id, done: true });
     await NoteBoard.create([
       {
         ownerId,
@@ -536,21 +552,37 @@ describe('Questions CRUD and sanitisation', () => {
       {
         ownerId,
         kind: 'sticky',
-        topicId: module.id,
+        topicId: `module:${module.id}`,
         notes: [{ id: 'module-note', title: 'Module', text: 'Keep this note' }],
       },
     ]);
     assert.equal(await StudyState.countDocuments(), 1);
-    assert.equal(await GuestStudyState.countDocuments(), 1);
     assert.equal(await NoteBoard.countDocuments(), 3);
 
     await agent.delete(`/api/questions/${question.id}`).expect(204);
 
     assert.equal(await Question.countDocuments(), 0);
     assert.equal(await StudyState.countDocuments(), 0);
-    assert.equal(await GuestStudyState.countDocuments(), 0);
     assert.equal(await NoteBoard.countDocuments({ topicId: question.id }), 0);
-    assert.equal(await NoteBoard.countDocuments({ topicId: module.id }), 1);
+    assert.equal(await NoteBoard.countDocuments({ topicId: `module:${module.id}` }), 1);
+  });
+
+  test('published questions and questions with learner marks cannot be deleted', async () => {
+    const skill = await createSkill('Java');
+    const module = await createModule(skill.id);
+    const published = await createQuestion(module.id);
+    const marked = await createQuestion(module.id, { title: 'Marked', published: false });
+
+    const publishedDelete = await agent.delete(`/api/questions/${published.id}`);
+    assert.equal(publishedDelete.status, 409);
+    assert.equal(publishedDelete.body.error.code, 'UNPUBLISH_FIRST');
+
+    await GuestStudyState.create({ guestId: 'guest-1', questionId: marked.id, done: true });
+    const blocked = await agent.delete(`/api/questions/${marked.id}`);
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.body.error.code, 'HAS_USER_ACTIVITY');
+    assert.equal(await Question.countDocuments({ _id: marked.id }), 1);
+    assert.equal(await GuestStudyState.countDocuments(), 1);
   });
 
   test('reorders questions inside one module', async () => {

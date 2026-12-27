@@ -3,6 +3,7 @@ import { Module } from '../models/Module.js';
 import { Skill } from '../models/Skill.js';
 import { validationError } from '../utils/contentHelpers.js';
 import { idOf, iso } from '../utils/normalize.js';
+import { PUBLISHED_FILTER, visibleSkillIds } from '../services/publishService.js';
 import { normalizeSearchQuery, searchTerms } from '../services/searchService.js';
 import {
   PROMPTS_LIMIT,
@@ -57,10 +58,17 @@ export async function listPrompts(req, res) {
     });
   }
 
-  const modules = await Module.find({ type: 'prompt' })
-    .select('title skillId order')
-    .sort({ order: 1, _id: 1 })
-    .lean();
+  const [promptModules, allowedSkillIds] = await Promise.all([
+    Module.find({ type: 'prompt', ...PUBLISHED_FILTER })
+      .select('title skillId order')
+      .sort({ order: 1, _id: 1 })
+      .lean(),
+    visibleSkillIds(),
+  ]);
+  const allowedSkillSet = new Set(allowedSkillIds.map((id) => String(id)));
+  const modules = promptModules.filter((module) =>
+    allowedSkillSet.has(String(module.skillId)),
+  );
   if (modules.length === 0) {
     res.json({ data: emptyPayload(query, tag) });
     return;
@@ -68,7 +76,10 @@ export async function listPrompts(req, res) {
 
   const moduleOrder = new Map(modules.map((module, index) => [String(module._id), index]));
   const [questions, skills] = await Promise.all([
-    Question.find({ moduleId: { $in: modules.map((module) => module._id) } })
+    Question.find({
+      moduleId: { $in: modules.map((module) => module._id) },
+      ...PUBLISHED_FILTER,
+    })
       .select('moduleId title answer tags order updatedAt')
       .sort({ order: 1, _id: 1 })
       .lean(),

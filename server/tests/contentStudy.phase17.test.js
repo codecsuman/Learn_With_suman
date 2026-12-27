@@ -171,14 +171,15 @@ beforeEach(async () => {
     passwordHash: await hashPassword(credentials.password),
     displayName: 'Suman',
   });
-  skill = await Skill.create({ name: 'Database Java', description: 'Saved answers', order: 0 });
-  moduleDoc = await Module.create({ skillId: skill._id, title: 'JVM', type: 'qa', order: 0 });
+  skill = await Skill.create({ name: 'Database Java', description: 'Saved answers', order: 0, published: true });
+  moduleDoc = await Module.create({ skillId: skill._id, title: 'JVM', type: 'qa', order: 0, published: true });
   dbQuestion = await Question.create({
     moduleId: moduleDoc._id,
     title: 'JVM bytecode question',
     answer: '<h2>Bytecode</h2><p>The JVM executes bytecode.</p>',
     tags: ['JVM'],
     order: 0,
+    published: true,
   });
   agent = request.agent(app);
   await agent.post('/api/auth/login').send(credentials).expect(200);

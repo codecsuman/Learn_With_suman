@@ -14,12 +14,12 @@ beforeEach(clearTestDatabase);
 after(disconnectTestDatabase);
 
 test('unified detail reads preserve body, metadata and sibling navigation without leaking list bodies', async () => {
-  const skill = await Skill.create({ name: 'Content read fixture' });
-  const module = await Module.create({ skillId: skill._id, title: 'Examples' });
+  const skill = await Skill.create({ name: 'Content read fixture', published: true });
+  const module = await Module.create({ skillId: skill._id, title: 'Examples', published: true });
   const rows = await Question.create([
-    {moduleId:module._id,title:'First',answer:'<p>First answer</p>',order:0},
-    {moduleId:module._id,title:'Selected',answer:'<pre><code>  exact\n</code></pre>',tags:['java'],order:1},
-    {moduleId:module._id,title:'Last',answer:'<p>Last answer</p>',order:2},
+    {moduleId:module._id,title:'First',answer:'<p>First answer</p>',order:0,published:true},
+    {moduleId:module._id,title:'Selected',answer:'<pre><code>  exact\n</code></pre>',tags:['java'],order:1,published:true},
+    {moduleId:module._id,title:'Last',answer:'<p>Last answer</p>',order:2,published:true},
   ]);
   const detail = await getContentById(String(rows[1]._id));
   assert.equal(detail.answerHtml, rows[1].answer);

@@ -56,14 +56,15 @@ beforeEach(async () => {
     passwordHash: await hashPassword(ownerCredentials.password),
   });
   ownerId = String(owner._id);
-  const skill = await Skill.create({ name: 'Java', order: 0 });
-  const moduleDoc = await Module.create({ skillId: skill._id, title: 'Collections', order: 0 });
+  const skill = await Skill.create({ name: 'Java', order: 0, published: true });
+  const moduleDoc = await Module.create({ skillId: skill._id, title: 'Collections', order: 0, published: true });
   question = await Question.create({
     moduleId: moduleDoc._id,
     title: 'HashMap',
     answer: '<p>HashMap stores key/value pairs.</p>',
     tags: ['map'],
     order: 0,
+    published: true,
   });
 
   ownerAgent = request.agent(app);

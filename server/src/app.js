@@ -8,6 +8,7 @@ import { requestId } from './middleware/requestId.js';
 import { requireTrustedOrigin } from './middleware/requireTrustedOrigin.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { optionalOwner } from './middleware/optionalOwner.js';
 import { forbiddenOrigin } from './utils/httpError.js';
 
 export function createApp() {
@@ -44,6 +45,8 @@ export function createApp() {
   app.use('/api/backup', express.json({ limit: '25mb' }));
   app.use(express.json({ limit: '2mb' }));
 
+  // Public reads are public, but a valid owner session also sees drafts.
+  app.use('/api', optionalOwner);
   app.use('/api', apiRouter);
 
   app.use(notFoundHandler);

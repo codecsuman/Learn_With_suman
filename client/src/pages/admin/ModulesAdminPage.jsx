@@ -8,8 +8,9 @@ import ErrorState from '../../components/ErrorState.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { RowControls } from '../../components/admin/RowControls.jsx';
 import { SkeletonLine } from '../../components/LoadingState.jsx';
+import ContentStatusBadge from '../../components/learning/ContentStatusBadge.jsx';
 import { listModules } from '../../api/lms.js';
-import { createModule, deleteModule, reorderModules, updateModule } from '../../api/admin.js';
+import { createModule, deleteModule, reorderModules, setModulePublished, updateModule } from '../../api/admin.js';
 import { useApiResource } from '../../utilities/useApiResource.js';
 import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
@@ -51,6 +52,7 @@ export default function ModulesAdminPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [movingId, setMovingId] = useState(null);
+  const [publishingId, setPublishingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const createDuplicate = findDuplicate(modules, form.title, { valueKey: 'title' });
@@ -129,6 +131,19 @@ export default function ModulesAdminPage() {
     }
   };
 
+  const togglePublish = async (module) => {
+    setPublishingId(module.id);
+    setActionError(null);
+    try {
+      await setModulePublished(module.id, !module.published);
+      modulesQuery.reload();
+    } catch (requestError) {
+      setActionError(requestError);
+    } finally {
+      setPublishingId(null);
+    }
+  };
+
   const confirmDelete = async () => {
     if (!confirmTarget) return;
     setDeleting(true);
@@ -139,9 +154,13 @@ export default function ModulesAdminPage() {
       modulesQuery.reload();
       skillsQuery.reload();
     } catch (requestError) {
-      // Questions may have appeared since the list loaded. Close the dialog,
+      // State may have changed since the list loaded. Close the dialog,
       // refresh the counts, and report the authoritative server message.
-      if (requestError?.code === 'HAS_CHILDREN' || requestError?.status === 404) {
+      if (
+        requestError?.code === 'HAS_CHILDREN' ||
+        requestError?.code === 'UNPUBLISH_FIRST' ||
+        requestError?.status === 404
+      ) {
         setConfirmTarget(null);
         setDeleteError(null);
         setActionError(requestError);
@@ -160,7 +179,7 @@ export default function ModulesAdminPage() {
       <PageHeader
         eyebrow="Admin · Content"
         title="Modules"
-        description="Modules group questions inside a skill. Delete is disabled while a module still has questions; remove its questions first."
+        description="Modules group questions inside a skill/project. New modules start as Draft; learners see a module only after it, its project and its questions are published. Editing is always allowed. Unpublish before deleting; modules with questions or learner notes/marks cannot be deleted."
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={reloadAll} disabled={skillsQuery.loading || modulesQuery.loading}>
@@ -425,14 +444,18 @@ export default function ModulesAdminPage() {
                     ) : (
                       <div className="admin-row">
                         <div className="min-w-0 flex-1">
-                          <Link
-                            to={`/admin/questions?skillId=${skillId}&moduleId=${module.id}`}
-                            className="block truncate text-sm font-medium text-ink hover:text-accent"
-                          >
-                            {module.title}
-                          </Link>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Link
+                              to={`/admin/questions?skillId=${skillId}&moduleId=${module.id}`}
+                              className="truncate text-sm font-medium text-ink hover:text-accent"
+                            >
+                              {module.title}
+                            </Link>
+                            <ContentStatusBadge status={module.published ? 'published' : 'draft'} />
+                          </div>
                           <p className="mt-0.5 truncate text-xs text-muted">
                             {MODULE_TYPE_LABELS[module.type] ?? module.type} · {plural(module.questionCount, 'question')}
+                            {!module.published ? ' · Hidden from learners until published' : ''}
                           </p>
                         </div>
                         <Link
@@ -443,6 +466,8 @@ export default function ModulesAdminPage() {
                         </Link>
                         <RowControls
                           name={module.title}
+                          published={module.published}
+                          onTogglePublish={() => togglePublish(module)}
                           onUp={() => move(index, -1)}
                           onDown={() => move(index, 1)}
                           upDisabled={index === 0}
@@ -452,13 +477,15 @@ export default function ModulesAdminPage() {
                             setDeleteError(null);
                             setConfirmTarget(module);
                           }}
-                          deleteDisabled={module.questionCount > 0}
+                          deleteDisabled={module.published || module.questionCount > 0}
                           deleteDisabledReason={
-                            module.questionCount > 0
-                              ? `Delete unavailable: this module still has ${plural(module.questionCount, 'question')}. Remove its questions first.`
-                              : undefined
+                            module.published
+                              ? 'Delete unavailable: unpublish this module before deleting it.'
+                              : module.questionCount > 0
+                                ? `Delete unavailable: this module still has ${plural(module.questionCount, 'question')}. Remove its questions first.`
+                                : undefined
                           }
-                          busy={movingId === module.id}
+                          busy={movingId === module.id || publishingId === module.id}
                         />
                       </div>
                     )}
@@ -475,7 +502,7 @@ export default function ModulesAdminPage() {
         title="Delete this module?"
         message={
           confirmTarget
-            ? `"${confirmTarget.title}" will be permanently removed.${confirmTarget.questionCount > 0 ? ` It still has ${plural(confirmTarget.questionCount, 'question')}, so deletion will be refused until they are removed.` : ''}`
+            ? `"${confirmTarget.title}" will be permanently removed.${confirmTarget.questionCount > 0 ? ` It still has ${plural(confirmTarget.questionCount, 'question')}, so deletion is refused until they are removed.` : ''} If any learner has notes or marks on this module, deletion is blocked.`
             : ''
         }
         busy={deleting}

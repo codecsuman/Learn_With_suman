@@ -1,4 +1,6 @@
 import { NoteBoard } from '../models/NoteBoard.js';
+import { canAccessTopic } from '../services/publishService.js';
+import { notFound } from '../utils/httpError.js';
 import {
   validateNoteBoardKind,
   validateNoteBoardNotes,
@@ -16,6 +18,7 @@ const boardPayload = (board) => ({
 export async function getNoteBoard(req, res) {
   const kind = validateNoteBoardKind(req.params.kind);
   const topicId = validateNoteBoardTopicId(req.params.topicId);
+  if (!(await canAccessTopic(req, topicId))) throw notFound('That note board does not exist.');
 
   const board = await NoteBoard.findOne({
     ownerId: req.account.id,
@@ -30,6 +33,7 @@ export async function getNoteBoard(req, res) {
 export async function saveNoteBoard(req, res) {
   const kind = validateNoteBoardKind(req.params.kind);
   const topicId = validateNoteBoardTopicId(req.params.topicId);
+  if (!(await canAccessTopic(req, topicId))) throw notFound('That note board does not exist.');
   const notes = validateNoteBoardNotes(kind, req.body?.notes);
 
   const board = await NoteBoard.findOneAndUpdate(

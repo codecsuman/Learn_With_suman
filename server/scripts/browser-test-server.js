@@ -38,14 +38,14 @@ await Owner.create({ username, displayName: 'Browser Test Owner', passwordHash: 
 // A reusable color-settings account avoids exhausting the signup limiter in a full suite.
 const colorLearner = 'browser-colors-learner';
 await User.create({ username: colorLearner, displayName: 'Color Settings Student', passwordHash: await bcrypt.hash(password, 12) });
-const skill = await Skill.create({ name: 'Browser Java', description: 'Isolated responsive regression fixtures', order: 0 });
+const skill = await Skill.create({ name: 'Browser Java', description: 'Isolated responsive regression fixtures', order: 0, published: true });
 const modules = {};
 const questions = {};
 const code = 'class Example {\n    // ' + 'a long programming line '.repeat(20) + '\n    int value = 42;\n}\n';
 for (const type of ['qa', 'notes', 'cheatsheet', 'roadmap', 'prompt']) {
-  const module = await Module.create({ skillId: skill._id, title: `Browser ${type}`, type, order: Object.keys(modules).length });
+  const module = await Module.create({ skillId: skill._id, title: `Browser ${type}`, type, order: Object.keys(modules).length, published: true });
   modules[type] = String(module._id);
-  const question = await Question.create({ moduleId: module._id, title: `Browser ${type} example`, tags: ['java', 'browser'], answer: `<h2>Java example</h2><p>A lesson used only in browser tests.</p><pre><code class="language-java">${code}</code></pre><table><thead><tr>${Array.from({length:12},(_,i)=>`<th>Column ${i}</th>`).join('')}</tr></thead><tbody><tr>${Array.from({length:12},()=>'<td>Wide table content</td>').join('')}</tr></tbody></table><table><thead><tr><th>Topic</th><th>Importance</th></tr></thead><tbody><tr><td>Example topic</td><td>⭐⭐⭐⭐⭐</td></tr></tbody></table>`, order: 0 });
+  const question = await Question.create({ moduleId: module._id, title: `Browser ${type} example`, tags: ['java', 'browser'], answer: `<h2>Java example</h2><p>A lesson used only in browser tests.</p><pre><code class="language-java">${code}</code></pre><table><thead><tr>${Array.from({length:12},(_,i)=>`<th>Column ${i}</th>`).join('')}</tr></thead><tbody><tr>${Array.from({length:12},()=>'<td>Wide table content</td>').join('')}</tr></tbody></table><table><thead><tr><th>Topic</th><th>Importance</th></tr></thead><tbody><tr><td>Example topic</td><td>⭐⭐⭐⭐⭐</td></tr></tbody></table>`, order: 0, published: true });
   questions[type] = String(question._id);
 }
 await contentRegistry.refresh();

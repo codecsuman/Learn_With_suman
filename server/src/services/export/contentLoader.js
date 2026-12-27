@@ -5,6 +5,9 @@ import { Module } from '../../models/Module.js';
 import { Skill } from '../../models/Skill.js';
 import { badRequest, invalidId, notFound } from '../../utils/httpError.js';
 import { idOf, iso, isObjectId } from '../../utils/normalize.js';
+import { PUBLISHED_FILTER, isOwnerView } from '../publishService.js';
+
+const publishedOnly = (owner) => (owner ? {} : PUBLISHED_FILTER);
 
 export const EXPORT_SCOPES = ['question', 'module', 'skill'];
 
@@ -21,7 +24,8 @@ const questionShape = (question) => ({
  * One ordered content model for all three renderers.
  * Scope: question | module | skill. Never loads study data or the owner.
  */
-export async function loadExportContent(scope, id) {
+export async function loadExportContent(scope, id, reqOrOptions = {}) {
+  const owner = isOwnerView(reqOrOptions) || reqOrOptions?.owner === true;
   if (!EXPORT_SCOPES.includes(scope)) {
     throw badRequest(
       'UNSUPPORTED_SCOPE',
@@ -49,12 +53,15 @@ export async function loadExportContent(scope, id) {
   if (!isObjectId(id)) throw invalidId('id');
 
   if (scope === 'question') {
-    const question = await Question.findById(id).lean();
+    const question = await Question.findOne({ _id: id, ...publishedOnly(owner) }).lean();
     if (!question) throw notFound('That question does not exist.');
 
-    const module = await Module.findById(question.moduleId).lean();
+    const module = await Module.findOne({ _id: question.moduleId, ...publishedOnly(owner) }).lean();
     if (!module) throw notFound('The module for that question no longer exists.');
-    const skill = await Skill.findById(module.skillId).select('name').lean();
+    const skill = await Skill.findOne({ _id: module.skillId, ...publishedOnly(owner) })
+      .select('name')
+      .lean();
+    if (!owner && !skill) throw notFound('That question does not exist.');
 
     return {
       scope,
@@ -73,16 +80,17 @@ export async function loadExportContent(scope, id) {
   }
 
   if (scope === 'module') {
-    const module = await Module.findById(id).lean();
+    const module = await Module.findOne({ _id: id, ...publishedOnly(owner) }).lean();
     if (!module) throw notFound('That module does not exist.');
 
     const [skill, questions] = await Promise.all([
-      Skill.findById(module.skillId).select('name').lean(),
-      Question.find({ moduleId: module._id })
+      Skill.findOne({ _id: module.skillId, ...publishedOnly(owner) }).select('name').lean(),
+      Question.find({ moduleId: module._id, ...publishedOnly(owner) })
         .select('title answer tags order updatedAt')
         .sort({ order: 1, _id: 1 })
         .lean(),
     ]);
+    if (!owner && !skill) throw notFound('That module does not exist.');
 
     return {
       scope,
@@ -100,16 +108,19 @@ export async function loadExportContent(scope, id) {
     };
   }
 
-  const skill = await Skill.findById(id).lean();
+  const skill = await Skill.findOne({ _id: id, ...publishedOnly(owner) }).lean();
   if (!skill) throw notFound('That skill does not exist.');
 
-  const modules = await Module.find({ skillId: skill._id })
+  const modules = await Module.find({ skillId: skill._id, ...publishedOnly(owner) })
     .select('title type order')
     .sort({ order: 1, _id: 1 })
     .lean();
 
   const questions = modules.length
-    ? await Question.find({ moduleId: { $in: modules.map((module) => module._id) } })
+    ? await Question.find({
+        moduleId: { $in: modules.map((module) => module._id) },
+        ...publishedOnly(owner),
+      })
         .select('moduleId title answer tags order updatedAt')
         .sort({ moduleId: 1, order: 1, _id: 1 })
         .lean()

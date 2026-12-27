@@ -42,16 +42,21 @@ describe('GET /api/skills', () => {
   });
 
   test('orders by order then id and includes real counts', async () => {
-    const second = await Skill.create({ name: 'JavaScript', order: 2 });
-    const first = await Skill.create({ name: 'Java', order: 1, description: 'Core Java' });
+    const second = await Skill.create({ name: 'JavaScript', order: 2, published: true });
+    const first = await Skill.create({
+      name: 'Java',
+      order: 1,
+      description: 'Core Java',
+      published: true,
+    });
 
-    const javaModule = await Module.create({ skillId: first._id, title: 'Java Fundamentals', order: 1 });
-    const javaModule2 = await Module.create({ skillId: first._id, title: 'Collections', order: 2 });
-    await Module.create({ skillId: second._id, title: 'Async JS', order: 1 });
+    const javaModule = await Module.create({ skillId: first._id, title: 'Java Fundamentals', order: 1, published: true });
+    const javaModule2 = await Module.create({ skillId: first._id, title: 'Collections', order: 2, published: true });
+    await Module.create({ skillId: second._id, title: 'Async JS', order: 1, published: true });
 
-    await Question.create({ moduleId: javaModule._id, title: 'What is Java?', answer: '<p>Java</p>', order: 1 });
-    await Question.create({ moduleId: javaModule._id, title: 'What is a JVM?', answer: '<p>JVM</p>', order: 2 });
-    await Question.create({ moduleId: javaModule2._id, title: 'ArrayList vs LinkedList', answer: '<p>...</p>', order: 1 });
+    await Question.create({ moduleId: javaModule._id, title: 'What is Java?', answer: '<p>Java</p>', order: 1, published: true });
+    await Question.create({ moduleId: javaModule._id, title: 'What is a JVM?', answer: '<p>JVM</p>', order: 2, published: true });
+    await Question.create({ moduleId: javaModule2._id, title: 'ArrayList vs LinkedList', answer: '<p>...</p>', order: 1, published: true });
 
     const response = await request(app).get('/api/skills');
 
@@ -74,10 +79,10 @@ describe('GET /api/skills', () => {
 
 describe('GET /api/skills/:id', () => {
   test('returns the skill with its ordered modules', async () => {
-    const skill = await Skill.create({ name: 'Java', order: 1 });
-    const moduleB = await Module.create({ skillId: skill._id, title: 'Collections', order: 2 });
-    const moduleA = await Module.create({ skillId: skill._id, title: 'Java Fundamentals', order: 1 });
-    await Question.create({ moduleId: moduleA._id, title: 'What is Java?', answer: '<p>x</p>', order: 1 });
+    const skill = await Skill.create({ name: 'Java', order: 1, published: true });
+    const moduleB = await Module.create({ skillId: skill._id, title: 'Collections', order: 2, published: true });
+    const moduleA = await Module.create({ skillId: skill._id, title: 'Java Fundamentals', order: 1, published: true });
+    await Question.create({ moduleId: moduleA._id, title: 'What is Java?', answer: '<p>x</p>', order: 1, published: true });
 
     const response = await request(app).get(`/api/skills/${skill._id}`);
 
@@ -110,10 +115,10 @@ describe('GET /api/skills/:id', () => {
 
 describe('GET /api/modules', () => {
   test('filters by skillId and includes the skill name', async () => {
-    const java = await Skill.create({ name: 'Java', order: 1 });
-    const js = await Skill.create({ name: 'JavaScript', order: 2 });
-    await Module.create({ skillId: java._id, title: 'Java Fundamentals', order: 1 });
-    await Module.create({ skillId: js._id, title: 'Async JS', order: 1 });
+    const java = await Skill.create({ name: 'Java', order: 1, published: true });
+    const js = await Skill.create({ name: 'JavaScript', order: 2, published: true });
+    await Module.create({ skillId: java._id, title: 'Java Fundamentals', order: 1, published: true });
+    await Module.create({ skillId: js._id, title: 'Async JS', order: 1, published: true });
 
     const response = await request(app).get(`/api/modules?skillId=${java._id}`);
 
@@ -125,10 +130,10 @@ describe('GET /api/modules', () => {
   });
 
   test('returns all modules when no filter is given', async () => {
-    const java = await Skill.create({ name: 'Java' });
-    const js = await Skill.create({ name: 'JavaScript' });
-    await Module.create({ skillId: java._id, title: 'Java Fundamentals' });
-    await Module.create({ skillId: js._id, title: 'Async JS' });
+    const java = await Skill.create({ name: 'Java', published: true });
+    const js = await Skill.create({ name: 'JavaScript', published: true });
+    await Module.create({ skillId: java._id, title: 'Java Fundamentals', published: true });
+    await Module.create({ skillId: js._id, title: 'Async JS', published: true });
 
     const response = await request(app).get('/api/modules');
 
@@ -144,9 +149,9 @@ describe('GET /api/modules', () => {
   });
 
   test('detail read includes the question list without answers', async () => {
-    const skill = await Skill.create({ name: 'Java' });
-    const module = await Module.create({ skillId: skill._id, title: 'Java Fundamentals' });
-    await Question.create({ moduleId: module._id, title: 'What is Java?', answer: '<p>answer</p>', order: 1 });
+    const skill = await Skill.create({ name: 'Java', published: true });
+    const module = await Module.create({ skillId: skill._id, title: 'Java Fundamentals', published: true });
+    await Question.create({ moduleId: module._id, title: 'What is Java?', answer: '<p>answer</p>', order: 1, published: true });
 
     const response = await request(app).get(`/api/modules/${module._id}`);
 
@@ -160,11 +165,11 @@ describe('GET /api/modules', () => {
 
 describe('GET /api/questions', () => {
   test('filters by moduleId and omits answers from the list', async () => {
-    const skill = await Skill.create({ name: 'Java' });
-    const module = await Module.create({ skillId: skill._id, title: 'Java Fundamentals' });
-    const other = await Module.create({ skillId: skill._id, title: 'Collections' });
-    await Question.create({ moduleId: module._id, title: 'What is Java?', answer: '<p>a</p>', order: 1, tags: ['java'] });
-    await Question.create({ moduleId: other._id, title: 'ArrayList', answer: '<p>b</p>', order: 1 });
+    const skill = await Skill.create({ name: 'Java', published: true });
+    const module = await Module.create({ skillId: skill._id, title: 'Java Fundamentals', published: true });
+    const other = await Module.create({ skillId: skill._id, title: 'Collections', published: true });
+    await Question.create({ moduleId: module._id, title: 'What is Java?', answer: '<p>a</p>', order: 1, tags: ['java'], published: true });
+    await Question.create({ moduleId: other._id, title: 'ArrayList', answer: '<p>b</p>', order: 1, published: true });
 
     const response = await request(app).get(`/api/questions?moduleId=${module._id}`);
 
@@ -178,11 +183,11 @@ describe('GET /api/questions', () => {
   });
 
   test('detail read includes the answer, context and prev/next navigation', async () => {
-    const skill = await Skill.create({ name: 'Java' });
-    const module = await Module.create({ skillId: skill._id, title: 'Java Fundamentals' });
-    const first = await Question.create({ moduleId: module._id, title: 'First', answer: '<p>1</p>', order: 1 });
-    const second = await Question.create({ moduleId: module._id, title: 'Second', answer: '<p>2</p>', order: 2 });
-    const third = await Question.create({ moduleId: module._id, title: 'Third', answer: '<p>3</p>', order: 3 });
+    const skill = await Skill.create({ name: 'Java', published: true });
+    const module = await Module.create({ skillId: skill._id, title: 'Java Fundamentals', published: true });
+    const first = await Question.create({ moduleId: module._id, title: 'First', answer: '<p>1</p>', order: 1, published: true });
+    const second = await Question.create({ moduleId: module._id, title: 'Second', answer: '<p>2</p>', order: 2, published: true });
+    const third = await Question.create({ moduleId: module._id, title: 'Third', answer: '<p>3</p>', order: 3, published: true });
 
     const middle = await request(app).get(`/api/questions/${second._id}`);
     assert.equal(middle.status, 200);

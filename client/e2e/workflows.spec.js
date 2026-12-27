@@ -25,7 +25,8 @@ test('owner creates and edits content, learner study persists, then delete confi
   await ready(page, '/admin/skills');
   const seededDelete = page.getByRole('button', { name: 'Delete Browser Java', exact: true });
   await expect(seededDelete).toBeDisabled();
-  await expect(seededDelete).toHaveAttribute('title', /Delete unavailable.*5 modules/);
+  await expect(seededDelete).toHaveAttribute('title', /Delete unavailable.*unpublish this project/i);
+  await expect(page.getByRole('button', { name: 'Unpublish Browser Java', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'New skill', exact: true }).click();
   const skillName = 'Workflow skill';
   await page.locator('#skill-name').fill('  browser   JAVA ');

@@ -52,7 +52,7 @@ export async function exportContent(req, res) {
     );
   }
 
-  const content = await loadExportContent(scope, req.params.id);
+  const content = await loadExportContent(scope, req.params.id, { owner: Boolean(req.owner) });
   const meta = FORMAT_META[format];
   const buffer = await meta.render(content);
 

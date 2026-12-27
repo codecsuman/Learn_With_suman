@@ -72,6 +72,7 @@ export async function buildBackup(ownerId) {
         name: skill.name,
         description: skill.description ?? '',
         order: skill.order ?? 0,
+        published: skill.published !== false,
       })),
       modules: modules.map((module) => ({
         id: idOf(module._id),
@@ -79,6 +80,7 @@ export async function buildBackup(ownerId) {
         title: module.title,
         type: module.type ?? 'qa',
         order: module.order ?? 0,
+        published: module.published !== false,
       })),
       questions: questions.map((question) => ({
         id: idOf(question._id),
@@ -87,6 +89,7 @@ export async function buildBackup(ownerId) {
         answer: question.answer ?? '',
         tags: Array.isArray(question.tags) ? question.tags : [],
         order: question.order ?? 0,
+        published: question.published !== false,
       })),
       studyStates: studyStates.map((state) => ({
         questionId: idOf(state.questionId),
@@ -249,6 +252,10 @@ export function validateBackup(payload) {
       errors.push({ path: `${path}.name`, message: `Duplicate skill name "${name}".` });
       return;
     }
+    if (raw.published !== undefined && typeof raw.published !== 'boolean') {
+      errors.push({ path: `${path}.published`, message: 'published must be true or false.' });
+      return;
+    }
 
     skillKeys.add(key);
     skills.push({
@@ -256,6 +263,8 @@ export function validateBackup(payload) {
       name,
       description,
       order,
+      // Backups made before publishing existed restored as visible content.
+      published: raw.published === undefined ? true : raw.published,
       normalizedName: key,
     });
   });
@@ -306,6 +315,10 @@ export function validateBackup(payload) {
       errors.push({ path: `${path}.title`, message: `Duplicate module title "${title}" in this skill.` });
       return;
     }
+    if (raw.published !== undefined && typeof raw.published !== 'boolean') {
+      errors.push({ path: `${path}.published`, message: 'published must be true or false.' });
+      return;
+    }
 
     moduleKeys.add(key);
     modules.push({
@@ -314,6 +327,7 @@ export function validateBackup(payload) {
       title,
       type,
       order,
+      published: raw.published === undefined ? true : raw.published,
       normalizedTitle: normalizeKey(title),
     });
   });
@@ -382,6 +396,10 @@ export function validateBackup(payload) {
       errors.push({ path: `${path}.order`, message: 'Order must be a number.' });
       return;
     }
+    if (raw.published !== undefined && typeof raw.published !== 'boolean') {
+      errors.push({ path: `${path}.published`, message: 'published must be true or false.' });
+      return;
+    }
 
     questions.push({
       _id: raw.id,
@@ -390,6 +408,7 @@ export function validateBackup(payload) {
       answer,
       tags,
       order,
+      published: raw.published === undefined ? true : raw.published,
       normalizedTitle: normalizeKey(title),
     });
   });

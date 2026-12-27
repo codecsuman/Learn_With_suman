@@ -10,6 +10,15 @@ import { validationError } from '../utils/contentHelpers.js';
 import { idOf, isObjectId, iso } from '../utils/normalize.js';
 import { serializeStudyState } from '../utils/serialize.js';
 import {
+  PUBLISHED_FILTER,
+  assertQuestionAccessible,
+  canAccessModule,
+  isOwnerView,
+  visibleModuleIds,
+  visibleQuestionIds,
+  visibleSkillIds,
+} from '../services/publishService.js';
+import {
   articleContext,
   flattenPublishedHierarchy,
   isContentId,
@@ -46,15 +55,39 @@ function assertQuestionId(value) {
   return value;
 }
 
-async function assertQuestionExists(questionId) {
-  const exists = await Question.exists({ _id: questionId });
-  if (!exists) throw notFound('That question does not exist.');
+/** Unpublished questions are hidden from learners/guests; the owner keeps access. */
+async function assertQuestionExists(req, questionId) {
+  await assertQuestionAccessible(req, questionId);
+}
+
+/** Owner sees every question; learners/guests only questions with a published chain. */
+async function accessibleQuestionFilter(req) {
+  if (isOwnerView(req)) return {};
+  const moduleIds = await visibleModuleIds();
+  return { published: { $ne: false }, moduleId: { $in: moduleIds } };
+}
+
+async function allowedQuestionIdSet(req, questionIds) {
+  if (isOwnerView(req)) {
+    const rows = await Question.find({ _id: { $in: questionIds } }).select('_id').lean();
+    return new Set(rows.map((row) => String(row._id)));
+  }
+  const moduleIds = await visibleModuleIds();
+  if (moduleIds.length === 0) return new Set();
+  const rows = await Question.find({
+    _id: { $in: questionIds },
+    published: { $ne: false },
+    moduleId: { $in: moduleIds },
+  })
+    .select('_id')
+    .lean();
+  return new Set(rows.map((row) => String(row._id)));
 }
 
 /** GET /api/study/:questionId — current learner's (owner or guest) progress state. */
 export async function getStudyState(req, res) {
   const questionId = assertQuestionId(req.params.questionId);
-  await assertQuestionExists(questionId);
+  await assertQuestionExists(req, questionId);
 
   const scope = studyScope(req);
   const state = await scope.questionModel.findOne(scope.query({ questionId })).lean();
@@ -72,7 +105,7 @@ export async function setProgress(req, res) {
     });
   }
 
-  await assertQuestionExists(questionId);
+  await assertQuestionExists(req, questionId);
   const scope = studyScope(req);
 
   if (scope.kind === 'guest') {
@@ -148,11 +181,8 @@ export async function setProgressBulk(req, res) {
   }
 
   if (questionIds.length > 0) {
-    const existing = await Question.find({ _id: { $in: questionIds } })
-      .select('_id')
-      .lean();
-    const existingIds = new Set(existing.map((question) => String(question._id)));
-    if (questionIds.some((id) => !existingIds.has(id))) {
+    const allowedIds = await allowedQuestionIdSet(req, questionIds);
+    if (questionIds.some((id) => !allowedIds.has(id))) {
       throw notFound('One or more questions do not exist.');
     }
   }
@@ -273,7 +303,7 @@ export async function setFavorite(req, res) {
     });
   }
 
-  await assertQuestionExists(questionId);
+  await assertQuestionExists(req, questionId);
 
   const state = await StudyState.findOneAndUpdate(
     { ownerId: req.account.id, questionId },
@@ -303,7 +333,7 @@ export async function setNote(req, res) {
     );
   }
 
-  await assertQuestionExists(questionId);
+  await assertQuestionExists(req, questionId);
 
   const state = await StudyState.findOneAndUpdate(
     { ownerId: req.account.id, questionId },
@@ -356,9 +386,11 @@ export async function listFavorites(req, res) {
   const favoriteOrder = new Map(
     states.map((state, index) => [String(state.questionId), index]),
   );
+  const favoriteQuestionFilter = await accessibleQuestionFilter(req);
   const questions = states.length
     ? await Question.find({
         _id: { $in: states.map((state) => state.questionId) },
+        ...favoriteQuestionFilter,
       })
         .select('moduleId title tags answer updatedAt')
         .lean()
@@ -526,7 +558,7 @@ export async function setRevision(req, res) {
     );
   }
 
-  await assertQuestionExists(questionId);
+  await assertQuestionExists(req, questionId);
 
   const state = await StudyState.findOneAndUpdate(
     { ownerId: req.account.id, questionId },
@@ -585,17 +617,31 @@ export async function listRevisionCards(req, res) {
   };
 
   if (dbAllowed) {
+    const owner = isOwnerView(req);
     let skill = null;
     let module = null;
     let contradiction = false;
 
     if (filters.skillId !== null) {
-      skill = await Skill.findById(filters.skillId).select('name').lean();
+      skill = await Skill.findOne({
+        _id: filters.skillId,
+        ...(owner ? {} : PUBLISHED_FILTER),
+      })
+        .select('name')
+        .lean();
       if (!skill) throw notFound('That skill does not exist.');
     }
     if (filters.moduleId !== null) {
-      module = await Module.findById(filters.moduleId).select('title skillId type order').lean();
+      module = await Module.findOne({
+        _id: filters.moduleId,
+        ...(owner ? {} : PUBLISHED_FILTER),
+      })
+        .select('title skillId type order')
+        .lean();
       if (!module) throw notFound('That module does not exist.');
+      if (!owner && !(await canAccessModule(req, module._id))) {
+        throw notFound('That module does not exist.');
+      }
       if (skill && String(module.skillId) !== String(skill._id)) contradiction = true;
     }
 
@@ -604,7 +650,12 @@ export async function listRevisionCards(req, res) {
       if (module) {
         modules = [module];
       } else {
-        const moduleFilter = skill ? { skillId: skill._id } : {};
+        const allowedSkillIds = owner ? null : await visibleSkillIds();
+        const moduleFilter = skill
+          ? { skillId: skill._id, ...(owner ? {} : { published: { $ne: false } }) }
+          : owner
+            ? {}
+            : { skillId: { $in: allowedSkillIds }, published: { $ne: false } };
         modules = await Module.find(moduleFilter)
           .select('title skillId type order')
           .sort({ order: 1, _id: 1 })
@@ -613,7 +664,10 @@ export async function listRevisionCards(req, res) {
 
       if (modules.length > 0) {
         const moduleIds = modules.map((entry) => entry._id);
-        const questions = await Question.find({ moduleId: { $in: moduleIds } })
+        const questions = await Question.find({
+          moduleId: { $in: moduleIds },
+          ...(owner ? {} : PUBLISHED_FILTER),
+        })
           .select('moduleId title answer tags order updatedAt')
           .sort({ order: 1, _id: 1 })
           .lean();
@@ -758,7 +812,8 @@ export async function listRevisionCards(req, res) {
 /** GET /api/study/progress — real aggregate counts for the current learner. */
 export async function getProgress(req, res) {
   const scope = studyScope(req);
-  const [skills, modules, questions, doneStates, favoriteStates, contentProgress] = await Promise.all([
+  const owner = isOwnerView(req);
+  const [allSkills, allModules, allQuestions, doneStates, favoriteStates, contentProgress, allowedSkillIds, allowedModuleIds, allowedQuestionIds] = await Promise.all([
     Skill.find().select('name order').sort({ order: 1, _id: 1 }).lean(),
     Module.find().select('skillId title order').sort({ order: 1, _id: 1 }).lean(),
     Question.find().select('moduleId').lean(),
@@ -767,7 +822,19 @@ export async function getProgress(req, res) {
       ? StudyState.find({ ownerId: req.account.id, favorite: true }).select('questionId').lean()
       : Promise.resolve([]),
     loadContentProgress(scope),
+    owner ? Promise.resolve(null) : visibleSkillIds(),
+    owner ? Promise.resolve(null) : visibleModuleIds(),
+    owner ? Promise.resolve(null) : visibleQuestionIds(),
   ]);
+
+  const skillSet = owner ? null : new Set(allowedSkillIds.map(String));
+  const moduleSet = owner ? null : new Set(allowedModuleIds.map(String));
+  const questionSet = owner ? null : new Set(allowedQuestionIds.map(String));
+  const skills = skillSet ? allSkills.filter((skill) => skillSet.has(String(skill._id))) : allSkills;
+  const modules = moduleSet ? allModules.filter((module) => moduleSet.has(String(module._id))) : allModules;
+  const questions = questionSet
+    ? allQuestions.filter((question) => questionSet.has(String(question._id)))
+    : allQuestions;
 
   const doneIds = new Set(doneStates.map((state) => String(state.questionId)));
   const doneQuestionIds = questions

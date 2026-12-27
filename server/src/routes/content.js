@@ -5,6 +5,7 @@ import { contentRegistry, searchTextFor } from '../content/contentRegistry.js';
 import { buildContentTracker } from '../content/contentTracker.js';
 import { getContent, getContentById } from '../services/unifiedContentService.js';
 import { Question } from '../models/Question.js';
+import { visibleModuleIds } from '../services/publishService.js';
 import { validationError } from '../utils/contentHelpers.js';
 import { answerToPlainText, escapeRegExp, evaluateQuestion, searchTerms, SEARCH_QUERY_MAX_LENGTH, SEARCH_PAGE_MAX_LIMIT } from '../services/searchService.js';
 export const contentRouter = Router();
@@ -92,9 +93,16 @@ contentRouter.get('/', asyncHandler(async (req,res) => {
 
   await contentRegistry.refresh();
   const fileEntities = contentRegistry.list();
-  const dbQuestions = await Question.find({ $or: [{ title: candidateRegex }, { tags: candidateRegex }, { answer: candidateRegex }] })
-    .select('title answer moduleId tags order')
-    .lean();
+  const allowedModuleIds = await visibleModuleIds();
+  const dbQuestions = allowedModuleIds.length
+    ? await Question.find({
+        $or: [{ title: candidateRegex }, { tags: candidateRegex }, { answer: candidateRegex }],
+        published: { $ne: false },
+        moduleId: { $in: allowedModuleIds },
+      })
+        .select('title answer moduleId tags order published')
+        .lean()
+    : [];
 
   const matches = [];
   for (const entity of fileEntities) {
@@ -126,7 +134,7 @@ contentRouter.get('/', asyncHandler(async (req,res) => {
         kind: 'article',
         parentRef: String(question.moduleId),
         source: 'database',
-        published: true,
+        published: question.published !== false,
         capabilities: { editContent: true, deleteContent: true },
       },
     });

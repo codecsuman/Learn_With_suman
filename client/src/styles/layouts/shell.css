@@ -91,6 +91,12 @@
       transition: grid-template-columns 200ms ease;
     }
 
+    /* AdminShell reserves a fixed 250px sidebar; keep the grid track in sync
+       so the sidebar cannot spill into the main content column. */
+    .admin-shell.app-shell {
+      --app-sidebar-width: 15.625rem;
+    }
+
     .app-shell[data-sidebar='collapsed'] {
       --app-sidebar-width: 4.5rem;
     }
@@ -172,4 +178,12 @@
   .app-mobile-tab {
     transition: none;
   }
+}
+
+@media (min-width: 1024px) {
+  .admin-shell[data-sidebar='collapsed'] .app-sidebar .admin-nav-label,
+  .admin-shell[data-sidebar='collapsed'] .app-sidebar .space-y-4 > div > p,
+  .admin-shell[data-sidebar='collapsed'] .app-sidebar > .sidebar-content > div:first-child > a > span:last-child { display: none; }
+  .admin-shell[data-sidebar='collapsed'] .app-sidebar nav a { justify-content: center; padding-inline: 0; }
+  .admin-shell[data-sidebar='collapsed'] .sidebar-content { padding: 0.75rem; }
 }

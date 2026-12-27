@@ -71,18 +71,29 @@ beforeEach(async () => {
   await agent.post('/api/auth/login').send(credentials).expect(200);
 });
 
+// Release flows exercise learner-visible content, so these helpers publish new
+// items. Publishing/draft rules themselves are covered by contentPublishing tests.
 async function createSkill(name = 'Java', extra = {}) {
-  const response = await agent.post('/api/skills').send({ name, ...extra }).expect(201);
+  const response = await agent
+    .post('/api/skills')
+    .send({ name, published: true, ...extra })
+    .expect(201);
   return response.body.data.skill;
 }
 
 async function createModule(skillId, title, type = 'qa') {
-  const response = await agent.post('/api/modules').send({ skillId, title, type }).expect(201);
+  const response = await agent
+    .post('/api/modules')
+    .send({ skillId, title, type, published: true })
+    .expect(201);
   return response.body.data.module;
 }
 
 async function createQuestion(moduleId, body) {
-  const response = await agent.post('/api/questions').send({ moduleId, ...body }).expect(201);
+  const response = await agent
+    .post('/api/questions')
+    .send({ moduleId, published: true, ...body })
+    .expect(201);
   return response.body.data.question;
 }
 
@@ -385,6 +396,10 @@ describe('Release workflow — import, backup and restore', () => {
       importedQuestions.map((question) => question.title),
       ['First imported', 'Second imported'],
     );
+    // Imported questions start as drafts; publish them for public reads below.
+    for (const entry of importedQuestions) {
+      await agent.patch(`/api/questions/${entry.id}`).send({ published: true }).expect(200);
+    }
     const firstImported = importedQuestions[0];
     const firstRead = await request(app).get(`/api/questions/${firstImported.id}`).expect(200);
     assert.match(firstRead.body.data.question.answer, /<pre><code/);
@@ -441,7 +456,9 @@ describe('Release workflow — import, backup and restore', () => {
     assert.deepEqual(validation.body.data.counts, backup.counts);
     assert.equal(validation.body.data.replaceRequired, true);
 
-    // Change the database after the backup: delete an imported question and add a new one.
+    // Change the database after the backup: unpublish and delete an imported
+    // question (the owner's own study rows do not block), then add a new one.
+    await agent.patch(`/api/questions/${firstImported.id}`).send({ published: false }).expect(200);
     await agent.delete(`/api/questions/${firstImported.id}`).expect(204);
     const temporary = await createQuestion(qaModule.id, {
       title: 'Made after backup',
@@ -552,25 +569,35 @@ describe('Release workflow — API surface and guards', () => {
     const { skill, qaModule, q1 } = await seedLibrary();
     await agent.put(`/api/study/${q1.id}/favorite`).send({ favorite: true }).expect(200);
 
-    const blockedSkill = await agent.delete(`/api/skills/${skill.id}`).expect(409);
-    assert.equal(blockedSkill.body.error.code, 'HAS_CHILDREN');
-    const blockedModule = await agent.delete(`/api/modules/${qaModule.id}`).expect(409);
-    assert.equal(blockedModule.body.error.code, 'HAS_CHILDREN');
+    const noConfirm = await agent.delete(`/api/skills/${skill.id}`).expect(400);
+    assert.equal(noConfirm.body.error.code, 'CONFIRM_REQUIRED');
+    const publishedSkill = await agent
+      .delete(`/api/skills/${skill.id}?confirm=DELETE`)
+      .expect(409);
+    assert.equal(publishedSkill.body.error.code, 'UNPUBLISH_FIRST');
+    const publishedModule = await agent.delete(`/api/modules/${qaModule.id}`).expect(409);
+    assert.equal(publishedModule.body.error.code, 'UNPUBLISH_FIRST');
+    const publishedQuestion = await agent.delete(`/api/questions/${q1.id}`).expect(409);
+    assert.equal(publishedQuestion.body.error.code, 'UNPUBLISH_FIRST');
 
+    // Owner-only study rows are purged when the unpublished question is deleted.
+    await agent.patch(`/api/questions/${q1.id}`).send({ published: false }).expect(200);
     await agent.delete(`/api/questions/${q1.id}`).expect(204);
     await request(app).get(`/api/questions/${q1.id}`).expect(404);
     assert.equal(await StudyState.countDocuments({ questionId: q1.id }), 0);
     const progress = await agent.get('/api/study/progress').expect(200);
-    assert.ok(!progress.body.data.favoriteQuestionIds.includes(q1.id));
+    assert.ok(!progress.body.data.doneQuestionIds.includes(q1.id));
     const favorites = await agent.get('/api/study/favorites').expect(200);
     assert.ok(!favorites.body.data.results.some((entry) => entry.id === q1.id));
 
-    // Remaining question still blocks the module until it is removed too.
+    // Remaining questions still block the module until unpublished and removed.
     const remaining = await agent.get(`/api/questions?moduleId=${qaModule.id}`).expect(200);
     const remainingList = remaining.body.data.questions ?? remaining.body.data;
     for (const entry of remainingList) {
+      await agent.patch(`/api/questions/${entry.id}`).send({ published: false }).expect(200);
       await agent.delete(`/api/questions/${entry.id}`).expect(204);
     }
+    await agent.patch(`/api/modules/${qaModule.id}`).send({ published: false }).expect(200);
     await agent.delete(`/api/modules/${qaModule.id}`).expect(204);
 
     const promptModule = await Module.findOne({ type: 'prompt' }).lean();
@@ -579,11 +606,14 @@ describe('Release workflow — API surface and guards', () => {
       .expect(200);
     const promptList = promptItems.body.data.questions ?? promptItems.body.data;
     for (const entry of promptList) {
+      await agent.patch(`/api/questions/${entry.id}`).send({ published: false }).expect(200);
       await agent.delete(`/api/questions/${entry.id}`).expect(204);
     }
+    await agent.patch(`/api/modules/${promptModule._id}`).send({ published: false }).expect(200);
     await agent.delete(`/api/modules/${promptModule._id}`).expect(204);
     assert.equal(await Module.countDocuments(), 0);
-    const beforeDelete = await agent.delete(`/api/skills/${skill.id}`).expect(204);
+    await agent.patch(`/api/skills/${skill.id}`).send({ published: false }).expect(200);
+    const beforeDelete = await agent.delete(`/api/skills/${skill.id}?confirm=DELETE`).expect(204);
     assert.equal(beforeDelete.status, 204);
     assert.equal(await Skill.countDocuments(), 0);
     assert.equal(await Question.countDocuments(), 0);
