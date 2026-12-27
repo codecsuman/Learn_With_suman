@@ -61,3 +61,69 @@ export function isMarkableTopic(entity) {
 export function markableTopicIds(id, children) {
   return descendantsOf(id, children).filter(isMarkableTopic).map((entity) => entity.id);
 }
+
+/** Articles owned by one module, including topics nested under group containers. */
+export function moduleArticles(moduleId, children) {
+  const result = [];
+  const visited = new Set([moduleId]);
+  const visit = (id) => {
+    for (const child of children.get(id) ?? []) {
+      if (visited.has(child.id)) continue;
+      visited.add(child.id);
+      if (child.kind === 'article') result.push(child);
+      else if (child.kind === 'group') visit(child.id);
+    }
+  };
+  visit(moduleId);
+  return result;
+}
+
+export function matchesEntityQuery(entity, normalizedQuery) {
+  if (!normalizedQuery) return true;
+  return `${entity?.title ?? ''} ${entity?.topicGroup ?? ''} ${entity?.leetcode ?? ''}`
+    .toLowerCase()
+    .includes(normalizedQuery);
+}
+
+export function subtreeMatchesQuery(id, children, normalizedQuery, visited = new Set()) {
+  if (visited.has(id)) return false;
+  visited.add(id);
+  return (children.get(id) ?? []).some(
+    (row) =>
+      matchesEntityQuery(row, normalizedQuery) ||
+      subtreeMatchesQuery(row.id, children, normalizedQuery, visited),
+  );
+}
+
+/**
+ * Children shown under a container for a search query. A matching container
+ * reveals its whole subtree; a matching descendant keeps its ancestor branches.
+ */
+export function visibleChildrenForQuery(entity, children, normalizedQuery) {
+  const rows = children.get(entity.id) ?? [];
+  if (!normalizedQuery || matchesEntityQuery(entity, normalizedQuery)) return rows;
+  return rows.filter(
+    (row) =>
+      matchesEntityQuery(row, normalizedQuery) ||
+      subtreeMatchesQuery(row.id, children, normalizedQuery),
+  );
+}
+
+/** Articles rendered below an entity under the current search filter. */
+export function visibleArticlesForQuery(entity, children, normalizedQuery, visited = new Set()) {
+  if (visited.has(entity.id)) return [];
+  if (!normalizedQuery || matchesEntityQuery(entity, normalizedQuery)) {
+    return descendantsOf(entity.id, children).filter((child) => child.kind === 'article');
+  }
+  const nextVisited = new Set(visited).add(entity.id);
+  return (children.get(entity.id) ?? []).flatMap((row) => {
+    if (row.kind === 'article') {
+      return matchesEntityQuery(row, normalizedQuery) ? [row] : [];
+    }
+    if (row.kind !== 'module' && row.kind !== 'group') return [];
+    return matchesEntityQuery(row, normalizedQuery) ||
+      subtreeMatchesQuery(row.id, children, normalizedQuery)
+      ? visibleArticlesForQuery(row, children, normalizedQuery, nextVisited)
+      : [];
+  });
+}

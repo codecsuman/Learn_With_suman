@@ -277,7 +277,7 @@ Full feature reference: [`docs/account-settings-and-backgrounds.md`](./docs/acco
 
 - Server responses are JSON envelopes: success `{ data: ... }`, error `{ error: { code, message, details? } }`.
 - Client API modules unwrap `response.data.data`.
-- Every fetched region is expected to render loading, error-with-retry, empty and data states (`useApiResource` provides `loading`, `error`, `data`, `reload`).
+- Every fetched region is expected to render loading, error-with-retry, empty and data states (`useApiResource` provides `loading`, `error`, `data`, `reload`). When the fetcher's dependency values change, the hook clears the previous resource's data while loading the new identity; calling `reload()` for the same dependencies keeps the current data mounted during the refresh.
 
 ---
 
@@ -305,7 +305,7 @@ Full feature reference: [`docs/account-settings-and-backgrounds.md`](./docs/acco
 
 - Lesson answers are stored/rendered as sanitised HTML (file Markdown is converted); sanitisation happens on the server (`answerSanitizer.js`) and the client renders through `AnswerRenderer`.
 - Syntax highlighting is lazy (`highlightCode` utility imports language support only as needed) and the code container remains independently dark in both themes.
-- Client tree helpers (`contentTree.js`) derive descendants, modules and counts for course overview, study selection and Content Manager.
+- Client tree helpers (`contentTree.js`) derive descendants, modules and counts for course overview, study selection and Content Manager. `moduleArticles` collects module topics through supported `group` containers; `visibleChildrenForQuery`/`visibleArticlesForQuery` implement syllabus search semantics: a matching container reveals its full subtree, while a matching descendant keeps its ancestor containers visible. Course overview lists modules without a parent part in an `Other modules` section when parts exist, and module cards/counts include group-nested topics.
 
 ---
 
@@ -332,17 +332,21 @@ Full feature reference: [`docs/account-settings-and-backgrounds.md`](./docs/acco
 - Content/studio pages (`ContentManagerPage`, `AdminImportPage`, `AdminBackupPage`, editor screens) use owner-only data from `/api/content/owner*`, `/api/import*`, `/api/backup*`.
 - `AdminDashboardPage` shows real counts from the database/content report; there are no hardcoded statistics.
 - The admin dashboard also lists file-backed code courses from `/api/content/owner` as read-only cards. Opening one goes to the normal learner route so owner study tools (progress, favorites, notes) work unchanged; file courses expose no Admin edit/delete controls, and database write routes reject `file:` ids.
+- `SkillsAdminPage` and `ModulesAdminPage` disable the delete control while the row reports children (`moduleCount > 0` / `questionCount > 0`) and expose the reason via tooltip/title and page copy. The server remains authoritative: if children appear after the list loaded, a `409 HAS_CHILDREN` response closes the confirm dialog, shows a page-level error and reloads counts (a `404` is handled the same way).
+- Skill/module create and edit forms flag normalized duplicates client-side using the same NFKC + whitespace-collapse + lowercase key as the server (`utilities/validation.js`), show an inline error and disable submit. Server `409 DUPLICATE` validation remains authoritative.
+- `deleteQuestion` cascades that question's `StudyState`, `GuestStudyState` and `NoteBoard` rows keyed by its id (all note-board kinds for the topic); other topics' note boards remain untouched.
+- `QuestionsAdminPage` renders module loading skeletons and error/retry states, resets/clamps pagination when the selected module changes or loses a page after deletion, and links to the editor with `skillId` + `moduleId`. `QuestionEditorPage` honors requested `skillId`/`moduleId` query defaults for new questions and preserves both in back/cancel navigation.
 
 ### 10.2 Import, export, backup
 
-- **Import (`/api/import`)** — owner-only question import through `importController.js` / `importService.js`: `POST /api/import/preview` and `POST /api/import/commit`. Accepts `json`, `markdown` or `text` input (max 500 rows / 500,000 characters), validates every row before touching Mongoose and returns row errors for correction.
+- **Import (`/api/import`)** — owner-only question import through `importController.js` / `importService.js`: `POST /api/import/preview` and `POST /api/import/commit`. Accepts `json`, `markdown` or `text` input (max 500 rows / 500,000 characters), validates every row before touching Mongoose and returns row errors for correction. A successful commit reloads the shared skills/modules resources so destination counts update immediately.
 - **Exports (`/api/exports`)** — public read-only `GET /api/exports/:scope/:id?format=pdf|docx|pptx` for published learner content (skills/modules/questions), rendered by `exportController.js` and the PDFKit/docx/pptxgenjs renderers. Exports never include private notes or study state.
-- **Backup (`/api/backup`)** — owner-only through `backupController.js` / `backupService.js`: `GET /api/backup/export`, `POST /api/backup/validate` (dry run) and `POST /api/backup/restore` (requires `REPLACE` confirmation and writes a pre-restore safety snapshot). A backup contains skills/modules/questions plus the owner's database `studyStates` and optional file-article `contentStudyStates`; it never contains owners, password hashes or tokens. Safety snapshots/backups stay under the git-ignored `server/backups/`.
+- **Backup (`/api/backup`)** — owner-only through `backupController.js` / `backupService.js`: `GET /api/backup/export`, `POST /api/backup/validate` (dry run) and `POST /api/backup/restore` (requires `REPLACE` confirmation and writes a pre-restore safety snapshot). A backup contains skills/modules/questions plus the owner's database `studyStates`, optional file-article `contentStudyStates` and optional sticky/side `noteBoards` (validated with the same rules as `/api/study/boards`, with no account ids); it never contains owners, password hashes, tokens or other accounts' private state. Restore replaces content and only the owner's study state/note boards, leaving learner accounts' rows untouched, and validates optional note boards with the shared `noteBoardService.js` helpers. Safety snapshots/backups stay under the git-ignored `server/backups/`. After a successful restore, `AdminBackupPage` reloads `SkillsContext` and refreshes `StudyContext` progress so mounted pages do not keep pre-restore data; its count grids/results include optional article study states and note boards.
 - **Backups before destructive work:** `mongodump` and owner JSON export per `docs/agents.md`; never delete/reset the real `lms` or production database.
 
 ### 10.3 Question editor
 
-- `QuestionEditorPage` loads via `/api/content/owner/:id`/question APIs, uses lazy `RichTextEditor` (TipTap) and saves through owner-only question routes. Editor-specific styles live in `styles/admin/editor.css`.
+- `QuestionEditorPage` loads via `/api/content/owner/:id`/question APIs, uses lazy `RichTextEditor` (TipTap) and saves through owner-only question routes. New-question links pass the selected `skillId` and `moduleId`; back/cancel return to `/admin/questions?skillId=…&moduleId=…` so editing in a non-first skill keeps the list context. Editor-specific styles live in `styles/admin/editor.css`.
 
 ---
 

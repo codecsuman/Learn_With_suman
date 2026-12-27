@@ -13,6 +13,7 @@ import { createSkill, deleteSkill, reorderSkills, updateSkill } from '../../api/
 import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { plural } from '../../utilities/format.js';
+import { findDuplicate } from '../../utilities/validation.js';
 
 const inputClass =
   'mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60';
@@ -35,8 +36,15 @@ export default function SkillsAdminPage() {
   const [movingId, setMovingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
+  const createDuplicate = findDuplicate(skills, form.name, { valueKey: 'name' });
+  const editDuplicate = findDuplicate(skills, editForm.name, {
+    valueKey: 'name',
+    excludeId: editingId,
+  });
+
   const submitCreate = async (event) => {
     event.preventDefault();
+    if (createDuplicate) return;
     setSaving(true);
     setFormError(null);
     try {
@@ -59,6 +67,7 @@ export default function SkillsAdminPage() {
 
   const submitEdit = async (event) => {
     event.preventDefault();
+    if (editDuplicate) return;
     setSaving(true);
     setActionError(null);
     try {
@@ -90,6 +99,7 @@ export default function SkillsAdminPage() {
   };
 
   const confirmDelete = async () => {
+    if (!confirmTarget) return;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -97,6 +107,15 @@ export default function SkillsAdminPage() {
       setConfirmTarget(null);
       reload();
     } catch (requestError) {
+      // Children may have appeared since the list loaded. Close the dialog,
+      // refresh the counts, and report the authoritative server message.
+      if (requestError?.code === 'HAS_CHILDREN' || requestError?.status === 404) {
+        setConfirmTarget(null);
+        setDeleteError(null);
+        setActionError(requestError);
+        reload();
+        return;
+      }
       setDeleteError(messageFor(requestError));
     } finally {
       setDeleting(false);
@@ -108,7 +127,7 @@ export default function SkillsAdminPage() {
       <PageHeader
         eyebrow="Admin · Content"
         title="Skills"
-        description="Skills are the top level of the library. A skill can only be deleted once it has no modules."
+        description="Skills are the top level of the library. Delete is disabled while a skill still has modules; remove its modules first."
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
@@ -153,8 +172,15 @@ export default function SkillsAdminPage() {
                 required
                 autoFocus
                 placeholder="Java"
+                aria-invalid={Boolean(createDuplicate) || undefined}
+                aria-describedby={createDuplicate ? 'skill-name-duplicate' : undefined}
                 className={inputClass}
               />
+              {createDuplicate && (
+                <p id="skill-name-duplicate" role="alert" className="mt-1.5 text-xs text-danger">
+                  A skill with this name already exists.
+                </p>
+              )}
             </div>
             <div>
               <label htmlFor="skill-description" className="block text-sm font-medium text-ink">
@@ -178,7 +204,7 @@ export default function SkillsAdminPage() {
           )}
 
           <div className="mt-4 flex gap-2">
-            <Button type="submit" size="sm" disabled={saving || !form.name.trim()}>
+            <Button type="submit" size="sm" disabled={saving || !form.name.trim() || Boolean(createDuplicate)}>
               {saving ? (
                 <>
                   <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -253,8 +279,19 @@ export default function SkillsAdminPage() {
                           onChange={(event) => setEditForm({ ...editForm, name: event.target.value })}
                           maxLength={120}
                           required
+                          aria-invalid={Boolean(editDuplicate) || undefined}
+                          aria-describedby={editDuplicate ? `edit-name-duplicate-${skill.id}` : undefined}
                           className={inputClass}
                         />
+                        {editDuplicate && (
+                          <p
+                            id={`edit-name-duplicate-${skill.id}`}
+                            role="alert"
+                            className="mt-1.5 text-xs text-danger"
+                          >
+                            A skill with this name already exists.
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label htmlFor={`edit-description-${skill.id}`} className="block text-xs font-medium text-ink">
@@ -270,7 +307,7 @@ export default function SkillsAdminPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-1">
-                      <Button type="submit" size="sm" disabled={saving || !editForm.name.trim()}>
+                      <Button type="submit" size="sm" disabled={saving || !editForm.name.trim() || Boolean(editDuplicate)}>
                         Save
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
@@ -303,6 +340,12 @@ export default function SkillsAdminPage() {
                         setDeleteError(null);
                         setConfirmTarget(skill);
                       }}
+                      deleteDisabled={skill.moduleCount > 0}
+                      deleteDisabledReason={
+                        skill.moduleCount > 0
+                          ? `Delete unavailable: this skill still has ${plural(skill.moduleCount, 'module')}. Remove its modules first.`
+                          : undefined
+                      }
                       busy={movingId === skill.id}
                     />
                   </div>
@@ -318,7 +361,7 @@ export default function SkillsAdminPage() {
         title="Delete this skill?"
         message={
           confirmTarget
-            ? `"${confirmTarget.name}" will be permanently removed. This only works when it has no modules.`
+            ? `"${confirmTarget.name}" will be permanently removed.${confirmTarget.moduleCount > 0 ? ` It still has ${plural(confirmTarget.moduleCount, 'module')}, so deletion will be refused until they are removed.` : ''}`
             : ''
         }
         busy={deleting}

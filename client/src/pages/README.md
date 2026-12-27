@@ -66,7 +66,9 @@ Every fetched region follows the same four states:
 4. **data** — the rendered content.
 
 All data access goes through `useApiResource` plus an `api/*` module; components never call
-`fetch` directly.
+`fetch` directly. When fetcher dependencies change, `useApiResource` clears the previous
+resource's data so a new skill/module selection cannot briefly show stale rows; a
+same-dependency `reload()` keeps current data visible while refreshing.
 
 ---
 
@@ -152,7 +154,9 @@ The same component renders three views depending on the route params.
 - **Data:** `listContent()` (public) or `listOwnerContent()` when signed in as owner;
   `useStudy().progress`.
 - **Tree helpers:** `buildTree(entities)` builds `byId` and `children` maps sorted by `order`;
-  `descendantsOf(id, children)` recursively flattens a course subtree.
+  `descendantsOf(id, children)` recursively flattens a course subtree; `moduleArticles`
+  collects topics through supported `group` containers; `visibleChildrenForQuery` /
+  `visibleArticlesForQuery` implement syllabus search visibility and filtered counts.
 - **Header:** `PageHeader` eyebrow `Learn`, title `Courses`, action link **Revision mode**
   (`/revision`).
 - **Stat row:** Courses, Modules, Planned topics, Published topics.
@@ -186,8 +190,14 @@ The same component renders three views depending on the route params.
   `ExportMenu`.
 - **Outline state notices:** messages for `outlineStatus === 'awaiting-topic-roadmap'` and
   `outlineStatus === 'partial-source-imported'`.
-- **Module groups:** grouped by `part` when parts exist; each module card lists its topic rows
-  with `ContentStatusBadge` for locked/draft topics, or says material is not supplied yet.
+- **Module groups:** grouped by `part` when parts exist; modules directly under the skill
+  that belong to no part stay visible in an `Other modules` section. Each module card lists
+  its topic rows (including topics nested under supported `group` containers) with
+  `ContentStatusBadge` for locked/draft topics, or says material is not supplied yet.
+- **Syllabus search:** matching a container shows its full visible subtree; matching a
+  nested topic keeps its ancestor containers visible. Module lesson counts include topics
+  under `group` containers and reflect the active filter; valid nested lists use `<ul>`
+  structure and group/part empty states explain whether material is absent or filtered.
 - **Empty state:** `No modules yet` when the course has no modules.
 
 ### 3.3 Article reader (`/courses/:courseId/articles/:articleId`)

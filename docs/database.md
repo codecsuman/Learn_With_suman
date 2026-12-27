@@ -129,7 +129,9 @@ Separate collections keep signed-out browser progress isolated from owner-only s
 Guests only have `done`: unchecking deletes the row instead of leaving an empty state, so the owner’s
 `GET /api/admin/guests` list only includes browsers with actual completed items. `DELETE
 /api/admin/guests/:guestId/progress` removes both kinds of rows for one guest. Question deletion cascades
-`gueststudystates`; owner backup export/restore remains owner-state-only and does not include guest rows.
+`gueststudystates`, owner `studystates` and `noteboards` rows whose `topicId` matches the question id;
+owner backup export/restore includes the owner's own study rows and note boards, preserves other accounts'
+private rows, and does not include guest rows.
 
 ### 2.5 `owners` (Phase 2 — implemented)
 
@@ -257,7 +259,7 @@ bodies into MongoDB; only private file-article study state is stored in `content
 | Favorites (Phase 9) | owner's `favorite: true` states sorted by `updatedAt`, then `Question.find({ _id: { $in } })`; optional `q` filtered with the same plain-text service rules; capped at 100 |
 | Revision (Phase 11) | modules in scope (skill/module filter) → questions in `order` → owner's `revisionResult`/`lastReviewedAt` states; `scope=review` keeps only `review` cards |
 | Export (Phase 5) | same ordered reads as the learner pages (question → module + skill; module → skill + questions; skill → modules + questions), never `studystates` or `owners` |
-| Backup (Phase 7 + hybrid study) | full `find().sort(...)` of skills, modules, questions and the owner's `studystates`, plus optional `contentstudystates`; restore validates and clears/reinserts the database collections (including file study state when present) parents → children with original ids; pre-restore safety snapshot is written first |
+| Backup (Phase 7 + hybrid study) | full `find().sort(...)` of skills, modules, questions and the owner's `studystates`, plus optional `contentstudystates` and `noteboards`; restore validates and replaces content plus only the owner's private state (learners' rows stay intact), parents → children with original ids; pre-restore safety snapshot is written first |
 | Import (Phase 12) | reads existing normalized titles in the destination module for duplicate detection; `insertMany` of sanitised new questions appended after `max(order)` |
 | Prompt library (Phase 13) | `modules.find({type:'prompt'})` → `questions.find({moduleId:{$in}})` ordered by module then item order; title filter + tag facet/filter done in Node; `plainText` derived per returned item; capped at 200 with real `total`; read-only, never touches `studystates` |
 
@@ -282,8 +284,9 @@ bodies into MongoDB; only private file-article study state is stored in `content
 2. `moduleId` must reference an existing module → same rule.
 3. Deleting a skill with modules → `409 HAS_CHILDREN` with the real count; nothing is deleted.
 4. Deleting a module with questions → `409 HAS_CHILDREN` with the real count; nothing is deleted.
-5. Deleting a question removes that question's `studystates` (owner study data for it) in the same request,
-   and the admin UI asks for the exact title before confirming.
+5. Deleting a question removes that question's `studystates` (owner study data), `gueststudystates`
+   (anonymous checkbox state) and `noteboards` rows keyed by `topicId` in the same request; the admin UI
+   asks for the exact title before confirming.
 6. Creating a record without `order` appends it (`max(order)+1`); a reorder PATCH must list every sibling
    exactly once (`400 INVALID_ORDER` otherwise) and rewrites `order` to the array index.
 7. Orphan records are reported by the backup validator (Phase 7) and never silently repaired.
@@ -306,16 +309,17 @@ migration is run against `lms` without a verified `mongodump` backup.
 
 | Layer | What | Where |
 | --- | --- | --- |
-| App JSON export/restore | Versioned logical backup (`learn-with-suman-backup`, schema 1) with skills, modules, questions, database study state and optional file-article `contentStudyStates`; **excludes** owners/users, password hashes, sessions, account preferences, avatars and guest rows | Downloaded from `/admin/backup`; pre-restore safety snapshots written to `server/backups/pre-restore-<timestamp>.json` (git-ignored) |
+| App JSON export/restore | Versioned logical backup (`learn-with-suman-backup`, schema 1) with skills, modules, questions, the owner's database study state, optional file-article `contentStudyStates` and optional sticky/side `noteBoards`; **excludes** owners/users, password hashes, sessions, account preferences, avatars, guest rows and other accounts' private state | Downloaded from `/admin/backup`; pre-restore safety snapshots written to `server/backups/pre-restore-<timestamp>.json` (git-ignored) |
 | Personal account export | Logged-in owner/learner's own `version`, `exportedAt`, `kind`, profile, question/article study rows, note boards and preferences; no password hash, tokens or avatar bytes; `Cache-Control: no-store` | Downloaded from Settings → Data and Privacy; not a full disaster-recovery backup |
 | `mongodump` | Binary BSON dump (optional, documented; not installed on this machine). Includes `accountpreferences`/`accountavatars` along with every other collection when run against the database | `server/backups/dump-<timestamp>/` (git-ignored) |
 | Off-device copy | Manual copy of the backup folder | Another drive / cloud drive chosen by the owner |
 
-Restore replaces all skills, modules, questions and the owner's study state (and optional
-`contentStudyStates`) in one confirmed operation: the server validates the whole file, requires
-`confirm: "REPLACE"`, writes a pre-restore safety snapshot (`BACKUP_DIR`, default `server/backups/`) and
-then clears and re-inserts with original ids preserved and answers re-sanitised. Older backups without
-`contentStudyStates` remain valid. If an insert fails mid-restore it clears and re-inserts the previous
+Restore replaces all skills, modules, questions plus the owner's study state, optional
+`contentStudyStates` and optional note boards in one confirmed operation: the server validates the whole
+file, requires `confirm: "REPLACE"`, writes a pre-restore safety snapshot (`BACKUP_DIR`, default
+`server/backups/`) and then clears and re-inserts with original ids preserved and answers re-sanitised.
+Other accounts' study state and note boards are not touched. Older backups without `contentStudyStates` or
+`noteBoards` remain valid. If an insert fails mid-restore it restores the previous content and owner
 snapshot (best effort — there are no multi-document transactions). For a full binary restore, restore into
 `lms_restore` first, verify counts, then switch `MONGODB_URI`.
 

@@ -39,7 +39,7 @@ If the response shape changes, change `api/client.js` and the affected page toge
 | `context/AuthContext.jsx` | Session discovery, sign-in/out, default `X-LWS-Account` header, storage/account-change re-checks |
 | `context/PreferencesContext.jsx` | Hydrates account/device pref caches, debounces account saves with optimistic revisions, conflict resolution, root preference attributes, theme bridge |
 | `context/ThemeContext.jsx` | Selected `light`/`dark`/`system` mode, resolved theme class, OS `prefers-color-scheme` listener, `lms:theme-selected` event |
-| `utilities/useApiResource.js` | `{ data, error, loading, reload }` with abort + retry |
+| `utilities/useApiResource.js` | `{ data, error, loading, reload }` with abort + retry; clears stale data when dependencies change and keeps it on same-dependency reload |
 | `utilities/apiMessages.js` | Turns `ApiError.details.fields` into one readable form message |
 | `utilities/highlightCode.js` | Lazy `highlight.js` wrapper for fenced code (supported language list, escaping, plaintext fallback) |
 | `utilities/themeStorage.js` | `lms-theme` get/set/apply contract shared with `index.html` pre-paint script (`light`/`dark`/`system`) |
@@ -81,7 +81,7 @@ use the `api/account.js` module and contexts instead of raw Axios.
 | Admin modules | `/admin/modules?skillId=` | `GET /api/skills`, `GET /api/modules?skillId=`, module writes + reorder |
 | Admin questions | `/admin/questions?skillId=&moduleId=` | skills/modules + `GET /api/questions?moduleId=`, delete + reorder |
 | Question editor | `/admin/questions/new`, `/admin/questions/:id/edit` | `GET /api/skills`, `GET /api/modules`, `GET /api/questions/:id`, `POST /api/questions`, `PATCH /api/questions/:id` |
-| Admin import / backup | `/admin/import`, `/admin/backup` | `/api/import/*`, `/api/backup/*` (owner only; backup includes optional `contentStudyStates`) |
+| Admin import / backup | `/admin/import`, `/admin/backup` | `/api/import/*`, `/api/backup/*` (owner only; backup includes optional `contentStudyStates` and `noteBoards`, and restore preserves learner accounts' private state) |
 | Admin API status | `/admin/api` | `GET /api/admin/system` (owner only) |
 | Health chip | footer/sidebar | `GET /api/health` |
 | Not found | any unknown | `404` → `NotFoundPage` / admin 404 block |
@@ -109,8 +109,8 @@ search without filling the back stack with every keystroke.
 | `429 TOO_MANY_ATTEMPTS` | Inline message with the wait hint (no Retry loop) |
 | `429 RATE_LIMITED` | Sensitive account action limit message (15/15 min/account); no automatic retry loop |
 | `503 AUTH_NOT_CONFIGURED` | Inline message telling you to set `JWT_SECRET` in `server/.env` |
-| `409 DUPLICATE` / `409 USERNAME_TAKEN` | Inline form error using `details.fields` (content duplicate vs registration username) |
-| `409 HAS_CHILDREN` | Confirm dialog stays open and shows the server message; nothing is deleted |
+| `409 DUPLICATE` / `409 USERNAME_TAKEN` | Inline form error using `details.fields` (content duplicate vs registration username); skill/module forms also pre-check normalized duplicates and disable submit |
+| `409 HAS_CHILDREN` | Delete is disabled while child counts are known; a race closes the confirm dialog, shows a page-level alert with the server message and reloads counts; nothing is deleted |
 
 No error is shown as a raw JSON dump or a stack trace.
 
@@ -121,10 +121,13 @@ No error is shown as a raw JSON dump or a stack trace.
   demand at most once every two seconds (mtime/size cache) and has no filesystem watcher or push refresh;
   use the Content Manager's Reload/validate or refresh the page after editing files on disk.
 - After any write, the admin reloads every affected list (skill counts, module list, question list) so the
-  screen never shows a stale count. The learner view always fetches fresh. Study writes are server-first;
-  the client updates after the successful response and increments `favoriteTick` for affected lists.
-- `useApiResource` aborts the previous request when dependencies change, so a slow response cannot
-  overwrite a newer one.
+  screen never shows a stale count; import commits reload skills/modules, and backup restores refresh the
+  shared skills and study-progress providers. The learner view always fetches fresh. Study writes are
+  server-first; the client updates after the successful response and increments `favoriteTick` for
+  affected lists.
+- `useApiResource` aborts the previous request when dependencies change and clears the previous resource's
+  data while the new identity loads, so a slow response or previous skill/module cannot leave stale rows on
+  screen. Same-dependency `reload()` retains current data during the refresh.
 - Content is not persisted client-side. Non-content browser storage is limited to UI/account state:
   `lms-theme` (`light`/`dark`/`system`), `lms-sidebar-collapsed`, `lws-split-width`, validated
   account/device preference caches under `lws-preferences:v1:*`, and per-tab dirty drafts in

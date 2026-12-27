@@ -13,7 +13,14 @@ import ContentStatusBadge from '../learning/ContentStatusBadge.jsx';
 import StudyDoneCheckbox from '../StudyDoneCheckbox.jsx';
 import { useStudy } from '../../context/StudyContext.jsx';
 import { moduleColor, moduleIcon } from '../../config/modulePalette.js';
-import { descendantsOf, isMarkableTopic } from '../../utilities/contentTree.js';
+import {
+  descendantsOf,
+  isMarkableTopic,
+  matchesEntityQuery,
+  moduleArticles,
+  visibleArticlesForQuery,
+  visibleChildrenForQuery,
+} from '../../utilities/contentTree.js';
 
 const byOrder = (left, right) =>
   (left.order ?? 0) - (right.order ?? 0) || String(left.id).localeCompare(String(right.id));
@@ -105,18 +112,7 @@ export default function CourseSyllabus({
 
   const normalizedQuery = query.trim().toLowerCase();
   const filtering = normalizedQuery.length > 0;
-
-  const matches = (entity) =>
-    `${entity.title ?? ''} ${entity.topicGroup ?? ''} ${entity.leetcode ?? ''}`
-      .toLowerCase()
-      .includes(normalizedQuery);
-
-  const subtreeMatches = (id, visited = new Set()) => {
-    if (visited.has(id)) return false;
-    visited.add(id);
-    const rows = childrenByParent.get(id) ?? [];
-    return rows.some((row) => matches(row) || subtreeMatches(row.id, visited));
-  };
+  const matches = (entity) => matchesEntityQuery(entity, normalizedQuery);
 
   const toggle = (id) =>
     setExpanded((previous) => {
@@ -181,13 +177,15 @@ export default function CourseSyllabus({
   };
 
   const renderModule = (module) => {
-    const moduleChildren = childrenByParent.get(module.id) ?? [];
-    const visible = filtering
-      ? moduleChildren.filter((child) => matches(child))
-      : moduleChildren;
+    const visible = visibleChildrenForQuery(module, childrenByParent, normalizedQuery);
+    const moduleMatches = !filtering || matches(module);
     const lessons = visible.filter((child) => child.kind === 'article' && child.role !== 'reference');
     const references = visible.filter((child) => child.kind === 'article' && child.role === 'reference');
     const otherContainers = visible.filter((child) => child.kind !== 'article');
+    const lessonCount = (moduleMatches
+      ? moduleArticles(module.id, childrenByParent)
+      : visibleArticlesForQuery(module, childrenByParent, normalizedQuery)
+    ).filter((entity) => entity.role !== 'reference').length;
 
     const groups = [];
     for (const article of lessons) {
@@ -236,7 +234,7 @@ export default function CourseSyllabus({
               </span>
               <span className="syllabus-module-meta mt-1.5 flex min-w-0 items-center gap-2">
                 <span className="ctx-bg ctx-text shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums">
-                  {lessons.length}
+                  {lessonCount}
                 </span>
                 <ModuleProgress entry={progressById.get(module.id)} />
               </span>
@@ -257,8 +255,12 @@ export default function CourseSyllabus({
               </div>
             ))}
 
-            {otherContainers.map((child) =>
-              child.kind === 'module' ? renderModule(child) : renderPart(child),
+            {otherContainers.length > 0 && (
+              <ul className="space-y-2">
+                {otherContainers.map((child) =>
+                  child.kind === 'module' ? renderModule(child) : renderPart(child),
+                )}
+              </ul>
             )}
 
             {references.length > 0 && (
@@ -275,7 +277,7 @@ export default function CourseSyllabus({
 
             {lessons.length === 0 && references.length === 0 && otherContainers.length === 0 && (
               <p className="px-2 py-1 text-xs leading-relaxed text-muted">
-                {filtering
+                {filtering && !moduleMatches
                   ? 'No topics in this module match your filter.'
                   : 'This module’s material has not been supplied yet.'}
               </p>
@@ -287,10 +289,9 @@ export default function CourseSyllabus({
   };
 
   const renderPart = (part) => {
-    const children = childrenByParent.get(part.id) ?? [];
-    const visible = filtering
-      ? children.filter((child) => matches(child) || subtreeMatches(child.id))
-      : children;
+    const visible = visibleChildrenForQuery(part, childrenByParent, normalizedQuery);
+    const partMatches = !filtering || matches(part);
+    const isGroup = part.kind === 'group';
     const isOpen = filtering || expanded.has(part.id);
     const entry = progressById.get(part.id);
     const markableIds = markableIdsFor(part.id);
@@ -334,12 +335,28 @@ export default function CourseSyllabus({
           </button>
         </div>
         {isOpen && (
-          <div className="space-y-2 border-l border-line pl-2">
-            {visible.map((child) =>
-              child.kind === 'module' ? renderModule(child) : renderArticle(child),
+          <div className="border-l border-line pl-2">
+            {visible.length > 0 && (
+              <ul className="space-y-2">
+                {visible.map((child) =>
+                  child.kind === 'module'
+                    ? renderModule(child)
+                    : child.kind === 'group'
+                      ? renderPart(child)
+                      : renderArticle(child),
+                )}
+              </ul>
             )}
             {visible.length === 0 && (
-              <p className="px-2 text-xs text-muted">No modules match your filter.</p>
+              <p className="px-2 text-xs text-muted">
+                {filtering && !partMatches
+                  ? isGroup
+                    ? 'No topics in this group match your filter.'
+                    : 'No modules in this section match your filter.'
+                  : isGroup
+                    ? 'This group has no topics yet.'
+                    : 'No modules in this section yet.'}
+              </p>
             )}
           </div>
         )}
@@ -347,10 +364,11 @@ export default function CourseSyllabus({
     );
   };
 
-  const roots = childrenByParent.get(courseId) ?? [];
-  const visibleRoots = filtering
-    ? roots.filter((entity) => matches(entity) || subtreeMatches(entity.id))
-    : roots;
+  const visibleRoots = visibleChildrenForQuery(
+    { id: courseId },
+    childrenByParent,
+    normalizedQuery,
+  );
 
   return (
     <div className={className}>

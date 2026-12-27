@@ -109,6 +109,26 @@ test('module question index uses the shared split handle and keeps the page in b
   await expect(page.getByRole('separator', { name: 'Resize syllabus panel' })).toHaveAttribute('aria-valuenow', '260');
 });
 
+test('syllabus search reveals a matching module subtree and preserves nested topic branches', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/courses/${encodeURIComponent(fixtures.course)}`);
+  const search = page.getByPlaceholder('Find a topic, group or LC number…');
+  await expect(search).toBeVisible();
+
+  await search.fill('Java Fundamentals');
+  const moduleTitle = page
+    .locator('.syllabus-module-title', { hasText: /^Java Fundamentals$/ })
+    .first();
+  await expect(moduleTitle).toBeVisible();
+  const moduleRow = moduleTitle.locator('xpath=ancestor::li[@data-module][1]');
+  await expect(moduleRow.getByRole('link', { name: /Introduction to Java/ })).toBeVisible();
+  await expect(moduleRow.locator('.syllabus-module-meta > span').first()).not.toHaveText('0');
+
+  await search.fill('Introduction to Java');
+  await expect(moduleTitle).toBeVisible();
+  await expect(moduleRow.getByRole('link', { name: /Introduction to Java/ })).toBeVisible();
+});
+
 test('a saved wide syllabus leaves readable content space on tablets', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lws-split-width', '480'));
   for (const width of [640, 768, 820, 1024]) {

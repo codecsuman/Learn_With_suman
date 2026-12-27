@@ -3,6 +3,7 @@ import { Module } from '../models/Module.js';
 import { Skill } from '../models/Skill.js';
 import { StudyState } from '../models/StudyState.js';
 import { GuestStudyState } from '../models/GuestStudyState.js';
+import { NoteBoard } from '../models/NoteBoard.js';
 import { serializeQuestion, serializeQuestionSummary } from '../utils/serialize.js';
 import { invalidId, notFound } from '../utils/httpError.js';
 import { idOf, isObjectId, normalizeTags } from '../utils/normalize.js';
@@ -185,7 +186,7 @@ export async function updateQuestion(req, res) {
   });
 }
 
-/** DELETE /api/questions/:id — cascades that question's private study state (owner only) */
+/** DELETE /api/questions/:id — cascades that question's private study state and note boards (owner only) */
 export async function deleteQuestion(req, res) {
   const { id } = req.params;
   if (!isObjectId(id)) throw invalidId('id');
@@ -196,6 +197,7 @@ export async function deleteQuestion(req, res) {
   await Promise.all([
     StudyState.deleteMany({ questionId: question._id }),
     GuestStudyState.deleteMany({ questionId: question._id }),
+    NoteBoard.deleteMany({ topicId: idOf(question._id) }),
   ]);
   await question.deleteOne();
   res.status(204).end();

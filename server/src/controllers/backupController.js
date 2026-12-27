@@ -51,7 +51,7 @@ export async function exportBackup(req, res) {
 /** POST /api/backup/validate — dry run; never writes. */
 export async function validateBackupFile(req, res) {
   const validation = validateBackup(req.body?.backup);
-  const destination = await destinationCounts();
+  const destination = await destinationCounts(req.owner._id);
 
   res.json({
     data: {

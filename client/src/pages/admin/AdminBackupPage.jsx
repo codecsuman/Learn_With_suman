@@ -12,6 +12,8 @@ import {
 import PageHeader from '../../components/PageHeader.jsx';
 import Button from '../../components/Button.jsx';
 import { exportBackup, restoreBackup, validateBackup } from '../../api/admin.js';
+import { useSkills } from '../../context/SkillsContext.jsx';
+import { useStudy } from '../../context/StudyContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { plural } from '../../utilities/format.js';
 
@@ -22,6 +24,7 @@ function CountGrid({ counts, label }) {
     ['Questions', counts.questions],
     ['Study states', counts.studyStates],
     ...(counts.contentStudyStates === undefined ? [] : [['Article study states', counts.contentStudyStates]]),
+    ...(counts.noteBoards === undefined ? [] : [['Note boards', counts.noteBoards]]),
   ];
   return (
     <div>
@@ -40,6 +43,8 @@ function CountGrid({ counts, label }) {
 
 export default function AdminBackupPage() {
   const fileInputRef = useRef(null);
+  const { reload: reloadSkills } = useSkills();
+  const { refresh: refreshStudy } = useStudy();
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [fileName, setFileName] = useState('');
@@ -119,6 +124,10 @@ export default function AdminBackupPage() {
       setFileName('');
       setConfirm('');
       if (fileInputRef.current) fileInputRef.current.value = '';
+      // The library and owner study data were replaced, so refresh the
+      // providers shared across pages instead of leaving stale state mounted.
+      reloadSkills();
+      await refreshStudy();
     } catch (restoreError) {
       setError(restoreError);
     } finally {
@@ -131,7 +140,7 @@ export default function AdminBackupPage() {
       <PageHeader
         eyebrow="Data safety"
         title="Backup & restore"
-        description="Download a complete JSON snapshot, or replace the library from a validated file. Private notes and study progress are included."
+        description="Download a complete JSON snapshot, or replace the library from a validated file. Your study progress, study-state notes and sticky/side note boards are included."
       />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
@@ -143,8 +152,8 @@ export default function AdminBackupPage() {
             <div>
               <h2 className="font-semibold text-ink">Download a backup</h2>
               <p className="mt-1 text-sm text-muted">
-                One versioned JSON file with skills, modules, answers, tags, order, notes, favourites and
-                revision results. Owner credentials and session secrets are never included.
+                One versioned JSON file with skills, modules, answers, tags, order, study notes, note boards,
+                favourites and revision results. Owner credentials and session secrets are never included.
               </p>
             </div>
           </div>
@@ -178,8 +187,8 @@ export default function AdminBackupPage() {
             <div>
               <h2 className="font-semibold text-ink">Restore from a file</h2>
               <p className="mt-1 text-sm text-muted">
-                Validation runs first and changes nothing. A restore replaces all current content and study
-                state.
+                Validation runs first and changes nothing. A restore replaces all current content plus your
+                owner study state and note boards; learner accounts keep their own private state.
               </p>
             </div>
           </div>
@@ -240,8 +249,9 @@ export default function AdminBackupPage() {
                   <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-xs text-warning">
                     <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
                     <p>
-                      This replaces every skill, module, question and study state currently in the library.
-                      Download a fresh backup first if you might need the current data.
+                      This replaces every skill, module and question, plus your owner study state and note
+                      boards. Learner accounts keep their own progress and notes. Download a fresh backup
+                      first if you might need the current data.
                     </p>
                   </div>
 
@@ -286,7 +296,14 @@ export default function AdminBackupPage() {
               </p>
               <p className="mt-1 text-muted">
                 Restored {result.restored.skills} skills, {result.restored.modules} modules,{' '}
-                {result.restored.questions} questions and {result.restored.studyStates} study states.
+                {result.restored.questions} questions and {result.restored.studyStates} study states
+                {result.restored.contentStudyStates === undefined
+                  ? ''
+                  : `, ${result.restored.contentStudyStates} article study states`}
+                {result.restored.noteBoards === undefined
+                  ? ''
+                  : ` and ${plural(result.restored.noteBoards, 'note board')}`}
+                .
               </p>
               {result.safetyBackup && (
                 <p className="mt-2 break-all text-xs text-muted">

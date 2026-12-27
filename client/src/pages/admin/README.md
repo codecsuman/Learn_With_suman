@@ -303,19 +303,42 @@ CRUD lists for the database library. Shared patterns: filters, create/edit forms
 inline validation, row controls, confirm dialogs and empty/loading/error states.
 `SkillsAdminPage` defensively treats a null API payload as an empty list.
 
+- **Delete guards:** `RowControls` disables Delete while a skill reports modules or a
+  module reports questions, with an explanatory title/tooltip and matching page copy.
+  The server keeps authoritative `409 HAS_CHILDREN` protection. If a race produces
+  `HAS_CHILDREN` (or `404` after another tab removed the row), the dialog closes, the
+  page-level alert shows the server message, and skill/module counts reload.
+- **Duplicate validation:** skill create/edit and module create/edit compare entries
+  with `utilities/validation.js` (`normalizeKey`: NFKC, trim/collapse whitespace,
+  lowercase) so existing names/titles show an inline error and disable submit before a
+  request. Server `409 DUPLICATE` remains authoritative.
+- **Question list/editor navigation:** `QuestionsAdminPage` shows module loading
+  skeletons and an error/retry panel, resets and clamps pagination when modules change
+  or shrink, and passes `skillId` + `moduleId` to new-question links. Editing remains
+  limited to the current module/skill context.
+- **Question deletion:** deleting removes that question's `StudyState`, guest
+  `GuestStudyState` and `NoteBoard` rows keyed by its id; unrelated note boards remain.
+
 #### QuestionEditorPage — `/admin/questions/new`, `/admin/questions/:id/edit`
 
 Lazy TipTap editor (kept out of the learner bundle): skill/module selects, title and
 tags, Write/Preview segmented control, save/cancel actions, dirty-state warning and
-inline success/error banners. The page uses the minimal `question-editor` identity; the
-editor's prose and code colours remain semantic.
+inline success/error banners. New questions honor valid requested `skillId`/`moduleId`
+query defaults; back/cancel links preserve both ids so editing in a non-first skill
+returns to the correct filtered questions list. The page uses the minimal
+`question-editor` identity; the editor's prose and code colours remain semantic.
 
 #### AdminImportPage, AdminBackupPage, ApiStatusPage
 
 - **Import** (`/admin/import`): destination selectors, format-aware text/file input,
-  preview with duplicate/error rows, stale-preview warning, then commit.
+  preview with duplicate/error rows, stale-preview warning, then commit. A successful
+  commit reloads shared skills/modules so destination counts refresh.
 - **Backup** (`/admin/backup`): JSON export, validated restore preview, typed
-  confirmation and pre-restore safety snapshot.
+  confirmation and pre-restore safety snapshot. Exports include the owner's study-state
+  notes and sticky/side note boards; preview/result counts show optional article study
+  states and note boards when present. A restore replaces library content plus owner
+  private state while preserving learner accounts, then reloads `SkillsContext` and
+  refreshes `StudyContext` progress so mounted state matches the restored library.
 - **API status** (`/admin/api`): read-only system cards and endpoint table; status pills
   keep success/warning/danger meaning.
 
@@ -384,8 +407,10 @@ editor's prose and code colours remain semantic.
   `prefers-reduced-motion`, which always overrides personal reduced-motion/decorative
   preferences. Background effects add no required content and are disabled in reduced motion.
 - **Danger confirmations:** destructive actions use `ConfirmDialog`; deleting a
-  question requires typing its exact title; apply-all/reset-workspace backgrounds and
-  photo/session actions use confirmations as appropriate.
+  question requires typing its exact title; skill/module deletes are disabled while
+  children exist and server child-race responses close the dialog with a page alert;
+  apply-all/reset-workspace backgrounds and photo/session actions use confirmations as
+  appropriate.
 - **Account/settings layout:** settings collapse to one column on narrow viewports,
   previews wrap, profile/account menus trap focus where modal and restore it on Escape,
   and dirty drafts warn on navigation/reload. Sensitive security actions require the

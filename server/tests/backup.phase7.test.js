@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
+import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { connectTestDatabase, clearTestDatabase, disconnectTestDatabase } from './helpers/testDb.js';
 import { Owner } from '../src/models/Owner.js';
@@ -12,6 +13,8 @@ import { Skill } from '../src/models/Skill.js';
 import { Module } from '../src/models/Module.js';
 import { Question } from '../src/models/Question.js';
 import { StudyState } from '../src/models/StudyState.js';
+import { ContentStudyState } from '../src/models/ContentStudyState.js';
+import { NoteBoard } from '../src/models/NoteBoard.js';
 import { hashPassword } from '../src/services/passwordService.js';
 import { resetLoginAttempts } from '../src/middleware/loginRateLimit.js';
 
@@ -24,6 +27,20 @@ let moduleDoc;
 let first;
 let second;
 let backupDir;
+
+const stickyNote = {
+  id: 'backup-sticky-note',
+  title: 'Load factor',
+  text: 'Resize at 0.75.',
+  color: 'gold',
+  pinned: true,
+  updatedAt: null,
+};
+const sideNote = {
+  id: 'backup-side-note',
+  text: 'Read the side note.',
+  createdAt: 1700000000000,
+};
 
 before(async () => {
   backupDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lms-backup-tests-'));
@@ -120,6 +137,45 @@ describe('Backup export', () => {
     assert.equal(backup.data.owners, undefined);
     assert.ok(!JSON.stringify(backup).includes(credentials.password));
   });
+
+  test('includes only the owner note boards and strips account ids', async () => {
+    const otherId = new mongoose.Types.ObjectId();
+    await NoteBoard.create([
+      {
+        ownerId: owner._id,
+        kind: 'sticky',
+        topicId: String(first._id),
+        notes: [stickyNote],
+      },
+      {
+        ownerId: owner._id,
+        kind: 'side',
+        topicId: 'file:java-intro',
+        notes: [sideNote],
+      },
+      {
+        ownerId: otherId,
+        kind: 'sticky',
+        topicId: String(first._id),
+        notes: [{ ...stickyNote, id: 'learner-board-note', text: 'Learner private board' }],
+      },
+    ]);
+
+    const backup = (await exportBackup()).body;
+    assert.equal(backup.counts.noteBoards, 2);
+    assert.equal(backup.data.noteBoards.length, 2);
+    assert.deepEqual(
+      backup.data.noteBoards.find((board) => board.kind === 'sticky'),
+      { kind: 'sticky', topicId: String(first._id), notes: [stickyNote] },
+    );
+    assert.deepEqual(
+      backup.data.noteBoards.find((board) => board.kind === 'side'),
+      { kind: 'side', topicId: 'file:java-intro', notes: [sideNote] },
+    );
+    assert.equal(backup.data.noteBoards[0].ownerId, undefined);
+    assert.equal(backup.data.noteBoards[1].ownerId, undefined);
+    assert.ok(!JSON.stringify(backup).includes('Learner private board'));
+  });
 });
 
 describe('Backup validation', () => {
@@ -165,6 +221,28 @@ describe('Backup validation', () => {
     const response = await agent.post('/api/backup/validate').send({ backup: 'nope' }).expect(200);
     assert.equal(response.body.data.valid, false);
     assert.match(response.body.data.errors[0].message, /JSON object/);
+  });
+
+  test('validates optional note boards with the same rules as the note-board API', async () => {
+    const backup = structuredClone((await exportBackup()).body);
+    backup.data.noteBoards = [
+      { kind: 'sticky', topicId: String(first._id), notes: [stickyNote] },
+      { kind: 'invalid', topicId: String(first._id), notes: [] },
+      { kind: 'side', topicId: '   ', notes: [] },
+      { kind: 'side', topicId: 'file:invalid-note', notes: [{ id: 'bad', text: 'x', createdAt: 'yesterday' }] },
+    ];
+
+    const invalid = await agent.post('/api/backup/validate').send({ backup }).expect(200);
+    assert.equal(invalid.body.data.valid, false);
+    const paths = invalid.body.data.errors.map((error) => error.path);
+    assert.ok(paths.includes('data.noteBoards[1].kind'));
+    assert.ok(paths.includes('data.noteBoards[2].topicId'));
+    assert.ok(paths.includes('data.noteBoards[3].notes'));
+
+    backup.data.noteBoards = [backup.data.noteBoards[0]];
+    const valid = await agent.post('/api/backup/validate').send({ backup }).expect(200);
+    assert.equal(valid.body.data.valid, true);
+    assert.equal(valid.body.data.counts.noteBoards, 1);
   });
 });
 
@@ -243,6 +321,65 @@ describe('Backup restore', () => {
     assert.equal(state.favorite, true);
     assert.equal(state.revisionResult, 'got-it');
     assert.equal(state.lastReviewedAt.toISOString(), '2026-01-02T03:04:05.000Z');
+  });
+
+  test('restores the owner note boards and leaves other accounts private state intact', async () => {
+    const otherId = new mongoose.Types.ObjectId();
+    await NoteBoard.create({
+      ownerId: owner._id,
+      kind: 'sticky',
+      topicId: String(first._id),
+      notes: [{ ...stickyNote, text: 'Original owner board' }],
+    });
+
+    const backup = structuredClone((await exportBackup()).body);
+    backup.data.noteBoards[0].notes[0].text = 'Restored owner board';
+
+    await NoteBoard.create([
+      {
+        ownerId: owner._id,
+        kind: 'side',
+        topicId: 'file:added-after-backup',
+        notes: [sideNote],
+      },
+      {
+        ownerId: otherId,
+        kind: 'sticky',
+        topicId: String(first._id),
+        notes: [{ ...stickyNote, id: 'learner-board', text: 'Learner board kept' }],
+      },
+    ]);
+    await StudyState.create({
+      ownerId: otherId,
+      questionId: second._id,
+      note: 'Learner progress kept',
+    });
+    await ContentStudyState.create({
+      ownerId: otherId,
+      contentId: 'file:learner-article',
+      note: 'Learner article state kept',
+    });
+
+    const response = await agent
+      .post('/api/backup/restore')
+      .send({ backup, confirm: 'REPLACE' })
+      .expect(200);
+    assert.equal(response.body.data.restored.noteBoards, 1);
+
+    const ownerBoards = await NoteBoard.find({ ownerId: owner._id }).lean();
+    assert.equal(ownerBoards.length, 1);
+    assert.equal(ownerBoards[0].kind, 'sticky');
+    assert.equal(ownerBoards[0].topicId, String(first._id));
+    assert.equal(ownerBoards[0].notes[0].text, 'Restored owner board');
+
+    const learnerBoards = await NoteBoard.find({ ownerId: otherId }).lean();
+    assert.equal(learnerBoards.length, 1);
+    assert.equal(learnerBoards[0].notes[0].text, 'Learner board kept');
+    assert.equal(await StudyState.countDocuments({ ownerId: otherId }), 1);
+    assert.equal(await ContentStudyState.countDocuments({ ownerId: otherId }), 1);
+
+    const again = (await exportBackup()).body;
+    assert.deepEqual(again.data.noteBoards, backup.data.noteBoards);
   });
 
   test('writes a pre-restore snapshot before replacing data', async () => {

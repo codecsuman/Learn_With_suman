@@ -1,15 +1,15 @@
 import { ArrowDown, ArrowUp, Loader2, Pencil, Trash2 } from 'lucide-react';
 
-function IconAction({ label, onClick, disabled = false, tone = 'default', children }) {
-  return (
+function IconAction({ label, title = label, onClick, disabled = false, tone = 'default', children }) {
+  const button = (
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={title}
       onClick={onClick}
       disabled={disabled}
       className={[
-        'grid h-8 w-8 place-items-center rounded-lg transition disabled:opacity-30',
+        'grid h-8 w-8 place-items-center rounded-lg transition disabled:cursor-not-allowed disabled:opacity-30',
         tone === 'danger'
           ? 'text-muted hover:bg-danger/10 hover:text-danger'
           : 'text-muted hover:bg-surface-2 hover:text-ink',
@@ -18,6 +18,17 @@ function IconAction({ label, onClick, disabled = false, tone = 'default', childr
       {children}
     </button>
   );
+
+  // A disabled button does not consistently show its own tooltip, so wrap it
+  // when a separate explanation is supplied.
+  if (disabled && title !== label) {
+    return (
+      <span className="inline-flex" title={title}>
+        {button}
+      </span>
+    );
+  }
+  return button;
 }
 
 /** Reorder / edit / delete controls shared by the three admin lists. */
@@ -29,6 +40,8 @@ export function RowControls({
   downDisabled = false,
   onEdit,
   onDelete,
+  deleteDisabled = false,
+  deleteDisabledReason = '',
   busy = false,
 }) {
   return (
@@ -46,7 +59,13 @@ export function RowControls({
         </IconAction>
       )}
       {onDelete && (
-        <IconAction label={`Delete ${name}`} onClick={onDelete} disabled={busy} tone="danger">
+        <IconAction
+          label={`Delete ${name}`}
+          title={deleteDisabled && deleteDisabledReason ? deleteDisabledReason : `Delete ${name}`}
+          onClick={onDelete}
+          disabled={busy || deleteDisabled}
+          tone="danger"
+        >
           <Trash2 size={15} aria-hidden="true" />
         </IconAction>
       )}

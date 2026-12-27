@@ -3,8 +3,10 @@ import { Module, MODULE_TYPES } from '../models/Module.js';
 import { Question } from '../models/Question.js';
 import { StudyState } from '../models/StudyState.js';
 import { ContentStudyState } from '../models/ContentStudyState.js';
+import { NoteBoard } from '../models/NoteBoard.js';
 import { env } from '../config/env.js';
 import { sanitizeAnswerHtml, ANSWER_MAX_LENGTH } from './answerSanitizer.js';
+import { normalizeNoteBoard } from './noteBoardService.js';
 import { idOf, isObjectId, normalizeKey, normalizeTags } from '../utils/normalize.js';
 
 export const BACKUP_FORMAT = 'learn-with-suman-backup';
@@ -15,9 +17,12 @@ const MAX_NOTE_LENGTH = 20_000;
 const REVISION_RESULTS = ['', 'got-it', 'review'];
 const CONTENT_ID_PATTERN = /^file:[a-z0-9][a-z0-9-]{0,119}$/;
 
-/** Database-backed study state count keys. `contentStudyStates` stays optional so older backups/tests keep the same shape. */
-function withOptionalContentStates(counts, contentStudyStates) {
-  return contentStudyStates > 0 ? { ...counts, contentStudyStates } : counts;
+/** Optional study/note count keys stay omitted when empty so older backups/tests keep the same shape. */
+function withOptionalCounts(counts, contentStudyStates, noteBoards) {
+  const result = { ...counts };
+  if (contentStudyStates > 0) result.contentStudyStates = contentStudyStates;
+  if (noteBoards > 0) result.noteBoards = noteBoards;
+  return result;
 }
 
 const isPlainObject = (value) =>
@@ -29,9 +34,9 @@ const orderValue = (value) => {
   return Number.isFinite(number) ? Math.trunc(number) : null;
 };
 
-/** A complete, secret-free snapshot. Study state is owner-private and included. */
+/** A complete, secret-free snapshot. Study state and note boards are owner-private and included. */
 export async function buildBackup(ownerId) {
-  const [skills, modules, questions, studyStates, contentStudyStates] = await Promise.all([
+  const [skills, modules, questions, studyStates, contentStudyStates, noteBoards] = await Promise.all([
     Skill.find().sort({ order: 1, _id: 1 }).lean(),
     Module.find().sort({ skillId: 1, order: 1, _id: 1 }).lean(),
     Question.find().sort({ moduleId: 1, order: 1, _id: 1 }).lean(),
@@ -41,6 +46,9 @@ export async function buildBackup(ownerId) {
     ownerId
       ? ContentStudyState.find({ ownerId }).sort({ contentId: 1 }).lean()
       : Promise.resolve([]),
+    ownerId
+      ? NoteBoard.find({ ownerId }).sort({ kind: 1, topicId: 1 }).lean()
+      : Promise.resolve([]),
   ]);
 
   return {
@@ -48,7 +56,7 @@ export async function buildBackup(ownerId) {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     appVersion: env.version,
     exportedAt: new Date().toISOString(),
-    counts: withOptionalContentStates(
+    counts: withOptionalCounts(
       {
         skills: skills.length,
         modules: modules.length,
@@ -56,6 +64,7 @@ export async function buildBackup(ownerId) {
         studyStates: studyStates.length,
       },
       contentStudyStates.length,
+      noteBoards.length,
     ),
     data: {
       skills: skills.map((skill) => ({
@@ -101,21 +110,33 @@ export async function buildBackup(ownerId) {
             })),
           }
         : {}),
+      ...(noteBoards.length
+        ? {
+            noteBoards: noteBoards.map((board) => ({
+              kind: board.kind,
+              topicId: board.topicId,
+              notes: board.notes ?? [],
+            })),
+          }
+        : {}),
     },
   };
 }
 
-export async function destinationCounts() {
-  const [skills, modules, questions, studyStates, contentStudyStates] = await Promise.all([
+export async function destinationCounts(ownerId) {
+  const ownerFilter = ownerId ? { ownerId } : {};
+  const [skills, modules, questions, studyStates, contentStudyStates, noteBoards] = await Promise.all([
     Skill.countDocuments(),
     Module.countDocuments(),
     Question.countDocuments(),
-    StudyState.countDocuments(),
-    ContentStudyState.countDocuments(),
+    StudyState.countDocuments(ownerFilter),
+    ContentStudyState.countDocuments(ownerFilter),
+    NoteBoard.countDocuments(ownerFilter),
   ]);
-  return withOptionalContentStates(
+  return withOptionalCounts(
     { skills, modules, questions, studyStates },
     contentStudyStates,
+    noteBoards,
   );
 }
 
@@ -160,6 +181,12 @@ export function validateBackup(payload) {
         message: 'Expected an array when present.',
       });
     }
+    if (data.noteBoards !== undefined && !Array.isArray(data.noteBoards)) {
+      errors.push({
+        path: 'data.noteBoards',
+        message: 'Expected an array when present.',
+      });
+    }
   }
 
   // A format/version problem is reported alongside row errors, but missing arrays
@@ -178,6 +205,7 @@ export function validateBackup(payload) {
   const questions = [];
   const studyStates = [];
   const contentStudyStates = [];
+  const noteBoards = [];
 
   const skillIds = new Set();
   const skillKeys = new Set();
@@ -485,10 +513,40 @@ export function validateBackup(payload) {
     });
   }
 
+  if (Array.isArray(data.noteBoards)) {
+    const boardKeys = new Set();
+
+    data.noteBoards.forEach((raw, index) => {
+      const path = `data.noteBoards[${index}]`;
+      if (!isPlainObject(raw)) {
+        errors.push({ path, message: 'Expected an object.' });
+        return;
+      }
+      let board;
+      try {
+        board = normalizeNoteBoard(raw);
+      } catch (error) {
+        const [field, message] = Object.entries(error.details?.fields ?? {})[0] ?? ['', error.message];
+        errors.push({ path: field ? `${path}.${field}` : path, message });
+        return;
+      }
+      const key = `${board.kind}::${board.topicId}`;
+      if (boardKeys.has(key)) {
+        errors.push({
+          path,
+          message: 'Duplicate note board for this kind and topic.',
+        });
+        return;
+      }
+      boardKeys.add(key);
+      noteBoards.push(board);
+    });
+  }
+
   return {
     valid: errors.length === 0,
     errors,
-    counts: withOptionalContentStates(
+    counts: withOptionalCounts(
       {
         skills: skills.length,
         modules: modules.length,
@@ -496,6 +554,7 @@ export function validateBackup(payload) {
         studyStates: studyStates.length,
       },
       contentStudyStates.length,
+      noteBoards.length,
     ),
     normalized:
       errors.length === 0
@@ -505,50 +564,59 @@ export function validateBackup(payload) {
             questions,
             studyStates,
             ...(contentStudyStates.length ? { contentStudyStates } : {}),
+            ...(noteBoards.length ? { noteBoards } : {}),
           }
         : null,
   };
 }
 
-async function snapshotCollections() {
-  const [skills, modules, questions, studyStates, contentStudyStates] = await Promise.all([
+async function snapshotCollections(ownerId) {
+  const [skills, modules, questions, studyStates, contentStudyStates, noteBoards] = await Promise.all([
     Skill.collection.find({}).toArray(),
     Module.collection.find({}).toArray(),
     Question.collection.find({}).toArray(),
-    StudyState.collection.find({}).toArray(),
-    ContentStudyState.collection.find({}).toArray(),
+    StudyState.collection.find({ ownerId }).toArray(),
+    ContentStudyState.collection.find({ ownerId }).toArray(),
+    NoteBoard.collection.find({ ownerId }).toArray(),
   ]);
-  return { skills, modules, questions, studyStates, contentStudyStates };
+  return { skills, modules, questions, studyStates, contentStudyStates, noteBoards };
 }
 
-async function clearContent() {
-  await ContentStudyState.deleteMany({});
-  await StudyState.deleteMany({});
+async function clearContent(ownerId) {
+  // Only the restoring owner's private state is replaced; learner accounts keep
+  // their own study progress and note boards untouched.
+  await NoteBoard.deleteMany({ ownerId });
+  await ContentStudyState.deleteMany({ ownerId });
+  await StudyState.deleteMany({ ownerId });
   await Question.deleteMany({});
   await Module.deleteMany({});
   await Skill.deleteMany({});
 }
 
 async function rawInsert(snapshot) {
-  await Skill.collection.insertMany(snapshot.skills);
-  await Module.collection.insertMany(snapshot.modules);
-  await Question.collection.insertMany(snapshot.questions);
+  if (snapshot.skills.length) await Skill.collection.insertMany(snapshot.skills);
+  if (snapshot.modules.length) await Module.collection.insertMany(snapshot.modules);
+  if (snapshot.questions.length) await Question.collection.insertMany(snapshot.questions);
   if (snapshot.studyStates.length) {
     await StudyState.collection.insertMany(snapshot.studyStates);
   }
   if (snapshot.contentStudyStates?.length) {
     await ContentStudyState.collection.insertMany(snapshot.contentStudyStates);
   }
+  if (snapshot.noteBoards?.length) {
+    await NoteBoard.collection.insertMany(snapshot.noteBoards);
+  }
 }
 
 /**
- * Replaces all content. The caller writes a safety snapshot first. If an insert
- * fails, the previous collections are restored best-effort.
+ * Replaces all content plus the restoring owner's study state and note boards.
+ * The caller writes a safety snapshot first. If an insert fails, the previous
+ * content and owner collections are restored best-effort.
  */
 export async function restoreBackup(ownerId, normalized) {
-  const previous = await snapshotCollections();
+  const previous = await snapshotCollections(ownerId);
 
-  await clearContent();
+  await clearContent(ownerId);
 
   try {
     if (normalized.skills.length) await Skill.insertMany(normalized.skills, { ordered: true });
@@ -569,13 +637,20 @@ export async function restoreBackup(ownerId, normalized) {
         { ordered: true },
       );
     }
+    const noteBoards = normalized.noteBoards ?? [];
+    if (noteBoards.length) {
+      await NoteBoard.insertMany(
+        noteBoards.map((board) => ({ ...board, ownerId })),
+        { ordered: true },
+      );
+    }
   } catch (error) {
-    await clearContent();
+    await clearContent(ownerId);
     await rawInsert(previous);
     throw error;
   }
 
-  return withOptionalContentStates(
+  return withOptionalCounts(
     {
       skills: normalized.skills.length,
       modules: normalized.modules.length,
@@ -583,5 +658,6 @@ export async function restoreBackup(ownerId, normalized) {
       studyStates: normalized.studyStates.length,
     },
     (normalized.contentStudyStates ?? []).length,
+    (normalized.noteBoards ?? []).length,
   );
 }

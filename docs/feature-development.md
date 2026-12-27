@@ -63,7 +63,7 @@ remain unverified (local Chromium automation passes).
 - React 18 + Vite + Tailwind app with `AppShell`, sidebar, mobile drawer, breadcrumbs, theme toggle.
 - Pages: Home (skill cards + counts), Skill (module list), Module (question sidebar + answer pane),
   Question (deep link), 404.
-- `useApiResource` hook with abort-on-unmount, loading/error/empty states and Retry.
+- `useApiResource` hook with abort-on-unmount, loading/error/empty states and Retry; dependency changes clear previous data while same-key reloads keep it visible.
 - `seed:sample` idempotent demo data script.
 - `node:test` + `supertest` suite against `lms_test`.
 
@@ -103,8 +103,10 @@ Shipped:
 - Owner-only `POST`/`PATCH`/`DELETE` for skills, modules and questions, plus full-list reorder endpoints
   (`PATCH /api/{skills,modules,questions}/reorder`). Server validation, normalised duplicate checks and
   stable error codes (`DUPLICATE`, `HAS_CHILDREN`, `INVALID_ORDER`) are live.
-- Delete guards: a skill with modules and a module with questions return `409 HAS_CHILDREN`; deleting a
-  question cascades only its own `studystates` rows.
+- Delete guards: a skill with modules and a module with questions return `409 HAS_CHILDREN`; the admin UI
+  disables those deletes while counts are known, handles a child race by closing the dialog/showing a page
+  alert/reloading counts, and validates normalized duplicate names client-side; deleting a question
+  cascades only its own `studystates`, `gueststudystates` and `noteboards` rows.
 - Server sanitisation (`sanitize-html`) with the allow-list in `api.md`/`authentication-and-security.md`;
   blank or script-only answers are rejected. Code whitespace is preserved and external links are hardened.
 - TipTap 2 editor with headings, bold/italic/underline/strike, lists, blockquote, code block, link, image,
@@ -186,12 +188,14 @@ Shipped:
 
 - Owner-only `GET /api/backup/export`, `POST /api/backup/validate`, `POST /api/backup/restore`.
 - Versioned JSON (`format: learn-with-suman-backup`, `schemaVersion: 1`) with `skills`, `modules`,
-  `questions` and the owner's `studyStates`; no owner document, password hash or secret.
+  `questions` and the owner's `studyStates`, plus optional `contentStudyStates` and `noteBoards` for
+  sticky/side notes; no owner document, password hash or secret.
 - Validation is a dry run that collects all errors (format/version, fields, duplicate ids, broken refs,
-  orphans) and reports destination counts.
+  orphans, optional board rules) and reports owner-scoped destination counts.
 - Restore requires `confirm: "REPLACE"`, writes a `pre-restore-<timestamp>.json` safety snapshot to
   `BACKUP_DIR` (default `server/backups/`, git-ignored), replaces content with ids preserved and answers
-  re-sanitised, and re-inserts the previous snapshot on a mid-restore error (best effort).
+  re-sanitised plus only owner-private state (learners keep their own rows), and re-inserts the previous
+  snapshot on a mid-restore error (best effort).
 - `/admin/backup` screen: Download, choose file (25 MB cap), Validate preview, typed `REPLACE` confirmation,
   result report with safety-snapshot path. 10 tests in `backup.phase7.test.js`.
 

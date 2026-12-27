@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FileText, ListChecks, Plus, RefreshCw } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
@@ -50,14 +50,30 @@ export default function QuestionsAdminPage() {
   const pageStart = currentPage * pageSize;
   const activeModule = modules.find((module) => module.id === moduleId) ?? null;
 
+  useEffect(() => {
+    setPageIndex(0);
+  }, [moduleId]);
+
+  useEffect(() => {
+    setPageIndex((index) => Math.min(index, pageCount - 1));
+  }, [pageCount]);
+
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [movingId, setMovingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
-  const selectSkill = (value) => setSearchParams(value ? { skillId: value } : {});
-  const selectModule = (value) => setSearchParams({ skillId, moduleId: value });
+  const selectSkill = (value) => {
+    setPageIndex(0);
+    setActionError(null);
+    setSearchParams(value ? { skillId: value } : {});
+  };
+  const selectModule = (value) => {
+    setPageIndex(0);
+    setActionError(null);
+    setSearchParams({ skillId, moduleId: value });
+  };
 
   const move = async (index, direction) => {
     const target = index + direction;
@@ -93,7 +109,7 @@ export default function QuestionsAdminPage() {
   };
 
   const newQuestionHref = moduleId
-    ? `/admin/questions/new?moduleId=${moduleId}`
+    ? `/admin/questions/new?moduleId=${moduleId}${skillId ? `&skillId=${skillId}` : ''}`
     : '/admin/questions/new';
 
   return (
@@ -180,7 +196,7 @@ export default function QuestionsAdminPage() {
                 id="question-module-filter"
                 value={moduleId}
                 onChange={(event) => selectModule(event.target.value)}
-                disabled={modules.length === 0}
+                disabled={modulesQuery.loading || modules.length === 0}
                 className="mt-1.5 h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
               >
                 {modules.length === 0 && <option value="">No modules</option>}
@@ -193,7 +209,27 @@ export default function QuestionsAdminPage() {
             </div>
           </div>
 
-          {modules.length === 0 && (
+          {modulesQuery.loading && modules.length === 0 && (
+            <div className="mt-4 space-y-2" aria-busy="true" aria-label="Loading modules">
+              {Array.from({ length: 2 }).map((_, index) => (
+                <div key={index} className="rounded-card border border-line bg-surface p-4">
+                  <SkeletonLine className="w-1/3" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!modulesQuery.loading && modulesQuery.error && (
+            <div className="mt-4">
+              <ErrorState
+                error={modulesQuery.error}
+                onRetry={modulesQuery.reload}
+                title="Could not load modules"
+              />
+            </div>
+          )}
+
+          {!modulesQuery.loading && !modulesQuery.error && modules.length === 0 && (
             <div className="mt-4">
               <EmptyState
                 icon={ListChecks}
@@ -209,12 +245,6 @@ export default function QuestionsAdminPage() {
                 }
               />
             </div>
-          )}
-
-          {actionError && (
-            <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
-              {messageFor(actionError)}
-            </p>
           )}
 
           {modules.length > 0 && (
@@ -298,6 +328,12 @@ export default function QuestionsAdminPage() {
                 </ul>
               )}
             </div>
+          )}
+
+          {actionError && (
+            <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+              {messageFor(actionError)}
+            </p>
           )}
 
           {activeModule && (

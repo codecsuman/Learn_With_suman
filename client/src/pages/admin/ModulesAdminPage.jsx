@@ -15,6 +15,7 @@ import { useSkills } from '../../context/SkillsContext.jsx';
 import { messageFor } from '../../utilities/apiMessages.js';
 import { MODULE_TYPE_LABELS } from '../../utilities/moduleTypes.js';
 import { plural } from '../../utilities/format.js';
+import { findDuplicate } from '../../utilities/validation.js';
 
 const inputClass =
   'mt-1.5 h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60';
@@ -52,9 +53,17 @@ export default function ModulesAdminPage() {
   const [movingId, setMovingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
+  const createDuplicate = findDuplicate(modules, form.title, { valueKey: 'title' });
+  const editDuplicate = findDuplicate(modules, editForm.title, {
+    valueKey: 'title',
+    excludeId: editingId,
+  });
+
   const selectSkill = (value) => {
     setEditingId(null);
     setCreating(false);
+    setFormError(null);
+    setActionError(null);
     setSearchParams(value ? { skillId: value } : {});
   };
 
@@ -65,7 +74,7 @@ export default function ModulesAdminPage() {
 
   const submitCreate = async (event) => {
     event.preventDefault();
-    if (!skillId) return;
+    if (!skillId || createDuplicate) return;
     setSaving(true);
     setFormError(null);
     try {
@@ -89,6 +98,7 @@ export default function ModulesAdminPage() {
 
   const submitEdit = async (event) => {
     event.preventDefault();
+    if (editDuplicate) return;
     setSaving(true);
     setActionError(null);
     try {
@@ -120,6 +130,7 @@ export default function ModulesAdminPage() {
   };
 
   const confirmDelete = async () => {
+    if (!confirmTarget) return;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -128,6 +139,16 @@ export default function ModulesAdminPage() {
       modulesQuery.reload();
       skillsQuery.reload();
     } catch (requestError) {
+      // Questions may have appeared since the list loaded. Close the dialog,
+      // refresh the counts, and report the authoritative server message.
+      if (requestError?.code === 'HAS_CHILDREN' || requestError?.status === 404) {
+        setConfirmTarget(null);
+        setDeleteError(null);
+        setActionError(requestError);
+        modulesQuery.reload();
+        skillsQuery.reload();
+        return;
+      }
       setDeleteError(messageFor(requestError));
     } finally {
       setDeleting(false);
@@ -139,7 +160,7 @@ export default function ModulesAdminPage() {
       <PageHeader
         eyebrow="Admin · Content"
         title="Modules"
-        description="Modules group questions inside a skill. A module can only be deleted once it has no questions."
+        description="Modules group questions inside a skill. Delete is disabled while a module still has questions; remove its questions first."
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={reloadAll} disabled={skillsQuery.loading || modulesQuery.loading}>
@@ -245,8 +266,15 @@ export default function ModulesAdminPage() {
                     required
                     autoFocus
                     placeholder="Java Fundamentals"
+                    aria-invalid={Boolean(createDuplicate) || undefined}
+                    aria-describedby={createDuplicate ? 'module-title-duplicate' : undefined}
                     className={inputClass}
                   />
+                  {createDuplicate && (
+                    <p id="module-title-duplicate" role="alert" className="mt-1.5 text-xs text-danger">
+                      A module with this title already exists in this skill.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="module-type" className="block text-sm font-medium text-ink">
@@ -274,7 +302,11 @@ export default function ModulesAdminPage() {
               )}
 
               <div className="mt-4 flex gap-2">
-                <Button type="submit" size="sm" disabled={saving || !form.title.trim()}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={saving || !form.title.trim() || Boolean(createDuplicate)}
+                >
                   {saving ? (
                     <>
                       <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -343,8 +375,21 @@ export default function ModulesAdminPage() {
                               onChange={(event) => setEditForm({ ...editForm, title: event.target.value })}
                               maxLength={160}
                               required
+                              aria-invalid={Boolean(editDuplicate) || undefined}
+                              aria-describedby={
+                                editDuplicate ? `edit-module-title-duplicate-${module.id}` : undefined
+                              }
                               className={inputClass}
                             />
+                            {editDuplicate && (
+                              <p
+                                id={`edit-module-title-duplicate-${module.id}`}
+                                role="alert"
+                                className="mt-1.5 text-xs text-danger"
+                              >
+                                A module with this title already exists in this skill.
+                              </p>
+                            )}
                           </div>
                           <div>
                             <label htmlFor={`edit-module-type-${module.id}`} className="block text-xs font-medium text-ink">
@@ -365,7 +410,11 @@ export default function ModulesAdminPage() {
                           </div>
                         </div>
                         <div className="flex gap-2 pt-1">
-                          <Button type="submit" size="sm" disabled={saving || !editForm.title.trim()}>
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={saving || !editForm.title.trim() || Boolean(editDuplicate)}
+                          >
                             Save
                           </Button>
                           <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
@@ -387,7 +436,7 @@ export default function ModulesAdminPage() {
                           </p>
                         </div>
                         <Link
-                          to={`/admin/questions/new?moduleId=${module.id}`}
+                          to={`/admin/questions/new?moduleId=${module.id}&skillId=${skillId}`}
                           className="inline-flex rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-ink"
                         >
                           Add question
@@ -403,6 +452,12 @@ export default function ModulesAdminPage() {
                             setDeleteError(null);
                             setConfirmTarget(module);
                           }}
+                          deleteDisabled={module.questionCount > 0}
+                          deleteDisabledReason={
+                            module.questionCount > 0
+                              ? `Delete unavailable: this module still has ${plural(module.questionCount, 'question')}. Remove its questions first.`
+                              : undefined
+                          }
                           busy={movingId === module.id}
                         />
                       </div>
@@ -420,7 +475,7 @@ export default function ModulesAdminPage() {
         title="Delete this module?"
         message={
           confirmTarget
-            ? `"${confirmTarget.title}" will be permanently removed. This only works when it has no questions.`
+            ? `"${confirmTarget.title}" will be permanently removed.${confirmTarget.questionCount > 0 ? ` It still has ${plural(confirmTarget.questionCount, 'question')}, so deletion will be refused until they are removed.` : ''}`
             : ''
         }
         busy={deleting}

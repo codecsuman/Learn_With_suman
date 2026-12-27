@@ -151,7 +151,7 @@ client/src/
 │   ├── admin/CodeCoursesPanel.jsx # Read-only file-course cards on admin dashboard
 │   ├── RequireOwner.jsx          # Client guard for /admin routes (owner session)
 │   ├── RequireAccount.jsx        # Client guard for private learner routes (/profile, /settings)
-│   ├── admin/RowControls.jsx     # Admin row reorder/edit/delete controls
+│   ├── admin/RowControls.jsx     # Admin row reorder/edit/delete controls (disabled delete with reason)
 │   ├── course/
 │   │   ├── ArticleReader.jsx     # File-backed article reader body
 │   │   └── CourseSyllabus.jsx    # Course parts/modules/article links
@@ -168,7 +168,8 @@ client/src/
 │   ├── useUnsavedChanges.js      # Profile unsaved-edit guard + data-profile-dirty flag
 │   ├── sidebarStorage.js         # lms-sidebar-collapsed contract
 │   ├── resizableLayout.js        # lws-split-width clamp/persistence/event
-│   ├── contentTree.js            # File-course descendant/tree helpers
+│   ├── contentTree.js            # File-course tree, group topic count, search visibility and helper functions
+│   ├── validation.js             # Normalized duplicate key/finder matching server normalizeKey
 │   ├── moduleTypes.js / noteBoard.js / sideNotes.js / topicNotes.js
 │   ├── enhanceAnswer.js / format.js / highlightCode.js
 └── styles/
@@ -274,9 +275,10 @@ All pages except `HomePage` are lazy-loaded with `React.lazy` + a `Suspense` loa
 | `client/tests/topicNotes.test.js` | Topic note helpers. |
 | `client/tests/apiBase.test.js` | API base resolution. |
 | `client/tests/requestPool.test.js` | Request pool concurrency helper. |
-| `client/tests/contentTree.test.js` | File-course tree helpers. |
+| `client/tests/contentTree.test.js` | File-course tree helpers, group-nested topic counts and search visibility/container semantics. |
+| `client/tests/validation.test.js` | Normalized duplicate key/finder parity with the server rules. |
 
-Playwright specs live in `client/e2e/`: `account-settings.spec.js` (profile/avatar, System mode, backgrounds, conflict/storage, owner guard, security actions, compact menu, account-switch/draft isolation), `background-contrast.spec.js` (rendered gradient contrast and token isolation for all presets), `layout-overlap.spec.js`, `resizable-syllabus.spec.js`, `responsive.spec.js`, `sidebar.spec.js`, `study-checkboxes.spec.js`, `topic-notes.spec.js`, `workflows.spec.js`, with helpers in `client/e2e/helpers/preferences.js`.
+Playwright specs live in `client/e2e/`: `account-settings.spec.js` (profile/avatar, System mode, backgrounds, conflict/storage, owner guard, security actions, compact menu, account-switch/draft isolation), `background-contrast.spec.js` (rendered gradient contrast and token isolation for all presets), `layout-overlap.spec.js`, `resizable-syllabus.spec.js` (including syllabus search visibility), `responsive.spec.js`, `sidebar.spec.js`, `study-checkboxes.spec.js`, `topic-notes.spec.js`, `workflows.spec.js` (including admin delete guards, duplicate validation and editor return links), with helpers in `client/e2e/helpers/preferences.js`.
 
 ---
 
@@ -331,6 +333,7 @@ server/src/
 │   ├── unifiedContentService.js  # Merged database + file-backed reads/owner views
 │   ├── contentStudyService.js    # File-article study state + context helpers
 │   ├── studyScope.js             # Resolves owner/learner/guest study scope and writes
+│   ├── noteBoardService.js       # Shared sticky/side note-board validation and limits
 │   ├── searchService.js, promptService.js
 │   ├── importService.js, backupService.js
 │   ├── answerSanitizer.js        # Server-side HTML sanitisation

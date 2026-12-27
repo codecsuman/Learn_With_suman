@@ -101,9 +101,9 @@ successful ones and is never cleared by success.
   Notes, favourites, revision results, note boards, admin routes and backups require a registered account
   and return `401` for guests. The owner can review anonymous guest progress and reset it from
   `/admin/learners` via `/api/admin/guests`, and review each registered learner's full stored data via
-  `/api/admin/users`. Owner backup export/restore keeps its existing schema and does not export guest
-  rows or `users` accounts. Public content reads exclude pending/draft file articles and references are
-  not counted in progress/revision.
+  `/api/admin/users`. Owner backup export/restore keeps its existing schema, includes the owner's own
+  note boards and never exports or overwrites guest rows or other `users` accounts' private state. Public
+  content reads exclude pending/draft file articles and references are not counted in progress/revision.
 
 ## 4. CSRF and origin checks
 
@@ -167,11 +167,13 @@ Code blocks keep whitespace exactly: `<pre>` content is never re-indented, and t
   `owner:create -- --force` for the same username after backing up the owner document; keep dashboard
   `OWNER_*` values in sync for future `owner:create` runs.
 - The owner content backup excludes `owners`, `users`, `passwordHash`, `JWT_SECRET`, cookie values, any
-  token, account preferences, avatar bytes, anonymous guest progress and registered-user rows. It contains
-  content, the owner's database study state and optional file-article `contentStudyStates`; protect backup
-  files accordingly. A full `mongodump` includes all collections (credentials/preferences/avatars), so it
-  needs equivalent protection. Personal export (`GET /api/account/export`) covers only the requesting
-  account's profile/preferences/study rows/boards and never credentials, tokens or avatar bytes.
+  token, account preferences, avatar bytes, anonymous guest progress and other registered users' rows. It
+  contains content, the owner's database study state, optional file-article `contentStudyStates` and
+  optional sticky/side `noteBoards`; protect backup files accordingly. Restore only replaces the owner's
+  private state and leaves learners' own rows untouched. A full `mongodump` includes all collections
+  (credentials/preferences/avatars), so it needs equivalent protection. Personal export
+  (`GET /api/account/export`) covers only the requesting account's profile/preferences/study rows/boards
+  and never credentials, tokens or avatar bytes.
 
 ## 8. Error and log hygiene
 
@@ -269,12 +271,12 @@ full current server suite passes **255 tests / 54 suites** (current tree with ac
 | Write authorisation scope | only the owner session can create/edit/delete; public reads remain open |
 | Input validation | server-side before Mongoose: required/trimmed text, maximum lengths, module type enum, tag cap, non-empty PATCH |
 | Duplicate protection | explicit normalised duplicate check plus the unique indexes (`409 DUPLICATE`, field message) |
-| Delete safety | `409 HAS_CHILDREN` with real counts; the UI confirms first and questions require typing the exact title |
+| Delete safety | `409 HAS_CHILDREN` with real counts; the UI disables child deletes while counts are known, confirms first, and questions require typing the exact title; stale child races close the dialog, show the server message and refresh counts |
 | Referential integrity | unknown parent → `404`; the client cannot save an orphan |
 | HTML sanitisation | `sanitize-html` allow-list on every save (see §5); scripts/handlers/iframes/`javascript:` removed |
 | Stored-XSS defence in depth | DOMPurify again at render; the editor also sanitises Markdown before insertion |
 | Reorder integrity | the payload must be exactly the current sibling set (`400 INVALID_ORDER`) |
-| Study-data cascade | deleting a question removes only its own `studystates` rows |
+| Study-data cascade | deleting a question removes only its own `studystates`, `gueststudystates` and `noteboards` rows |
 | Secret hygiene | no new secrets; `sanitize-html`, TipTap and `marked` are local dependencies, no CDN |
 
 Tests covering this: `server/tests/crud.phase3.test.js` (21 tests) — write-surface 401s, CRUD, duplicates,
@@ -304,7 +306,7 @@ markup-name checks, plus `contentStudy.phase17.test.js` for merged search/study 
 | --- | --- |
 | Hybrid file courses | Java/DSA course content lives under `server/content/courses/` with no public write route; `/api/content` and `/api/content/:id` return published items only, while `/api/content/owner*` and `/api/content/report` require `requireOwner`. Validation currently reports **1384 entities / 0 errors** (1204 published learning articles, 112 references, 0 pending topics). |
 | Content study state | `ContentStudyState`/`contentstudystates` is keyed by `(ownerId, contentId)`, has unique index and owner-only field-scoped routes for published `file:` articles only. Merged progress/favorites/revision/search expose `source`/`href` and owner-scoped rollups; notes are never public. |
-| Backup/restore | Owner-only `/api/backup/*`; optional `contentStudyStates` in export/validate/restore preserves older backups and never exports `owners`/hashes/tokens. Safety snapshot is written before restore. |
+| Backup/restore | Owner-only `/api/backup/*`; optional `contentStudyStates` and `noteBoards` in export/validate/restore preserve older backups, restore only owner-private state, and never export `owners`/hashes/tokens or learners' rows. Safety snapshot is written before restore. |
 | Admin system status | `/api/admin/system` is owner-only and returns runtime/database/content summary; `/admin/api` is guarded by `RequireOwner`; no secrets are returned. |
 | Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives and independent `--bg-*` background primitives, `--pg*`-only page blocks (25 identities), no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key (`light`/`dark`/`system`) preserved. Client suite **56/56** passes (palette/contrast/background/hygiene/preferences/highlighting/theme storage/pages/request pool). |
 | Verification limits | Playwright + axe + Lighthouse now run against Chromium/local Chrome: the responsive matrix passes at 320–3840 px in both themes and lab CLS is 0.000. Physical devices, Firefox/WebKit, screen readers, mobile keyboards/safe areas and the older B19–B49 manual walkthroughs remain unverified. Report automated tests separately from real-device checks. |
@@ -355,7 +357,7 @@ client suite (56 tests) and Playwright workflow/note suites.
 | Password change | Requires current password (`400 INCORRECT_PASSWORD`), new password 8+ chars and ≤ 72 UTF-8 bytes and different, bcrypt cost 12, compare-and-swap on old hash (`409 ACCOUNT_CHANGED` on race), increments `sessionVersion`, reissues cookie for current session and invalidates other sessions. |
 | Session revoke | Requires current password, increments `sessionVersion`, reissues current cookie, invalidates other sessions. No invented device/location inventory. |
 | Sensitive rate limit | `PATCH /password`, `POST /sessions/revoke`, avatar `PUT`/`DELETE` share an in-memory per-account limit of 15 requests / 15 minutes; overflow → `429 RATE_LIMITED`. Restart clears counters, like login limits. |
-| Personal export | Returns only the requesting account's profile, preferences, question/file study rows and note boards; never password hashes, tokens or avatar bytes. Owner content backup still excludes all account credentials/preferences/avatars/guest rows. |
+| Personal export | Returns only the requesting account's profile, preferences, question/file study rows and note boards; never password hashes, tokens or avatar bytes. Owner content backup includes the owner's own study rows/boards but still excludes credentials/preferences/avatars/guest rows and learner state. |
 | Client isolation | Account/device preference caches are namespaced by identity (`lws-preferences:v1:<kind>:<id>` / `device`), dirty drafts per-tab in `sessionStorage`, account switch/sign-out clears caches, dirty remote loads require explicit keep-local/load-server resolution. Legacy picker keys are read without deleting originals. |
 | Admin variant | `/admin/profile` and `/admin/settings/:section?` sit behind `RequireOwner` + `requireOwner`; learner-only routes use `RequireAccount`. Screens share UI but server identity/role checks remain authoritative. |
 

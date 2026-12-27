@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, descendantsOf, fileCourseSummaries, isMarkableTopic, markableTopicIds } from '../src/utilities/contentTree.js';
+import {
+  buildTree,
+  descendantsOf,
+  fileCourseSummaries,
+  isMarkableTopic,
+  markableTopicIds,
+  moduleArticles,
+  visibleArticlesForQuery,
+  visibleChildrenForQuery,
+} from '../src/utilities/contentTree.js';
 
 test('course trees retain stable order, IDs and descendant traversal', () => {
   const rows = [{id:'course',order:0},{id:'module',parentRef:'course',order:0},{id:'b',parentRef:'module',order:1},{id:'a',parentRef:'module',order:1}];
@@ -33,6 +42,69 @@ test('only published learning topics are markable for module and topic checkboxe
   assert.equal(isMarkableTopic(rows[5]), false);
   assert.equal(isMarkableTopic(rows[6]), true);
   assert.deepEqual(markableTopicIds('module', children), ['published', 'no-status', 'database', 'nested']);
+});
+
+test('module topic collection includes articles nested under group containers only', () => {
+  const rows = [
+    { id: 'module', kind: 'module', order: 0 },
+    { id: 'direct', kind: 'article', parentRef: 'module', order: 1 },
+    { id: 'group', kind: 'group', parentRef: 'module', order: 2 },
+    { id: 'nested', kind: 'article', parentRef: 'group', order: 1 },
+    { id: 'nested-reference', kind: 'article', parentRef: 'group', role: 'reference', order: 2 },
+    { id: 'submodule', kind: 'module', parentRef: 'module', order: 3 },
+    { id: 'other-module-topic', kind: 'article', parentRef: 'submodule', order: 1 },
+  ];
+  const { children } = buildTree(rows);
+  assert.deepEqual(
+    moduleArticles('module', children).map((entry) => entry.id),
+    ['direct', 'nested', 'nested-reference'],
+  );
+});
+
+test('syllabus search keeps a matching container subtree and ancestor branches of matching descendants', () => {
+  const rows = [
+    { id: 'module', kind: 'module', title: 'Input and Output', order: 0 },
+    { id: 'group', kind: 'group', title: 'Java Basics', parentRef: 'module', order: 1 },
+    { id: 'nested', kind: 'article', title: 'BufferedReader', parentRef: 'group', order: 1 },
+    { id: 'direct', kind: 'article', title: 'Scanner', parentRef: 'module', order: 2 },
+    { id: 'other-module', kind: 'module', title: 'Collections', order: 1 },
+    { id: 'other-topic', kind: 'article', title: 'ArrayList', parentRef: 'other-module', order: 1 },
+  ];
+  const { byId, children } = buildTree(rows);
+
+  // Matching a container shows all of its children.
+  assert.deepEqual(
+    visibleChildrenForQuery(byId.get('module'), children, 'input').map((entry) => entry.id),
+    ['group', 'direct'],
+  );
+  assert.deepEqual(
+    visibleChildrenForQuery(byId.get('group'), children, 'basics').map((entry) => entry.id),
+    ['nested'],
+  );
+
+  // Matching a nested topic keeps the ancestor container branch alive.
+  assert.deepEqual(
+    visibleChildrenForQuery(byId.get('module'), children, 'buffered').map((entry) => entry.id),
+    ['group'],
+  );
+  assert.deepEqual(
+    visibleChildrenForQuery(byId.get('group'), children, 'buffered').map((entry) => entry.id),
+    ['nested'],
+  );
+
+  // Matching a group reveals all of its topics in the count.
+  assert.deepEqual(
+    visibleArticlesForQuery(byId.get('module'), children, 'basics').map((entry) => entry.id),
+    ['nested'],
+  );
+  assert.deepEqual(
+    visibleArticlesForQuery(byId.get('module'), children, 'output').map((entry) => entry.id),
+    ['nested', 'direct'],
+  );
+  assert.deepEqual(
+    visibleArticlesForQuery(byId.get('module'), children, 'missing'),
+    [],
+  );
 });
 
 test('admin code-course summaries include only file-backed courses with real topic counts', () => {

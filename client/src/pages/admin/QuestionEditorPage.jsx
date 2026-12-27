@@ -88,25 +88,40 @@ export default function QuestionEditorPage() {
       skills={skills}
       modules={modules}
       defaultModuleId={searchParams.get('moduleId')}
+      defaultSkillId={searchParams.get('skillId')}
     />
   );
 }
 
-function QuestionEditorForm({ existing, skills, modules, defaultModuleId }) {
+function QuestionEditorForm({
+  existing,
+  skills,
+  modules,
+  defaultModuleId,
+  defaultSkillId,
+}) {
   const navigate = useNavigate();
   const { reload: reloadSkills } = useSkills();
 
+  const defaultModule = modules.find((module) => module.id === defaultModuleId) ?? null;
+  const requestedSkillId = skills.some((skill) => skill.id === defaultSkillId)
+    ? defaultSkillId
+    : null;
+  const initialSkillId =
+    existing?.skill?.id ??
+    defaultModule?.skillId ??
+    requestedSkillId ??
+    skills[0]?.id ??
+    '';
   const initialModuleId =
     existing?.module?.id ??
-    (modules.some((module) => module.id === defaultModuleId) ? defaultModuleId : modules[0]?.id ?? '');
+    defaultModule?.id ??
+    modules.find((module) => module.skillId === initialSkillId)?.id ??
+    modules[0]?.id ??
+    '';
 
   const [editingId] = useState(existing?.question?.id ?? null);
-  const [skillId, setSkillId] = useState(
-    existing?.skill?.id ??
-      modules.find((module) => module.id === initialModuleId)?.skillId ??
-      skills[0]?.id ??
-      '',
-  );
+  const [skillId, setSkillId] = useState(initialSkillId);
   const [moduleId, setModuleId] = useState(initialModuleId);
   const [title, setTitle] = useState(existing?.question?.title ?? '');
   const [tagsText, setTagsText] = useState((existing?.question?.tags ?? []).join(', '));
@@ -116,6 +131,12 @@ function QuestionEditorForm({ existing, skills, modules, defaultModuleId }) {
   const [saveError, setSaveError] = useState(null);
   const [savedAt, setSavedAt] = useState(null);
   const [dirty, setDirty] = useState(false);
+
+  const listParams = new URLSearchParams();
+  if (skillId) listParams.set('skillId', skillId);
+  if (moduleId) listParams.set('moduleId', moduleId);
+  const listQuery = listParams.toString();
+  const questionsHref = listQuery ? `/admin/questions?${listQuery}` : '/admin/questions';
 
   const modulesForSkill = useMemo(
     () => modules.filter((module) => module.skillId === skillId),
@@ -204,7 +225,7 @@ function QuestionEditorForm({ existing, skills, modules, defaultModuleId }) {
 
   const cancel = () => {
     if (dirty && !window.confirm('Discard unsaved changes?')) return;
-    navigate(moduleId ? `/admin/questions?moduleId=${moduleId}` : '/admin/questions');
+    navigate(questionsHref);
   };
 
   return (
@@ -215,7 +236,7 @@ function QuestionEditorForm({ existing, skills, modules, defaultModuleId }) {
         description="Write or paste the answer. Preview uses the same renderer as the learner view."
         actions={
           <Link
-            to={moduleId ? `/admin/questions?moduleId=${moduleId}` : '/admin/questions'}
+            to={questionsHref}
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-ink"
           >
             <ArrowLeft size={15} aria-hidden="true" />

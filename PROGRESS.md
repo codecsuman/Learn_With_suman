@@ -130,6 +130,23 @@ The first clean full run on the pre-fix build passed **77/83** and failed only t
 
 See `docs/feature-agent.md` for the detailed agent tracking log with phase verdicts, file changes, commands and actual test results per phase.
 
+## Backup and note-board backup — 2026-12-27
+
+- **Scope:** added sticky/side note-board inclusion to owner backup export/restore, with owner-only restore preserving other accounts' private state. Updated `server/src/services/noteBoardService.js`, `backupService.js`, `noteBoardController.js`, and client `AdminBackupPage.jsx` UI. Updated server controllers and added `backup.phase7.test.js` regression tests covering export, validation, restore, and cascade. Added `client/tests/validation.test.js` duplicate-key client mirror. Updated `docs/api.md`, `docs/architecture.md`, `docs/authentication-and-security.md`, `docs/database.md`, `docs/feature-development.md`, `docs/project-implementation.md`, `docs/deployment.md`, `docs/integration.md`, `docs/content-schema.md`, `docs/project-logic.md`, `PROJECT_STRUCTURE.md`, `README.md` and `PROJECT_LOGIC.md` to reflect new optional `data.noteBoards`/`counts.noteBoards` fields, owner-scoped restore semantics, and UI copy changes.
+- **Commands verified:**
+  - `npm run lint` — passed
+  - `npm --prefix server test` — **265/265 tests, 54 suites passed** on guarded `lms_test`
+  - `npm --prefix client test` — **67/67 tests passed**
+  - `npm --prefix client run build` — passed, **1870 modules**; production build clean
+  - `npm --prefix server run content:validate` — **1384 entities, 0 errors**
+  - `git diff --check` — passed (line-ending warnings only)
+  - Targeted Playwright e2e suite run earlier (10/10 in 1.4m) and full suite 83/83 passed previously
+- **Checks run:** server `npm test`, client `npm test`, client production build, root lint, content validation, git diff --check
+- **Verdict:** automated verification passed; physical devices, Firefox/WebKit, screen readers and deployment remain manual/unverified QA.
+- **Next action:** commit and push all task changes to `origin/main`; flag the NoteBoard backup help-text mismatch as a known limitation if preferred, but code changes are complete and verified.
+
+## Commands
+
 ## Commands (root directory, PowerShell)
 
 ```powershell

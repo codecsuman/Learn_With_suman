@@ -109,7 +109,8 @@ Learn_With_Suman/
 ## 4. Request lifecycle
 
 1. React route renders a page component.
-2. Page calls `useApiResource(fetcher)` which sets `loading`, aborts any in-flight duplicate, and stores
+2. Page calls `useApiResource(fetcher)` which sets `loading`, aborts any in-flight duplicate, clears
+   previous data when dependency values change (keeping it for same-key retries/reloads), and stores
    `data | error`.
 3. Axios (`api/client.js`) resolves `baseURL` via `utilities/apiBase.js` (same-origin `/api` on HTTPS,
    loopback alignment for local dev) and sets `withCredentials: true` (cookies for Phase 2), normalising
@@ -138,8 +139,12 @@ Learn_With_Suman/
 - Counts (modules per skill, questions per module) are computed with a single `$lookup`/`$group`
   aggregation per request — no per-row queries.
 - Deleting a skill/module is blocked while it has children — the API returns `409 HAS_CHILDREN` with the
-  blocking count and changes nothing. Deleting a question also deletes only its own `studystates` and
-  `gueststudystates` rows.
+  blocking count and changes nothing. Admin delete buttons are disabled while the row reports children;
+  a stale child race closes the dialog, shows the page alert and reloads counts. Deleting a question also
+  deletes only its own `studystates`, `gueststudystates` and `noteboards` rows keyed by the question id.
+- Course overview/syllabus helpers in `contentTree.js` count module topics through `group` containers and
+  treat a matching search container as revealing its subtree while keeping matching descendants' ancestors
+  visible; overview modules with no parent part appear under `Other modules` when parts exist.
 - Owner/learner database study data is keyed by `(ownerId, questionId)` in `studystates`; file-article study
   data is keyed by `(ownerId, contentId)` in `contentstudystates`. Anonymous guest checkbox rows live in
   `gueststudystates` and `guestcontentstudystates` keyed by the signed cookie's `guestId` and store only
@@ -301,17 +306,22 @@ response: Content-Type + Content-Disposition: attachment; filename="learn-with-s
 - `services/backupService.js` — `buildBackup(ownerId)` produces a versioned JSON document
   (`format`, `schemaVersion: 1`, `appVersion`, `exportedAt`, `counts`, `data: { skills, modules, questions,
   studyStates }`) with ids, parents, order, types, tags and the owner's study state. When file-article
-  study state exists it adds optional `data.contentStudyStates` / `counts.contentStudyStates`; older
-  backups without it remain valid. No `owners` rows, password hashes, tokens or env values are included.
+  study state or owner sticky/side note boards exist it adds optional `data.contentStudyStates` /
+  `counts.contentStudyStates` and `data.noteBoards` / `counts.noteBoards`; older backups without them
+  remain valid. Note boards are validated by `services/noteBoardService.js` with the same rules and limits
+  as the note-board API, and never include `ownerId`. No `owners` rows, password hashes, tokens or env
+  values are included, and learner accounts' private rows are never exported.
 - `validateBackup(payload)` never writes and collects **all** errors: wrong format/version, missing arrays,
   invalid/duplicate ids, invalid fields, broken references and orphan records; it validates optional
-  `contentStudyStates` when present. The controller adds `destination` counts and `replaceRequired`.
+  `contentStudyStates` and `noteBoards` when present. The controller adds owner-scoped `destination` counts
+  and `replaceRequired`.
 - `restoreBackupFile` requires `confirm === "REPLACE"`, validates again, writes a
   `pre-restore-<timestamp>.json` safety snapshot to `BACKUP_DIR` (default `server/backups/`, git-ignored)
-  **before** clearing anything, then clears and inserts parents → children with original ids preserved and
-  answers re-sanitised (and restores optional file-article study states). On a mid-insert error it clears
-  and re-inserts the previous snapshot (best effort; no multi-document transactions are assumed on a
-  single-node local MongoDB).
+  **before** clearing anything, then replaces content (parents → children, original ids preserved,
+  answers re-sanitised) plus only the restoring owner's `studyStates`, optional `contentStudyStates` and
+  `noteBoards`; learner accounts keep their own private rows. On a mid-insert error it clears and
+  re-inserts the previous content/owner snapshot (best effort; no multi-document transactions are assumed
+  on a single-node local MongoDB).
 - `/admin/backup` drives download, file selection (25 MB cap), dry-run validation, typed `REPLACE`
   confirmation and the result report (including the safety-snapshot path).
 
@@ -468,8 +478,8 @@ Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules
 | MongoDB down | `/api/health` returns `503` with `db.state`; list routes return `503` with a clear message; UI shows error + Retry |
 | API down | Axios network error → UI error state with the attempted URL and Retry |
 | Unknown ID | `404 { error.code: "NOT_FOUND" }`; UI shows "This lesson no longer exists" + back link |
-| Duplicate skill/module | `409 { error.code: "DUPLICATE" }`; the form shows the field message |
-| Delete with children | `409 { error.code: "HAS_CHILDREN" }` (blocking count in `details`); nothing is deleted |
+| Duplicate skill/module | `409 { error.code: "DUPLICATE" }`; forms pre-check normalized duplicates with `utilities/validation.js` and disable submit, then show the server field message if still hit |
+| Delete with children | UI disables Delete while child counts are known; server returns `409 { error.code: "HAS_CHILDREN" }` (blocking count in `details`) and nothing is deleted; a race closes the dialog, shows a page alert and reloads counts |
 | Invalid reorder payload | `400 { error.code: "INVALID_ORDER" }`; order is left untouched |
 | Expired/invalidated session | `401`; the UI drops stale account state and redirects to `/login` or `/admin/login` (unsaved editor text is lost — known limit) |
 | Account switched in another tab | Protected account request with stale `X-LWS-Account` → `409 ACCOUNT_CHANGED`; client re-checks session and clears old identity caches |

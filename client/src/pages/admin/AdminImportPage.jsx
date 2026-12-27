@@ -220,6 +220,8 @@ export default function AdminImportPage() {
       setResult(report);
       setPreview(null);
       setPreviewSignature('');
+      reloadSkills();
+      reloadModules();
     } catch (commitError) {
       setError(commitError);
     } finally {

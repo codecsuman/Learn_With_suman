@@ -46,8 +46,9 @@ package manifests.
 ## Phase 3 — Admin content management and paste editor ✅ (implemented)
 
 **Built**
-- CRUD + full-list reorder for skills, modules, questions; server validation; normalised duplicate
-  detection; `409 HAS_CHILDREN` on non-empty deletes; question delete cascades its `studystates`.
+- CRUD + full-list reorder for skills, modules, questions; server validation and client normalized
+  duplicate pre-check; `409 HAS_CHILDREN` on non-empty deletes (child deletes disabled in the UI while
+  counts are known); question delete cascades its `studystates`, `gueststudystates` and `noteboards`.
 - Admin screens: skills list, modules list with skill filter, questions list with skill/module filters,
   and one question editor for create/edit.
 - Question form: skill/module selectors (locked after creation), title, tags, TipTap 2 editor with the
@@ -104,11 +105,13 @@ verified**.
 
 ## Phase 7 — Backup and restore ✅ (implemented)
 
-**Built** — owner-only `GET /api/backup/export` (versioned JSON with content + owner's study state, no
-secrets), `POST /api/backup/validate` (dry run, collects all errors, destination counts),
-`POST /api/backup/restore` (`confirm: "REPLACE"`, pre-restore snapshot in `BACKUP_DIR`/`server/backups/`,
-replace with ids preserved, answers re-sanitised, best-effort re-insert of previous snapshot on error);
-`/admin/backup` screen. `mongodump`/`mongorestore` remain documented as an optional layer (not installed here).
+**Built** — owner-only `GET /api/backup/export` (versioned JSON with content + owner's study state and
+optional file-article study states/sticky/side note boards, no secrets), `POST /api/backup/validate` (dry
+run, collects all errors, owner-scoped destination counts), `POST /api/backup/restore`
+(`confirm: "REPLACE"`, pre-restore snapshot in `BACKUP_DIR`/`server/backups/`, replace content and only
+owner-private state with ids preserved, answers re-sanitised, learners' rows untouched, best-effort
+re-insert of previous snapshot on error); `/admin/backup` screen. `mongodump`/`mongorestore` remain
+documented as an optional layer (not installed here).
 
 **Exit criteria** — export/restore round trip into `lms_test` preserves ids, counts, order and study
 state; malformed files rejected without touching data; snapshot written before replacement (10 API tests).

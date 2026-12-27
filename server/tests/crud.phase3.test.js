@@ -9,6 +9,8 @@ import { Skill } from '../src/models/Skill.js';
 import { Module } from '../src/models/Module.js';
 import { Question } from '../src/models/Question.js';
 import { StudyState } from '../src/models/StudyState.js';
+import { GuestStudyState } from '../src/models/GuestStudyState.js';
+import { NoteBoard } from '../src/models/NoteBoard.js';
 import { hashPassword } from '../src/services/passwordService.js';
 import { resetLoginAttempts } from '../src/middleware/loginRateLimit.js';
 
@@ -505,7 +507,7 @@ describe('Questions CRUD and sanitisation', () => {
     assert.equal(blank.status, 400);
   });
 
-  test('deleting a question cascades its private study state', async () => {
+  test('deleting a question cascades its private study state and note boards', async () => {
     const skill = await createSkill('Java');
     const module = await createModule(skill.id);
     const question = await createQuestion(module.id);
@@ -517,12 +519,38 @@ describe('Questions CRUD and sanitisation', () => {
       favorite: true,
       note: 'private note',
     });
+    await GuestStudyState.create({ guestId: 'guest-1', questionId: question.id, done: true });
+    await NoteBoard.create([
+      {
+        ownerId,
+        kind: 'sticky',
+        topicId: question.id,
+        notes: [{ id: 'sticky-1', title: 'Sticky', text: 'Private sticky note' }],
+      },
+      {
+        ownerId,
+        kind: 'side',
+        topicId: question.id,
+        notes: [{ id: 'side-1', text: 'Private side note', createdAt: 1 }],
+      },
+      {
+        ownerId,
+        kind: 'sticky',
+        topicId: module.id,
+        notes: [{ id: 'module-note', title: 'Module', text: 'Keep this note' }],
+      },
+    ]);
     assert.equal(await StudyState.countDocuments(), 1);
+    assert.equal(await GuestStudyState.countDocuments(), 1);
+    assert.equal(await NoteBoard.countDocuments(), 3);
 
     await agent.delete(`/api/questions/${question.id}`).expect(204);
 
     assert.equal(await Question.countDocuments(), 0);
     assert.equal(await StudyState.countDocuments(), 0);
+    assert.equal(await GuestStudyState.countDocuments(), 0);
+    assert.equal(await NoteBoard.countDocuments({ topicId: question.id }), 0);
+    assert.equal(await NoteBoard.countDocuments({ topicId: module.id }), 1);
   });
 
   test('reorders questions inside one module', async () => {

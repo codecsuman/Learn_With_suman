@@ -23,11 +23,19 @@ test('owner creates and edits content, learner study persists, then delete confi
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
   await ready(page, '/admin/skills');
+  const seededDelete = page.getByRole('button', { name: 'Delete Browser Java', exact: true });
+  await expect(seededDelete).toBeDisabled();
+  await expect(seededDelete).toHaveAttribute('title', /Delete unavailable.*5 modules/);
   await page.getByRole('button', { name: 'New skill', exact: true }).click();
   const skillName = 'Workflow skill';
+  await page.locator('#skill-name').fill('  browser   JAVA ');
+  await expect(page.getByRole('alert')).toContainText('A skill with this name already exists.');
+  await expect(page.getByRole('button', { name: 'Create skill', exact: true })).toBeDisabled();
   await page.locator('#skill-name').fill(skillName);
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'Create skill', exact: true }).click();
   await expect(page.getByRole('button', { name: `Edit ${skillName}`, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Delete ${skillName}`, exact: true })).toBeEnabled();
   const skills = await (await page.request.get('/api/skills')).json();
   const skill = skills.data.find(s => s.name === skillName);
   await ready(page, `/admin/modules?skillId=${skill.id}`);
@@ -35,9 +43,14 @@ test('owner creates and edits content, learner study persists, then delete confi
   await page.locator('#module-title').fill('Workflow module');
   await page.getByRole('button', { name: 'Create module', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Edit Workflow module', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'New module', exact: true }).first().click();
+  await page.locator('#module-title').fill('  WORKFLOW   module  ');
+  await expect(page.getByRole('alert')).toContainText('A module with this title already exists in this skill.');
+  await expect(page.getByRole('button', { name: 'Create module', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Close new module form', exact: true }).click();
   const modules = await (await page.request.get(`/api/modules?skillId=${skill.id}`)).json();
   const module = modules.data.find(m => m.title === 'Workflow module');
-  await ready(page, `/admin/questions/new?moduleId=${module.id}`);
+  await ready(page, `/admin/questions/new?moduleId=${module.id}&skillId=${skill.id}`);
   await page.getByLabel('Title', { exact: false }).fill('Workflow question');
   await page.getByRole('textbox', { name: 'Answer content', exact: true }).fill('A persistent browser-authored answer.');
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -45,6 +58,10 @@ test('owner creates and edits content, learner study persists, then delete confi
   await page.getByRole('button', { name: 'Save question', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/questions\/[^/]+\/edit$/);
   const id = page.url().split('/').at(-2);
+  await expect(page.getByRole('link', { name: 'Back to questions', exact: true })).toHaveAttribute(
+    'href',
+    `/admin/questions?skillId=${skill.id}&moduleId=${module.id}`,
+  );
   await page.reload();
   await page.getByLabel('Title', { exact: false }).fill('Workflow question updated');
   await page.getByRole('button', { name: 'Save question', exact: true }).click();
@@ -79,6 +96,8 @@ test('owner creates and edits content, learner study persists, then delete confi
   await dialog.getByRole('textbox').fill('Workflow question updated');
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(remove).toHaveCount(0);
+  await ready(page, `/admin/modules?skillId=${skill.id}`);
+  await expect(page.getByRole('button', { name: 'Delete Workflow module', exact: true })).toBeEnabled();
   await ready(page, '/admin');
   await page.getByRole('button', { name: 'Open admin navigation', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Account menu', { exact: true }).click();

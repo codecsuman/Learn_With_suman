@@ -1,4 +1,11 @@
-import { byOrder, buildTree, descendantsOf, isMarkableTopic, markableTopicIds } from '../utilities/contentTree.js';
+import {
+  byOrder,
+  buildTree,
+  descendantsOf,
+  isMarkableTopic,
+  markableTopicIds,
+  moduleArticles,
+} from '../utilities/contentTree.js';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -316,25 +323,35 @@ function CourseOverview({ course, all, progress, owner }) {
     };
   };
 
-  const groups = parts.length
-    ? parts.map((part) => ({
-        part,
-        modules: modules.filter((module) => {
-          let current = module;
-          const visited = new Set();
-          while (current && !visited.has(current.id)) {
-            if (current.parentRef === part.id) return true;
-            visited.add(current.id);
-            current = byId.get(current.parentRef);
+  const groups = [];
+  if (parts.length === 0) {
+    groups.push({ part: null, modules, label: null });
+  } else {
+    const assigned = new Set();
+    for (const part of parts) {
+      const partModules = modules.filter((module) => {
+        if (assigned.has(module.id)) return false;
+        let current = module;
+        const visited = new Set();
+        while (current && !visited.has(current.id)) {
+          if (current.parentRef === part.id) {
+            assigned.add(module.id);
+            return true;
           }
-          return false;
-        }),
-      }))
-    : [{ part: null, modules }];
+          visited.add(current.id);
+          current = byId.get(current.parentRef);
+        }
+        return false;
+      });
+      groups.push({ part, modules: partModules, label: null });
+    }
+    const ungrouped = modules.filter((module) => !assigned.has(module.id));
+    if (ungrouped.length > 0) groups.push({ part: null, modules: ungrouped, label: 'Other modules' });
+  }
 
   const renderModuleCard = (module) => {
-    const topicRows = (children.get(module.id) ?? []).filter(
-      (entity) => entity.kind === 'article' && entity.role !== 'reference',
+    const topicRows = moduleArticles(module.id, children).filter(
+      (entity) => entity.role !== 'reference',
     );
     const published = topicRows.filter(
       (entity) => !entity.contentStatus || entity.contentStatus === 'published',
@@ -515,14 +532,15 @@ function CourseOverview({ course, all, progress, owner }) {
               description="Add modules from the admin dashboard or create a code-based module from the content authoring commands."
             />
           ) : (
-            groups.map(({ part, modules: partModules }) => {
+            groups.map(({ part, modules: partModules, label }) => {
               const partMarkableIds = part ? markableTopicIds(part.id, children) : [];
               const partDone = checkboxState(partMarkableIds);
+              const heading = part?.title ?? label;
               return (
-                <section key={part?.id ?? 'all'} className="space-y-3">
-                  {part && (
+                <section key={part?.id ?? label ?? 'all'} className="space-y-3">
+                  {heading && (
                     <div className="flex flex-wrap items-center gap-2 pt-2">
-                      {partMarkableIds.length > 0 && (
+                      {part && partMarkableIds.length > 0 && (
                         <StudyDoneCheckbox
                           className="-ml-2"
                           checked={partDone.allDone}
@@ -533,7 +551,7 @@ function CourseOverview({ course, all, progress, owner }) {
                           onToggle={(next) => toggleManyDone(partMarkableIds, next)}
                         />
                       )}
-                      <h2 className="section-label min-w-0">{part.title}</h2>
+                      <h2 className="section-label min-w-0">{heading}</h2>
                       <span className="h-px flex-1 bg-line" aria-hidden="true" />
                       <span className="text-[11px] text-muted">
                         {plural(partModules.length, 'module')}

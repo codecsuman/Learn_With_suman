@@ -125,8 +125,10 @@ only, start Compose with `$env:COOKIE_SECURE="false"`.
 | Pre-restore snapshots | `server/backups/` (bind mount, git-ignored) |
 | Course Markdown | `server/content/` (bind mount, read-only in the container) |
 
-JSON backups are created from **Admin → Backup** and include database content, database study state and
-optional file-article `contentStudyStates`; older backups without content study state still validate.
+JSON backups are created from **Admin → Backup** and include database content, the owner's database study
+state, optional file-article `contentStudyStates` and optional sticky/side `noteBoards`; older backups
+without those optional fields still validate. Restore replaces content and only the owner's private state,
+leaving learner accounts' own progress and notes intact.
 Also keep periodic `mongodump` copies of the volume for disaster recovery. Editing course files on the
 host is picked up after a page refresh (or **Reload and validate** in the Content Manager) because the
 mount is live; there is no file watcher or push refresh.
