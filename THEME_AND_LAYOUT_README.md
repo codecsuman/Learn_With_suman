@@ -855,7 +855,7 @@ Container-query behaviour:
 | --- | --- | --- | --- |
 | `.app-main` (`workspace`) | ≥ **68rem** | `.course-layout`: `17rem minmax(0, 1fr)` | Left `<aside>` becomes `position: sticky; top: 1.5rem`; `.course-syllabus-panel` max-height becomes `calc(100dvh - 3rem)` (below threshold it is `min(28rem, 55dvh)`), with its own vertical scroll and `overscroll-behavior-y: contain`. |
 | `.app-main` (`workspace`) | ≥ **60rem** | `.module-layout`: `16rem minmax(0, 1fr)`; `.notes-layout`: `14rem minmax(0, 1fr)` | `.module-index` becomes sticky at `top: 1.5rem`, max-height `calc(100dvh - 3rem)`, scrolls internally. |
-| `.topic-reader-container` (`topic`) | ≥ **44rem** | `.topic-reader-grid`: `minmax(0, 1fr) 16rem`, areas `'body tools'`, gap `2rem` | `.topic-body` occupies `body`; `.topic-tools` occupies `tools`, becomes sticky at `top: 1.5rem` with max-height `calc(100dvh - 3rem)` and internal scroll. Below 44rem the tools stack below the article. |
+| `.topic-reader-container` (`topic`) | ≥ **56rem** | `.topic-reader-grid`: `minmax(0, 1fr) 16rem`, areas `'body tools'`, gap `2rem` | `.topic-body` occupies `body`; `.topic-tools` occupies `tools`, becomes sticky at `top: 1.5rem` with max-height `calc(100dvh - 3rem)` and internal scroll. Below 56rem the tools stack below the article. |
 
 Key alignment details:
 
@@ -873,21 +873,23 @@ Key alignment details:
 `ResizableSplit` renders:
 
 ```text
-.split-panel[data-mobile="true|false"]
-├── .split-panel-left  (style="--split-width: <width>px")   ← default 272px
-├── .split-panel-handle (role="separator", aria-orientation="vertical")
-└── .split-panel-right
+.split-panel-shell                     ← container: split / inline-size
+└── .split-panel[data-mobile="true|false"]
+    ├── .split-panel-left  (style="--split-width: <width>px")   ← default 272px
+    ├── .split-panel-handle (role="separator", aria-orientation="vertical")
+    └── .split-panel-right
 ```
 
 CSS alignment:
 
+- `.split-panel-shell`: inline-size container; stacking responds to available width rather than viewport width.
 - `.split-panel`: flex row, `align-items: flex-start`, `gap: 0`, `min-width: 0`.
-- Left panel: `flex: 0 0 auto; width: var(--split-width, 272px); min-width: 260px; max-width: 480px; overflow-wrap: normal;`. It never shrinks, so dragging changes its explicit width.
+- Left panel: `flex: 0 0 auto; width: min(var(--split-width, 272px), max(260px, calc(100cqw - 27rem))); min-width: 260px; max-width: 480px;`. It never shrinks, so dragging changes its explicit width, while the clamp preserves the handle plus a 24rem reader column.
 - Right panel: `flex: 1 1 auto; min-width: 0;` — it takes the remaining width and can shrink without overflowing.
 - Handle: `position: sticky; top: 1rem; z-index: 2; flex: 0 0 2rem; align-self: flex-start; height: calc(100dvh - 2rem); min-height: min(24rem, calc(100dvh - 2rem)); margin: 0 0.5rem; cursor: col-resize; touch-action: none; border-radius: 0.3rem;`. Its `::before` is a 4 px vertical bar using `--border`; hover/active uses `--ctx-soft`, hover/focus bar uses `--ctx`, and focus-visible uses a 2 px `--ctx` outline with 2 px offset.
 - Only the handle is sticky, not the panels, so both columns scroll naturally with the page while the handle remains reachable.
-- Below 640 px (`@media (max-width: 639px)`), `.split-panel-handle` is `display: none`, `.split-panel` becomes `display: block`, and both panels reset to `width: auto; min-width: 0; max-width: none` so they stack full width.
-- Right-panel overflow protection: `.prose-answer pre` and `table` inside `.split-panel-right` become block-level with `max-width: 100%; overflow-x: auto`; `.split-panel-right .course-overview-topic-list` is forced to a single column (`minmax(0, 1fr)`). Left-panel syllabus/module labels use `overflow-wrap: normal; word-break: normal` so words are not broken mid-token in the narrow panel.
+- When the split container is ≤ 48rem, `.split-panel-handle` is `display: none`, `.split-panel` becomes `display: block`, and both panels reset to `width: auto; min-width: 0; max-width: none` so the syllabus stacks above the reader.
+- Right-panel overflow protection: `.prose-answer pre` stays block-level with `max-width: 100%; overflow-x: auto`; tables keep `display: table; width: 100%; table-layout: auto` and scroll through their `.table-scroll` wrapper (`max-width: 100%; overflow-x: auto`). `.split-panel-right .course-overview-topic-list` is forced to a single column (`minmax(0, 1fr)`). Left-panel syllabus/module titles use `overflow-wrap: break-word; word-break: normal` so they wrap at word boundaries; star-only table cells use `.rating-stars` (`white-space: nowrap`) to stay on one line.
 
 JavaScript behaviour (`ResizableSplit.jsx` + `resizableLayout.js`):
 
@@ -903,12 +905,12 @@ JavaScript behaviour (`ResizableSplit.jsx` + `resizableLayout.js`):
 
 | Breakpoint | Behaviour |
 | --- | --- |
-| `< 640px` | Mobile bottom nav visible; main/footer bottom padding `6rem + safe-area`; split panel stacks and handle hidden; dialogs use `calc(100vw - 2rem)` width; coarse/mobile thresholds in `responsive.css` apply. |
+| `< 640px` | Mobile bottom nav visible; main/footer bottom padding `6rem + safe-area`; split panel stacks and handle hidden (also stacked whenever the split container is ≤ 48rem); dialogs use `calc(100vw - 2rem)` width; coarse/mobile thresholds in `responsive.css` apply. |
 | `640px–1023px` | Bottom nav hidden (`sm:hidden`); mobile header still present (`lg:hidden`); main/footer use `sm:px-6`, `sm:pt-8/ pb-8`; admin strip `sm:px-6`. |
 | `≥ 1024px` | Desktop sidebar grid activates (`lg:grid` equivalent in CSS media query); sidebar sticky z-30; main/footer use `lg:px-8`; mobile header hidden. |
 | Workspace ≥ 60rem | Module/notes layouts gain sticky left panels. |
 | Workspace ≥ 68rem | Course layout gains sticky 17rem syllabus panel. |
-| Topic pane ≥ 44rem | “On this page” + tools rail appears sticky at 16rem on the right. |
+| Topic pane ≥ 56rem | “On this page” + tools rail appears sticky at 16rem on the right. |
 | Coarse pointer | Inputs use 1rem font; buttons/summary min-height 2.75rem; icon buttons min-width 2.75rem; `.study-check` 2.75rem; code header/copy heights enlarge. |
 
 Z-index layers: sidebar `30`, mobile bottom nav `30`, mobile header `20`, split handle `2`, sticky rails/panels are sticky within their grid with no z-index unless set. Drawer/modal use the native `<dialog>` top layer with `--overlay / 0.5` backdrop.

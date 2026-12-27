@@ -208,8 +208,8 @@ The same component renders three views depending on the route params.
   owner notes continue to use the study API.
 - Notes appear at the end of each lesson, module, submodule and course section. Module
   notes share the same storage key in the course overview and the direct module page.
-- `.topic-reader-container` exposes the `topic` container. At 62rem the table of contents
-  occupies a sticky right column; below that it appears above the lesson. The same note
+- `.topic-reader-container` exposes the `topic` container. At 56rem the table of contents
+  occupies a sticky right column; below that it appears below the lesson. The same note
   component is available in question, notes, cheat sheet, roadmap and prompt readers.
 
 ### Important logic
@@ -481,7 +481,7 @@ These routes each have their own identity: `question` (L1 / L4 light · neutral 
   - **Right:** active question/content panel (`ModuleTypeReader` / lesson content / study controls)
 - The split width is shared with Courses page via `resizableLayout.js` (`lws-split-width`) and supports drag, keyboard resize, and double-click reset.
 - Browser tests cover course overview, article reader and module index, saved width, clamping, no sideways page overflow, and 390/768/1024/1366/1920px with the desktop sidebar open and collapsed.
-- Shared contract: `ResizableSplit` / `resizableLayout.js`, `lws-split-width`, 260–480px (default 272px), stack/hide below 640px. The current combined Playwright Chromium suite is **83 tests**, with **83/83 passed** in the last clean run (22.0 min; previous split-panel baseline 73/73). Screenshots for minimum/default/maximum are in `client/test-results/`; physical touch/pen, Firefox/WebKit and screen readers remain unverified.
+- Shared contract: `ResizableSplit` / `resizableLayout.js`, `lws-split-width`, 260–480px (default 272px), stack/hide when the available split container is 48rem or narrower. The current combined Playwright Chromium suite passed in the last clean run; screenshots for minimum/default/maximum are in `client/test-results/`; physical touch/pen, Firefox/WebKit and screen readers remain unverified.
 - Uses the shared `module` identity and the same loading/error/not-found patterns.
 
 ### Common classes

@@ -45,7 +45,7 @@ const code = 'class Example {\n    // ' + 'a long programming line '.repeat(20) 
 for (const type of ['qa', 'notes', 'cheatsheet', 'roadmap', 'prompt']) {
   const module = await Module.create({ skillId: skill._id, title: `Browser ${type}`, type, order: Object.keys(modules).length });
   modules[type] = String(module._id);
-  const question = await Question.create({ moduleId: module._id, title: `Browser ${type} example`, tags: ['java', 'browser'], answer: `<h2>Java example</h2><p>A lesson used only in browser tests.</p><pre><code class="language-java">${code}</code></pre><table><thead><tr>${Array.from({length:12},(_,i)=>`<th>Column ${i}</th>`).join('')}</tr></thead><tbody><tr>${Array.from({length:12},()=>'<td>Wide table content</td>').join('')}</tr></tbody></table>`, order: 0 });
+  const question = await Question.create({ moduleId: module._id, title: `Browser ${type} example`, tags: ['java', 'browser'], answer: `<h2>Java example</h2><p>A lesson used only in browser tests.</p><pre><code class="language-java">${code}</code></pre><table><thead><tr>${Array.from({length:12},(_,i)=>`<th>Column ${i}</th>`).join('')}</tr></thead><tbody><tr>${Array.from({length:12},()=>'<td>Wide table content</td>').join('')}</tr></tbody></table><table><thead><tr><th>Topic</th><th>Importance</th></tr></thead><tbody><tr><td>Example topic</td><td>⭐⭐⭐⭐⭐</td></tr></tbody></table>`, order: 0 });
   questions[type] = String(question._id);
 }
 await contentRegistry.refresh();
@@ -54,9 +54,13 @@ const contentById = new Map(contentItems.map(entity => [entity.id, entity]));
 const article = contentItems.find(e => e.kind === 'article' && e.role !== 'reference');
 let articleParent = contentById.get(article?.parentRef);
 while (articleParent && articleParent.kind !== 'skill') articleParent = contentById.get(articleParent.parentRef);
+// A published lesson that contains Markdown tables (including importance star ratings).
+const tableArticle = contentItems.find(e => e.kind === 'article' && e.title === 'Introduction to Java') ?? article;
+let tableArticleParent = contentById.get(tableArticle?.parentRef);
+while (tableArticleParent && tableArticleParent.kind !== 'skill') tableArticleParent = contentById.get(tableArticleParent.parentRef);
 const api = createApp();
 const web = express();
-web.get('/__test/fixtures', (_req, res) => res.json({ username, password, colorLearner, skill: String(skill._id), modules, questions, article: article.id, course: articleParent?.id, code }));
+web.get('/__test/fixtures', (_req, res) => res.json({ username, password, colorLearner, skill: String(skill._id), modules, questions, article: article.id, course: articleParent?.id, tableArticle: tableArticle.id, tableCourse: tableArticleParent?.id, code }));
 web.use((req, res, next) => req.path.startsWith('/api') ? api(req, res, next) : next());
 const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 web.use(express.static(dist));

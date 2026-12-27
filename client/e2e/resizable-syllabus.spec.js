@@ -56,14 +56,21 @@ test('course overview and article reader share the visible, persistent resizable
     await page.setViewportSize({ width, height: 900 });
     await expectNoHorizontalOverflow(page);
     const mobileHandle = page.getByRole('separator', { name: 'Resize syllabus panel' });
-    if (width < 640) await expect(mobileHandle).toBeHidden();
-    else await expect(mobileHandle).toBeVisible();
-    if (width === 1366 || width === 1920) {
+    const available = await page.locator('.split-panel-shell').evaluate((node) => node.clientWidth);
+    if (available <= 768) {
+      await expect(mobileHandle).toBeHidden();
+      const syllabus = await page.locator('.split-panel-left').boundingBox();
+      const reader = await page.locator('.split-panel-right').boundingBox();
+      expect(reader.y, `${width}px stacks syllabus above reader`).toBeGreaterThanOrEqual(syllabus.y + syllabus.height - 1);
+    } else {
+      await expect(mobileHandle).toBeVisible();
+    }
+    if (width === 1920) {
       const body = await page.locator('.topic-body').boundingBox();
       const tools = await page.locator('.topic-tools').boundingBox();
       expect(tools.x).toBeGreaterThanOrEqual(body.x + body.width - 1);
     }
-    if (width === 390 || width === 768) {
+    if (width !== 1920) {
       const body = await page.locator('.topic-body').boundingBox();
       const tools = await page.locator('.topic-tools').boundingBox();
       expect(tools.y).toBeGreaterThanOrEqual(body.y + body.height - 1);
@@ -104,13 +111,72 @@ test('module question index uses the shared split handle and keeps the page in b
 
 test('a saved wide syllabus leaves readable content space on tablets', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lws-split-width', '480'));
-  for (const width of [640, 768, 1024]) {
+  for (const width of [640, 768, 820, 1024]) {
     await page.setViewportSize({ width, height: 900 });
-    await openSplit(page, `/courses/${encodeURIComponent(fixtures.course)}/articles/${encodeURIComponent(fixtures.article)}`);
+    await page.goto(`/courses/${encodeURIComponent(fixtures.course)}/articles/${encodeURIComponent(fixtures.article)}`);
+    await expect(page.locator('.split-panel-right')).toBeVisible();
     await expectNoHorizontalOverflow(page);
     const readingPane = await page.locator('.split-panel-right').boundingBox();
-    expect(readingPane.width, `${width}px reading pane`).toBeGreaterThanOrEqual(240);
+    expect(readingPane.width, `${width}px reading pane`).toBeGreaterThanOrEqual(width === 820 ? 360 : 240);
   }
+});
+
+test('article tables keep native layout and syllabus rows keep titles readable', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(`/courses/${encodeURIComponent(fixtures.tableCourse)}/articles/${encodeURIComponent(fixtures.tableArticle)}`);
+  await expect(page.locator('.split-panel-right .prose-answer')).toBeVisible();
+
+  const table = page.locator('.split-panel-right .prose-answer table').first();
+  await expect(table).toBeVisible();
+  const tableState = await table.evaluate((node) => ({
+    display: getComputedStyle(node).display,
+    tableLayout: getComputedStyle(node).tableLayout,
+    wrapperClass: node.parentElement?.className ?? '',
+    wrapperOverflowX: node.parentElement ? getComputedStyle(node.parentElement).overflowX : '',
+  }));
+  expect(tableState.display).toBe('table');
+  expect(tableState.tableLayout).toBe('auto');
+  expect(tableState.wrapperClass).toContain('table-scroll');
+  expect(tableState.wrapperOverflowX).toBe('auto');
+
+  const columns = await table.evaluate((node) => {
+    const head = [...node.querySelectorAll('thead th')];
+    const body = [...node.querySelectorAll('tbody tr:first-child td')];
+    if (!head.length || head.length !== body.length) return null;
+    return head.map((cell, index) => {
+      const headRect = cell.getBoundingClientRect();
+      const bodyRect = body[index].getBoundingClientRect();
+      return {
+        leftDelta: Math.abs(headRect.left - bodyRect.left),
+        widthDelta: Math.abs(headRect.width - bodyRect.width),
+      };
+    });
+  });
+  expect(columns).not.toBeNull();
+  for (const column of columns) {
+    expect(column.leftDelta).toBeLessThanOrEqual(1);
+    expect(column.widthDelta).toBeLessThanOrEqual(1);
+  }
+
+  const moduleRow = page.locator('.split-panel-left li[data-module]').first();
+  await expect(moduleRow).toBeVisible();
+  const moduleLayout = await moduleRow.evaluate((node) => {
+    const title = node.querySelector('.syllabus-module-title');
+    const meta = node.querySelector('.syllabus-module-meta');
+    if (!title || !meta) return null;
+    const titleRect = title.getBoundingClientRect();
+    const metaRect = meta.getBoundingClientRect();
+    return {
+      titleHeight: titleRect.height,
+      titleWidth: titleRect.width,
+      gap: metaRect.top - titleRect.bottom,
+      overflow: title.scrollWidth - title.clientWidth,
+    };
+  });
+  expect(moduleLayout).not.toBeNull();
+  expect(moduleLayout.titleWidth).toBeGreaterThan(80);
+  expect(moduleLayout.gap).toBeGreaterThanOrEqual(0);
+  expect(moduleLayout.overflow).toBeLessThanOrEqual(1);
 });
 
 test('dragging ignores other pointers and restores text selection after cancellation or navigation', async ({ page }) => {

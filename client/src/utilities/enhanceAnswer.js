@@ -1,5 +1,7 @@
 import { highlightCode } from './highlightCode.js';
 
+const STAR_ONLY_CELL = /^[\s\u2605\u2606\u2b50\u2728\u2729\u272a\u272b\u272c\u272d\u272e\u272f]+$/u;
+
 /**
  * Progressive enhancement for sanitised lesson HTML.
  *
@@ -174,6 +176,12 @@ export function enhanceAnswer(root) {
     cleanups.push(() => {
       if (wrapper.parentElement) wrapper.replaceWith(table);
     });
+  });
+
+  // Keep star-only rating cells (e.g. importance columns) as one unbroken run.
+  root.querySelectorAll('td, th').forEach((cell) => {
+    if (!STAR_ONLY_CELL.test(cell.textContent ?? '')) return;
+    cell.classList.add('rating-stars');
   });
 
   root.querySelectorAll('a[href]').forEach((anchor) => {

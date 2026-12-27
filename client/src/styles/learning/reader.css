@@ -93,7 +93,7 @@
     }
   }
 
-  @container topic (min-width: 44rem) {
+  @container topic (min-width: 56rem) {
     .topic-reader-grid {
       grid-template-columns: minmax(0, 1fr) 16rem;
       grid-template-areas: 'body tools';
@@ -186,6 +186,11 @@ input[type='search']::-webkit-search-decoration {
    Resizable split panels (shared by the course syllabus panel and the
    module index panel). One saved width (see utilities/resizableLayout.js).
    --------------------------------------------------------------------------- */
+.split-panel-shell {
+  container: split / inline-size;
+  min-width: 0;
+}
+
 .split-panel {
   display: flex;
   min-width: 0;
@@ -195,11 +200,11 @@ input[type='search']::-webkit-search-decoration {
 
 .split-panel-left {
   flex: 0 0 auto;
-  /* Preserve reading room when a desktop width is restored on a tablet. */
-  width: min(var(--split-width, 272px), max(260px, calc(100cqw - 24rem)));
+  /* Preserve reading room when a desktop width is restored on a tablet.
+     27rem = 3rem handle + 24rem minimum reader width. */
+  width: min(var(--split-width, 272px), max(260px, calc(100cqw - 27rem)));
   min-width: 260px;
   max-width: 480px;
-  overflow-wrap: normal;
 }
 
 .split-panel-right {
@@ -251,8 +256,10 @@ input[type='search']::-webkit-search-decoration {
 }
 
 .split-panel-left .syllabus-link,
+.split-panel-left .syllabus-module-title,
+.split-panel-left .syllabus-part-title,
 .module-index button {
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
   word-break: normal;
 }
 
@@ -262,9 +269,19 @@ input[type='search']::-webkit-search-decoration {
   min-width: 0;
 }
 
-.split-panel-right .prose-answer pre,
-.split-panel-right .prose-answer table {
+.split-panel-right .prose-answer pre {
   display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.split-panel-right .prose-answer table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+
+.table-scroll {
   max-width: 100%;
   overflow-x: auto;
 }
@@ -273,8 +290,8 @@ input[type='search']::-webkit-search-decoration {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Mobile: below 640px, hide handle and stack panels */
-@media (max-width: 639px) {
+/* Narrow available width: hide the handle and stack the syllabus above the reader. */
+@container split (max-width: 48rem) {
   .split-panel-handle {
     display: none;
   }

@@ -95,19 +95,20 @@ The resizable left panel is a shared layout pattern, not duplicated per-page CSS
   - Props: `left`, `right`, `leftClassName`, `rightClassName`, `handleLabel`.
   - Visible sticky separator; supports mouse/touch/pen pointer drag, keyboard resize (`ArrowLeft`/`ArrowRight`, ±24 px; `Home`/`End` min/max), double-click reset.
   - Syncs width across mounted instances via the `lws-split-width-changed` window event.
-  - Tracks the 639 px mobile breakpoint so the handle leaves keyboard focus (`tabIndex=-1`) when hidden.
+  - Tracks the 639 px mobile breakpoint so the handle leaves keyboard focus (`tabIndex=-1`) on small phones; CSS container queries handle stacking from the available split width.
 - `client/src/utilities/resizableLayout.js`
   - Persists one validated shared width under `lws-split-width` (min 260 px, default 272 px, max 480 px); malformed/unavailable storage falls back safely.
   - Exports `DEFAULT_SPLIT_WIDTH` (272), `MIN_SPLIT_WIDTH` (260), `MAX_SPLIT_WIDTH` (480), `readSplitWidth()`, `writeSplitWidth(width)` (clamps + persists + dispatches the sync event).
 
 ### CSS (in `client/src/styles/learning/reader.css`)
 
+- `.split-panel-shell`: named `split` inline-size container wrapping the split layout so stacking responds to available width.
 - `.split-panel`: flex container for left panel + handle + right panel, `align-items: flex-start`.
-- `.split-panel-left`: fixed/clamped left panel (`flex: 0 0 auto`, `width: var(--split-width, 272px)`, `min-width: 260px`, `max-width: 480px`).
-- `.split-panel-right`: fluid content panel (`flex: 1 1 auto; min-width: 0`); code/tables scroll horizontally inside their own boxes.
+- `.split-panel-left`: fixed/clamped left panel (`flex: 0 0 auto`, `width: min(var(--split-width, 272px), max(260px, calc(100cqw - 27rem)))`, `min-width: 260px`, `max-width: 480px`); reserves the handle plus a 24rem reader column.
+- `.split-panel-right`: fluid content panel (`flex: 1 1 auto; min-width: 0`); code blocks scroll inside their own boxes, and native-layout tables scroll through `.table-scroll`.
 - `.split-panel-handle`: sticky visible separator (`col-resize`, `touch-action: none`, `z-index: 2`, 4 px bar via `::before`), highlighted on hover/focus/active using `--ctx*`.
-- Reader container queries: workspace ≥ 68rem gives the course layout a sticky 17rem syllabus; workspace ≥ 60rem gives module/notes layouts sticky 16rem/14rem panels; topic container ≥ 44rem keeps “On this page” and “Notes” in a sticky 16rem right rail and stacks them below the article below 44rem.
-- Mobile (`@media (max-width: 639px)`): hides the handle, makes `.split-panel` `display: block`, and resets left/right to `width: auto; min-width: 0; max-width: none`.
+- Reader container queries: workspace ≥ 68rem gives the course layout a sticky 17rem syllabus; workspace ≥ 60rem gives module/notes layouts sticky 16rem/14rem panels; topic container ≥ 56rem keeps “On this page” and “Notes” in a sticky 16rem right rail and stacks them below the article below 56rem.
+- Split container ≤ 48rem: hides the handle, makes `.split-panel` `display: block`, and resets left/right to `width: auto; min-width: 0; max-width: none` so the syllabus stacks above the reader.
 
 ### Page usage
 

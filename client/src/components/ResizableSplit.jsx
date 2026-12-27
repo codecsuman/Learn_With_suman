@@ -103,24 +103,26 @@ export default function ResizableSplit({
   }
 
   return (
-    <div className="split-panel" data-mobile={isMobile ? 'true' : 'false'}>
-      <div className={`split-panel-left ${leftClassName}`} style={{ '--split-width': `${width}px` }}>
-        {left}
+    <div className="split-panel-shell">
+      <div className="split-panel" data-mobile={isMobile ? 'true' : 'false'}>
+        <div className={`split-panel-left ${leftClassName}`} style={{ '--split-width': `${width}px` }}>
+          {left}
+        </div>
+        <div
+          className="split-panel-handle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={handleLabel}
+          aria-valuemin={MIN_SPLIT_WIDTH}
+          aria-valuemax={MAX_SPLIT_WIDTH}
+          aria-valuenow={width}
+          tabIndex={isMobile ? -1 : 0}
+          onPointerDown={startDrag}
+          onDoubleClick={resetWidth}
+          onKeyDown={handleKeyDown}
+        />
+        <div className={`split-panel-right ${rightClassName}`}>{right}</div>
       </div>
-      <div
-        className="split-panel-handle"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={handleLabel}
-        aria-valuemin={MIN_SPLIT_WIDTH}
-        aria-valuemax={MAX_SPLIT_WIDTH}
-        aria-valuenow={width}
-        tabIndex={isMobile ? -1 : 0}
-        onPointerDown={startDrag}
-        onDoubleClick={resetWidth}
-        onKeyDown={handleKeyDown}
-      />
-      <div className={`split-panel-right ${rightClassName}`}>{right}</div>
     </div>
   );
 }

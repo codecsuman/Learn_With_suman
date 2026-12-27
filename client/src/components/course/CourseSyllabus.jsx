@@ -22,8 +22,8 @@ function ModuleProgress({ entry }) {
   if (!entry || !entry.total) return null;
   const percent = Math.max(0, Math.min(100, entry.percent));
   return (
-    <span className="mt-1.5 flex items-center gap-2">
-      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      <span className="h-1.5 min-w-[2rem] flex-1 overflow-hidden rounded-full bg-surface-2">
         <span
           className="ctx-strip block h-full rounded-full transition-[width] duration-300"
           style={{ width: `${percent}%` }}
@@ -168,7 +168,7 @@ export default function CourseSyllabus({
             <Icon size={14} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block">{entity.title}</span>
+            <span className="block break-words">{entity.title}</span>
             {entity.contentStatus && entity.contentStatus !== 'published' && (
               <span className="mt-1 inline-flex">
                 <ContentStatusBadge status={entity.contentStatus} />
@@ -231,13 +231,15 @@ export default function CourseSyllabus({
               <ModuleIcon size={13} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-start justify-between gap-2">
-                <span className="text-sm font-semibold leading-snug text-ink">{module.title}</span>
-                <span className="ctx-bg ctx-text shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium">
+              <span className="syllabus-module-title block min-w-0 break-words text-sm font-semibold leading-snug text-ink">
+                {module.title}
+              </span>
+              <span className="syllabus-module-meta mt-1.5 flex min-w-0 items-center gap-2">
+                <span className="ctx-bg ctx-text shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums">
                   {lessons.length}
                 </span>
+                <ModuleProgress entry={progressById.get(module.id)} />
               </span>
-              <ModuleProgress entry={progressById.get(module.id)} />
             </span>
           </button>
         </div>
@@ -317,9 +319,9 @@ export default function CourseSyllabus({
               {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
-                <FolderOpen size={14} className="ctx-text shrink-0" aria-hidden="true" />
-                <span className="text-xs font-bold uppercase tracking-wide text-ink">
+              <span className="flex items-start gap-2">
+                <FolderOpen size={14} className="ctx-text mt-0.5 shrink-0" aria-hidden="true" />
+                <span className="syllabus-part-title min-w-0 flex-1 break-words text-xs font-bold uppercase tracking-wide text-ink">
                   {part.title}
                 </span>
               </span>

@@ -114,8 +114,12 @@ test('wide tables and code scroll locally; long headings reflow and copy preserv
   });
   await page.setViewportSize({ width: 320, height: 700 });
   await visit(page, `/questions/${fixtures.questions.qa}`);
-  const table = page.getByRole('region', { name: /Learning table/ });
+  const table = page.getByRole('region', { name: /Learning table/ }).first();
   await expect(table).toHaveAttribute('tabindex', '0');
+  const stars = page.locator('td.rating-stars').first();
+  await expect(stars).toBeVisible();
+  expect(await stars.evaluate((node) => getComputedStyle(node).whiteSpace)).toBe('nowrap');
+  expect(await stars.evaluate((node) => getComputedStyle(node).overflowWrap)).toBe('normal');
   const code = page.locator('.code-shell pre').first();
   expect(await code.evaluate(e => e.scrollWidth > e.clientWidth)).toBeTruthy();
   await page.locator('.code-copy').first().click();
