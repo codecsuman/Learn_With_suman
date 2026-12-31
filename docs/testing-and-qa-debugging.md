@@ -58,22 +58,23 @@ The shared width is a validated value from 260–480px in `lws-split-width` (def
 - Mobile and desktop screenshots were visually reviewed. Physical devices, Firefox,
   WebKit and screen readers remain unverified. Earlier results below are historical.
 
-> **Current automated status (2026-12-26 account-settings/background pass):**
-> - Server: **255 tests, 255 passed, 0 failed, 54 suites** against guarded `lms_test` using
->   `npm --prefix server test`.
-> - Client: **56 tests, 56 passed, 0 failed** using `npm --prefix client test`
+> **Current automated status (2027-01-01 complete CSS course / HTML+CSS content verification):**
+> - Server: **282 tests, 282 passed, 0 failed, 58 suites** against guarded `lms_test` using
+>   `npm --prefix server test` (includes `htmlCourse.test.js` 2 and `cssCourse.test.js` 3).
+> - Client: **67 tests, 67 passed, 0 failed** using `npm --prefix client test`
 >   (syntax highlighting, frozen light snapshot/hygiene guards, 25 route page identities,
->   dark/light palettes and WCAG contrast, background palette registry, preference validation/defaults,
->   theme storage, note storage/migration, shared request pool).
-> - Content validation: **1384 entities, 0 errors** using
->   `npm --prefix server run content:validate` (68 containers + 1316 articles/references; 1204
->   published learning articles and 112 source references).
-> - Client production build: **passed, 1862 modules** (CSS 123.38 kB / gzip 22.58 kB).
+>   dark/light palettes and WCAG contrast, background palette/preferences/workspace colours,
+>   resizable layout, theme storage, note storage/migration, shared request pool).
+> - Content validation: **1519 entities, 0 errors** using
+>   `npm --prefix server run content:validate` (137 containers + 1382 articles/references; 1270
+>   published learning articles = 1204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending CSS
+>   lessons). CSS has 8 parts / 34 modules / 40 published lessons, all public, tracker 40/40 = 100%.
+> - Client production build: **passed, 1870 modules** (CSS 133.84 kB / gzip 23.74 kB).
 > - Lint: `npm run lint` passed.
 > - Browser: **83 Chromium Playwright/axe tests** using `npm --prefix client run test:browser`
->   against isolated `lms_browser_test` fixtures on port 4175: prior 73 baseline plus 9
->   `account-settings.spec.js` and 1 `background-contrast.spec.js`. Last clean run after the layout fix:
->   **83/83 passed** (22.0 min; details in [`PROGRESS.md`](../PROGRESS.md)).
+>   against isolated `lms_browser_test` fixtures on port 4175. Last clean full run: **83/83 passed**
+>   (22.0 min; details in [`PROGRESS.md`](../PROGRESS.md)) before the HTML/CSS content additions; it
+>   was not re-run for those content-only changes.
 > - CI (`.github/workflows/ci.yml`) runs server content validation + server tests and client tests +
 >   client build.
 >
@@ -110,10 +111,10 @@ The shared width is a validated value from 260–480px in `lws-split-width` (def
 ```powershell
 cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
-npm --prefix server test          # 255 tests / 54 suites (lms_test only)
-npm --prefix client test          # 56 client theme/page/background/preference tests
-npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build     # production build (1862 modules currently)
+npm --prefix server test          # 282 tests / 58 suites (lms_test only)
+npm --prefix client test          # 67 client theme/page/background/preference tests
+npm --prefix server run content:validate   # 1519 entities, 0 errors expected
+npm --prefix client run build     # production build (1870 modules currently)
 npm --prefix client run test:browser       # 83 Playwright Chromium tests (lms_browser_test)
 npm run lint                      # repository lint check
 npm run prod:check                # validate + server tests + client tests + build
@@ -290,9 +291,9 @@ The browser automation tool was still disconnected, so these are **not** verifie
 These suites use `lms_test` only and run in one process
 (`node --test --test-concurrency=1 "tests/**/*.test.js"` from `server/`). The Phase 5–14 handoff run
 (2026-12-17) reported **143 tests, 143 passed, 0 failed, 33 suites, ~126 s** (see section 5j for those
-details). That total is historical: the current suite is **255 tests / 54 suites** including the
-post-14 extension suites listed in section 5k. The handoff client build then emitted 1,807 modules and
-has since been rebuilt (**1862 modules** on the current tree).
+details). That total is historical: the current suite is **282 tests / 58 suites** including the
+post-14 extension suites and HTML/CSS course suites listed in section 5k. The handoff client build then
+emitted 1,807 modules and has since been rebuilt (**1870 modules** on the current tree).
 
 | Phase | Suite | Tests | What is covered |
 | --- | --- | --- | --- |
@@ -364,22 +365,23 @@ layout, screen readers, keyboard behaviour on mobile, session expiry in the UI, 
 viewer opening of exported files, and the Phase 13 Copy prompt action in a real clipboard. The Chromium
 Playwright matrix now covers the responsive routes, keyboard dialogs and copy payload automatically.
 
-## 5k. Post-14 extensions and current verification (updated 2026-12-26)
+## 5k. Post-14 extensions and current verification (updated 2027-01-01)
 
 These extensions were added after the original 14-phase handoff. Their suites are included in the
-current **255 server tests / 54 suites** and **56 client tests**; the Chromium Playwright/axe suite
-currently contains **83 tests** (account-settings + rendered background contrast added to the 73-test
-baseline; last clean run **83/83 passed**, 22.0 min, in [`PROGRESS.md`](../PROGRESS.md)).
+current **282 server tests / 58 suites** and **67 client tests**; the Chromium Playwright/axe suite
+contains **83 tests** (account-settings + rendered background contrast added to the 73-test baseline;
+last clean run **83/83 passed**, 22.0 min, in [`PROGRESS.md`](../PROGRESS.md) before the HTML/CSS
+content additions, and not re-run for those content-only changes).
 
 | Area | Suite(s) | Coverage |
 | --- | --- | --- |
-| Hybrid file courses + Content Manager | `content.phase16.test.js` (9), `contentMetadata.test.js` (3), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4), `javaAuthoredCompletion.test.js` (2), `trackerTopics.test.js` (2), `moduleColors.test.js` (3) | file registry schema/IDs/order, unified content reads, owner-only unpublished detail/report, Java six-part/61-module skeleton and import/completion manifests, tracker/topic/color metadata, content validation |
+| Hybrid file courses + Content Manager | `content.phase16.test.js` (9), `contentMetadata.test.js` (3), `javaSkeleton.test.js` (6), `javaMaterialImport.test.js` (4), `javaAuthoredCompletion.test.js` (2), `htmlCourse.test.js` (2), `cssCourse.test.js` (3), `trackerTopics.test.js` (2), `moduleColors.test.js` (3) | file registry schema/IDs/order, unified content reads, owner-only unpublished detail/report, Java six-part/61-module skeleton and import/completion manifests, HTML 5/20/26 course, complete CSS 8-part/34-module/40-article course (all public, 83 entities, tracker 40/40, final wrap-up), tracker/topic/color metadata, content validation |
 | Hybrid content study + backup | `contentStudy.phase17.test.js` (6) | content study defaults/field isolation/owner auth/400-404 validation; merged progress excluding references and pending/draft; merged favorites/revision/search with `source`/`href` and no answer HTML leak; backup export/validate/restore of optional `contentStudyStates` |
 | Admin system status | `adminSystem.test.js` (2) | owner-only `/api/admin/system` checks, runtime/db/content summary, public 401 behavior |
-| Answer sanitization | `answerSanitizer.test.js` (included in the current 54-suite total) | server-side allow-list/sanitization edge cases; render-time DOMPurify remains the second layer |
-| Learner accounts + private account/settings APIs | `accountSettings.test.js` plus `userAccounts`, `userStudy`, `noteBoards`, `adminUsers` (all included in the current 255/54 total) | registered learner sign-up/login, account/owner isolation, `X-LWS-Account` binding/`409 ACCOUNT_CHANGED`, study/favourite/note/revision/note-board persistence, owner learner review, profile/avatar/preferences/revision conflicts, password change/session revoke, personal export/stats, private/no-store responses |
-| Dark theme, light freeze, backgrounds, preferences, highlight | `client/tests/highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `backgroundPalette.test.js`, `preferences.test.js`, `themeStorage.test.js`, `sidebarStorage.test.js`, `contentTree.test.js`, `requestPool.test.js`, `topicNotes.test.js`, `apiBase.test.js` | **56 tests** covering lazy highlight.js + escaping + language coverage, frozen light snapshot and CSS/JS hygiene guards, 25 route→identity mappings, dark `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, unique learner/admin palettes, luminance hierarchy, blue-channel safeguard, computed WCAG contrast, background palette ownership/registry, preference defaults/validation/migration, `lms-theme` light/dark/system pre-paint/persistence contract, sidebar storage, note helpers, shared content-tree helpers and in-flight request deduplication |
-| Content inventory | `npm --prefix server run content:validate` | **1384 entities, 0 errors** (68 containers + 1316 articles/references; 1204 published learning articles, 112 references); see [content-testing.md](./content-testing.md) |
+| Answer sanitization | `answerSanitizer.test.js` (included in the current 58-suite total) | server-side allow-list/sanitization edge cases; render-time DOMPurify remains the second layer |
+| Learner accounts + private account/settings APIs | `accountSettings.test.js` plus `userAccounts`, `userStudy`, `noteBoards`, `adminUsers` (all included in the current 282/58 total) | registered learner sign-up/login, account/owner isolation, `X-LWS-Account` binding/`409 ACCOUNT_CHANGED`, study/favourite/note/revision/note-board persistence, owner learner review, profile/avatar/preferences/revision conflicts, password change/session revoke, personal export/stats, private/no-store responses |
+| Dark theme, light freeze, backgrounds, preferences, highlight | `client/tests/highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`, `backgroundPalette.test.js`, `customBackground.test.js`, `workspaceColors.test.js`, `preferences.test.js`, `themeStorage.test.js`, `sidebarStorage.test.js`, `resizableLayout.test.js`, `contentTree.test.js`, `requestPool.test.js`, `topicNotes.test.js`, `apiBase.test.js`, `validation.test.js` | **67 tests** covering lazy highlight.js + escaping + language coverage, frozen light snapshot and CSS/JS hygiene guards, 25 route→identity mappings, dark `--dc-*`/`--dk-*` primitives, 16-token dark `--pg*` blocks, unique learner/admin palettes, luminance hierarchy, blue-channel safeguard, computed WCAG contrast, background palette ownership/registry/custom tints, preference defaults/validation/migration, `lms-theme` light/dark/system pre-paint/persistence contract, sidebar/resizable layout storage, note helpers, shared content-tree helpers and in-flight request deduplication |
+| Content inventory | `npm --prefix server run content:validate` | **1519 entities, 0 errors** (137 containers + 1382 articles/references; 1270 published learning articles = 1204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending CSS lessons); see [content-testing.md](./content-testing.md) |
 
 ### Route-level manual QA still pending
 

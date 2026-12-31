@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-5-effects-animations",
+  "slug": "phase-5-css-effects-and-animations",
+  "title": "Phase 5: CSS Effects & Animations",
+  "description": "Transitions, transforms, keyframe animations and advanced visual effects.",
+  "order": 5,
+  "published": true,
+  "topic": "css"
+}

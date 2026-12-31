@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-3-layout-mastery",
+  "slug": "phase-3-css-layout-mastery",
+  "title": "Phase 3: CSS Layout Mastery",
+  "description": "Positioning, Flexbox, CSS Grid, floats and modern layout alternatives.",
+  "order": 3,
+  "published": true,
+  "topic": "css"
+}

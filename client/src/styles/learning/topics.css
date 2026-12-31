@@ -69,6 +69,24 @@
   --ctx-line: var(--topic-line);
 }
 
+[data-topic='html'] {
+  --topic: var(--module-sky);
+  --topic-soft: var(--module-sky-soft);
+  --topic-line: var(--module-sky);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
+[data-topic='css'] {
+  --topic: var(--module-indigo);
+  --topic-soft: var(--module-indigo-soft);
+  --topic-line: var(--module-indigo);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
 [data-module='orange'] {
   --ctx: var(--module-orange);
   --ctx-soft: var(--module-orange-soft);

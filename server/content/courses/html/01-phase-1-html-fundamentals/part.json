@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "html-phase-1-fundamentals",
+  "slug": "phase-1-html-fundamentals",
+  "title": "Phase 1: HTML Fundamentals",
+  "description": "Introduction to HTML, document structure, text elements, links, navigation and lists.",
+  "order": 1,
+  "published": true,
+  "topic": "html"
+}

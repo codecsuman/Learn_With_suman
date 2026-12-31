@@ -74,6 +74,12 @@
   --topic-aptitude: var(--module-gold);
   --topic-aptitude-soft: var(--module-gold-soft);
   --topic-aptitude-line: var(--module-gold);
+  --topic-html: var(--module-sky);
+  --topic-html-soft: var(--module-sky-soft);
+  --topic-html-line: var(--module-sky);
+  --topic-css: var(--module-indigo);
+  --topic-css-soft: var(--module-indigo-soft);
+  --topic-css-line: var(--module-indigo);
 
   /* Current learning context - re-pointed by [data-topic] / [data-module] */
   --topic: var(--accent);

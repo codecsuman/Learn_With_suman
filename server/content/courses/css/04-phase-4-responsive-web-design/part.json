@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-4-responsive-design",
+  "slug": "phase-4-responsive-web-design",
+  "title": "Phase 4: Responsive Web Design",
+  "description": "Media queries, responsive components and modern responsive CSS techniques.",
+  "order": 4,
+  "published": true,
+  "topic": "css"
+}

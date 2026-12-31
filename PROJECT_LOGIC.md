@@ -286,7 +286,7 @@ Full feature reference: [`docs/account-settings-and-backgrounds.md`](./docs/acco
 ### 8.1 Two sources, one read model
 
 - **Database content:** `Skill`, `Module`, `Question` documents edited from admin/studio screens (CRUD routes `/api/skills`, `/api/modules`, `/api/questions` for writes, all owner-guarded).
-- **File-backed content:** `server/content/courses/**` with `skill.json`, `part.json`, `module.json` and Markdown article files. `contentRegistry` reads/validates these files, assigns permanent `file:<id>` identities and builds the course tree. `content:validate` checks the registry (current baseline 1384 entities / 0 errors).
+- **File-backed content:** `server/content/courses/**` with `skill.json`, `part.json`, `module.json` and Markdown article files. `contentRegistry` reads/validates these files, assigns permanent `file:<id>` identities and builds the course tree. `content:validate` checks the registry (current baseline 1519 entities / 0 errors: Java 6/61/1204 + 112 references, HTML 5/20/26, CSS 8/34/40 all published).
 - `unifiedContentService.getContent()` / `getContentById()` merge database and file entities for read APIs. Public reads filter to published content; `{ owner: true }` (guarded by `requireOwner`) includes drafts/pending/reference items so the Content Manager can show everything.
 
 ### 8.2 Content routes (`server/src/routes/content.js`)
@@ -423,14 +423,14 @@ Indexes are declared in schemas with justification; updates use `$set` for parti
 
 ## 14. Verification and current status
 
-Recorded in `PROGRESS.md` as of 2026-12-26 (account-settings/background feature verification):
+Recorded in `PROGRESS.md` as of 2027-01-01 (complete CSS course / HTML and CSS content verification):
 
-- Server tests: **255/255 across 54 suites** on `lms_test` (includes `accountSettings.test.js`).
-- Client tests: **56/56** (theme freeze, dark palettes, background palette, preferences, pages, storage, highlighting, helpers).
-- Content validation: **1384 entities, 0 errors**.
-- Client build: clean production build, **1862 modules transformed**.
+- Server tests: **282/282 across 58 suites** on `lms_test` (includes `accountSettings.test.js`, `htmlCourse.test.js`, `cssCourse.test.js`).
+- Client tests: **67/67** (theme freeze, dark palettes, background palette, preferences, pages, storage, highlighting, helpers).
+- Content validation: **1519 entities, 0 errors** (137 containers + 1382 Markdown files: 1270 published learning articles = 1204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending CSS lessons).
+- Client build: clean production build, **1870 modules transformed** (CSS 133.84 kB / gzip 23.74 kB).
 - Lint: passed.
-- Playwright (Chromium, local Chrome): **83/83 passed** in one clean run (22.0 min) against `lms_browser_test`; baseline before the account feature was 73/73. The new specs are `account-settings.spec.js` (9) and `background-contrast.spec.js` (1); the first pre-fix run (77/83) caught the closed desktop account-menu layout regression, fixed in `components/settings.css` and re-verified (`layout-overlap.spec.js` 12/12, full suite 83/83).
+- Playwright (Chromium, local Chrome): **83/83 passed** in one clean run (22.0 min) against `lms_browser_test` before the HTML/CSS content additions; baseline before the account feature was 73/73. The new specs are `account-settings.spec.js` (9) and `background-contrast.spec.js` (1); the first pre-fix run (77/83) caught the closed desktop account-menu layout regression, fixed in `components/settings.css` and re-verified (`layout-overlap.spec.js` 12/12, full suite 83/83).
 
 Commands:
 

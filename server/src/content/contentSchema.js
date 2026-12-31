@@ -2,7 +2,7 @@
  * Optional metadata accepted on content entities.
  * All fields are optional, so existing course files remain valid.
  */
-export const TOPIC_VALUES = ['java', 'dsa', 'sql', 'backend', 'cs', 'placement', 'aptitude'];
+export const TOPIC_VALUES = ['java', 'dsa', 'sql', 'backend', 'cs', 'placement', 'aptitude', 'html', 'css'];
 
 export const MODULE_COLOR_VALUES = [
   'orange', 'violet', 'blue', 'fuchsia', 'cyan', 'rose',

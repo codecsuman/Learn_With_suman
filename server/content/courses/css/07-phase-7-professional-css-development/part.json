@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-7-professional",
+  "slug": "phase-7-professional-css-development",
+  "title": "Phase 7: Professional CSS Development",
+  "description": "Accessibility, performance optimization, Sass/SCSS preprocessors and CSS frameworks.",
+  "order": 7,
+  "published": true,
+  "topic": "css"
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-2-styling-typography",
+  "slug": "phase-2-css-styling-and-typography",
+  "title": "Phase 2: CSS Styling & Typography",
+  "description": "Text and typography, the CSS box model, display and visibility, borders and shadows.",
+  "order": 2,
+  "published": true,
+  "topic": "css"
+}

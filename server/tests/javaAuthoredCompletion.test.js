@@ -33,7 +33,7 @@ test('authorized completion preserves original identities and binds verification
 test('all planned file-course lessons are published and completed company practice is publicly readable',async()=>{
   const registry=new ContentRegistry();await registry.refresh(true);assert.deepEqual(registry.errors,[]);
   const all=registry.list({owner:true,bodies:true});
-  const topics=all.filter(e=>e.kind==='article' && e.role!=='reference');
+  const topics=all.filter(e=>e.sourcePath.startsWith('courses/java/') && e.kind==='article' && e.role!=='reference');
   assert.equal(topics.length,1204);
   assert.ok(topics.every(e=>e.contentStatus==='published'));
   const companies=topics.filter(e=>e.sourcePath.includes('06-company-wise-coding-preparation/'));

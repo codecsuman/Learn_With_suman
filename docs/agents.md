@@ -135,11 +135,11 @@ cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
 npm --prefix server run dev        # API on 127.0.0.1:5000
 npm --prefix client run dev        # UI  on 127.0.0.1:5173
-npm --prefix server test           # 255 tests / 54 suites, against lms_test
-npm --prefix client test           # 56 theme/pages/background/preferences/request-pool tests
+npm --prefix server test           # 282 tests / 58 suites, against lms_test
+npm --prefix client test           # 67 theme/pages/background/preferences/request-pool tests
 npm --prefix client run test:browser  # 83 Playwright suite tests (Chromium/local Chrome; lms_browser_test)
-npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build      # production build check (1862 modules currently)
+npm --prefix server run content:validate   # 1519 entities, 0 errors expected (Java + HTML + all CSS phases published)
+npm --prefix client run build      # production build check (1870 modules currently)
 npm run lint                       # repository lint check
 npm run prod:check                 # validate + server tests + client tests + build
 npm --prefix server run seed:sample  # idempotent demo data (never deletes)
@@ -147,12 +147,15 @@ npm --prefix server run owner:create         # bootstrap/refresh env owner if ab
 npm --prefix server run owner:create -- --force  # reset the same normalised username only, after backup
 ```
 
-Current automated status (2026-12-26 account-settings/background verification): **255/255 server tests
-(54 suites)**, **56/56 client tests**, content validation **1384/0 errors**, lint passed and production
-build clean (**1862 modules**). The Playwright Chromium suite contains **83 tests** (73 baseline + 9
-`account-settings.spec.js` + 1 rendered `background-contrast.spec.js`) against `lms_browser_test`; the
-last clean run passed **83/83** in 22.0 min after fixing a closed desktop account-menu layout regression
-caught by an earlier 77/83 run (details in `PROGRESS.md`). Firefox/WebKit, physical devices and screen readers remain unverified. CI
+Current automated status (2027-01-01 complete CSS course publication): **282/282 server tests (58 suites)**,
+**67/67 client tests**, content validation **1519/0 errors** (137 containers + 1382 Markdown files; 1270
+published learning articles: 1204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending CSS lessons), lint
+passed and production build clean (**1870 modules**). The CSS course is fully published for all 8 phases
+(public: 83 CSS entities including skill, 8 parts, 34 modules and 40 articles; tracker 40/40 = 100% with
+every phase scope at 100%). The Playwright Chromium suite contains **83 tests** (73 baseline + 9
+`account-settings.spec.js` + 1 rendered `background-contrast.spec.js`) against `lms_browser_test`; its last
+recorded clean run was **83/83** in 22.0 min before the HTML/CSS changes, and it was not re-run for those
+content-only changes. Firefox/WebKit, physical devices and screen readers remain unverified. CI
 (`.github/workflows/ci.yml`) runs content validation + server tests and client tests + client build.
 
 ## 8. Required report format after each phase
@@ -181,6 +184,6 @@ caught by an earlier 77/83 run (details in `PROGRESS.md`). Firefox/WebKit, physi
 - Committing a real credential into a tracked `.env.production.example` or docs — examples must be placeholders; a history-exposed credential must be rotated, not just deleted.
 - Assuming the login placeholder is validation — the database owner document and normalised username are authoritative, and `owner:create` does not rename owners.
 - Editing light tokens, page blocks beyond `--pg*`, semantic page-derived colours, hardcoded JS/JSX colours or adding `!important` — the snapshot/palette/contrast/hygiene tests exist to catch these regressions.
-- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (255 server / 54 suites / 56 client / 1384 entities 0 errors / 1204 published / 0 pending / Playwright result in `PROGRESS.md`).
+- Treating history docs (`PHASE*`, skeleton/import/syllabus audits) as current without checking current counts (282 server / 58 suites / 67 client / 1519 entities 0 errors / 1270 published learning articles + 112 references + 0 pending CSS lessons / Playwright result in `PROGRESS.md`).
 - Leaving closed account-menu `<details>` content laid out (author `display` overrides can leak hidden panel boxes into sidebar layout) or forgetting that signed-in calls need `X-LWS-Account` binding, `sessionVersion` checks, `Cache-Control: private, no-store` and optimistic preference-revision conflict handling.
 - Letting background presets or root preference attributes alter surface/semantic/code colour tokens, light snapshots, or ignoring `prefers-reduced-motion`; recreating preference caches without identity namespacing and per-tab dirty drafts.

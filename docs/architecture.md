@@ -84,11 +84,11 @@ Learn_With_Suman/
 │  │  ├─ controllers/*.js, services/*.js, middleware/*.js, utils/*.js
 │  │  ├─ services/            # auth/password/avatar/export/search/study/content/backup/import helpers
 │  │  └─ services/export/     # shared loader/HTML blocks + pdf/docx/pptx renderers
-│  └─ tests/                  # 31 node:test files: 54 suites / 255 tests, lms_test only
+│  └─ tests/                  # 35 node:test files: 58 suites / 282 tests, lms_test only
 └─ client/
    ├─ .env.example, .env.production.example
    ├─ vite.config.js, playwright.config.js, tailwind.config.js
-   ├─ tests/                  # 56 client tests + frozen light-theme fixture
+   ├─ tests/                  # 67 client tests + frozen light-theme fixture
    ├─ e2e/                    # Playwright specs (account-settings, background-contrast, layout, responsive…)
    └─ src/
       ├─ main.jsx, App.jsx
@@ -439,8 +439,11 @@ The client renders `/courses`, the syllabus/article reader (sticky syllabus, TOC
 syntax highlighting, study controls) and `/admin/content` (preparation tracker, validation errors, topic
 filters, command snippets). File content is read-only over HTTP; no generic file-write API exists. See
 [content-architecture.md](./content-architecture.md) for hierarchy, IDs and remaining integration limits.
-Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules, 1316 Markdown files:
-1204 published learning articles, 112 references, 0 pending topics).
+Current registry validation is **1519 entities / 0 errors** across the Java course (6 parts, 61 modules,
+1204 learning articles, 112 references), the standalone HTML course (5 parts, 20 modules, 26 learning
+articles) and the CSS course (8 parts, 34 modules, 40 learning articles, all published): 137 JSON containers
+and 1382 Markdown files, 1270 published learning articles, 112 Java references, 0 pending CSS topics. All CSS
+phases, modules and lessons are public; owner routes remain for future unpublished additions and diagnostics.
 
 ## 8f. Frontend theme and background architecture (post-14 redesign + account feature)
 
@@ -516,9 +519,11 @@ Current registry validation is **1384 entities / 0 errors** (6 parts, 61 modules
 See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
 file content support and explicit integration limitations. Existing content MongoDB models and indexes
 have not been migrated; the later account feature adds only additive profile/sessionVersion/avatar metadata
-and new collections with lazy rows. Automated verification on 2026-12-26: **255 server tests / 54 suites**,
-**56 client tests**, **1384 entities / 0 errors**, production build **1862 modules**, lint passed; Playwright
-Chromium suite passed **83/83** in one clean run (22.0 min; `account-settings.spec.js` and
-`background-contrast.spec.js` added to the prior 73-test baseline; see [`PROGRESS.md`](../PROGRESS.md)). Physical-device, Firefox/WebKit and
-screen-reader QA remain pending. The resize tests cover all three learner views, persistence, reset,
-keyboard, overflow and requested viewport/sidebar combinations.
+and new collections with lazy rows. Automated verification on 2027-01-01: **282 server tests / 58 suites**,
+**67 client tests**, **1519 entities / 0 errors** (1270 published learning articles: 1204 Java + 26 HTML +
+40 CSS; 112 Java references; 0 pending), production build **1870 modules**, lint passed. Playwright
+Chromium suite last passed **83/83** in one clean run (22.0 min) before the HTML/CSS content additions
+(`account-settings.spec.js` and `background-contrast.spec.js` added to the prior 73-test baseline; see
+[`PROGRESS.md`](../PROGRESS.md)). Physical-device, Firefox/WebKit and screen-reader QA remain pending.
+The resize tests cover all three learner views, persistence, reset, keyboard, overflow and requested
+viewport/sidebar combinations.

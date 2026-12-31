@@ -1,6 +1,6 @@
 # Content schema v1
 
-**Current registry snapshot (2026-12-19):** `npm --prefix server run content:validate` reports **1384 entities / 0 errors** — 68 JSON containers + 1316 Markdown files (**1204 published learning articles**, **112 source references**, **0 pending topics**). The schema below still supports `pending`/`draft` for future owner-previewed additions, but none remain in the current course. Credits/studies for file articles are stored in `ContentStudyState` (`contentstudystates`) keyed by `(ownerId, file contentId)`; see [content architecture](content-architecture.md) and [content testing](content-testing.md).
+**Current registry snapshot (2027-01-01):** `npm --prefix server run content:validate` reports **1519 entities / 0 errors** — 137 JSON containers + 1382 Markdown files (**1270 published learning articles**, **112 Java source references**, **0 pending topics**). The Java course contributes 6 parts, 61 modules and 1204 learning articles; the standalone HTML course contributes 5 parts, 20 modules and 26 learning articles; the CSS course contributes 8 parts, 34 modules and 40 published lessons (3 Start Here lessons, Chapters 1–29, the Phase 1 and Phase 2–4 wrap-ups, five practical projects and the final Phase 5–8 wrap-up), all public. The schema supports `pending`/`draft` for future owner-previewed additions, though no CSS lesson currently uses those states. Credits/studies for file articles are stored in `ContentStudyState` (`contentstudystates`) keyed by `(ownerId, file contentId)`; see [content architecture](content-architecture.md), [HTML course structure](html-course-structure.md), [CSS course structure](css-course-structure.md) and [content testing](content-testing.md).
 
 Articles now support authoritative `contentStatus`: `pending`, `draft`, `published`. If present it must agree with `published`; pending/draft mean false and published means true. Pending bodies must be empty; published bodies must contain meaningful sanitized content. Legacy metadata without contentStatus infers published or draft from its existing boolean.
 
@@ -14,7 +14,7 @@ Optional learning metadata (all validated, all optional so older files stay vali
 
 | Field | Allowed on | Rules |
 | --- | --- | --- |
-| `topic` | part, module (inherited by descendants) | `java`, `dsa`, `sql`, `backend`, `cs`, `placement` or `aptitude`. Unknown values fail with a clear error. |
+| `topic` | part, module (inherited by descendants) | `java`, `dsa`, `sql`, `backend`, `cs`, `placement`, `aptitude`, `html` or `css`. Unknown values fail with a clear error. |
 | `color` | module only | One of the 12 palette names: `orange`, `violet`, `blue`, `fuchsia`, `cyan`, `rose`, `gold`, `emerald`, `indigo`, `lime`, `sky`, `stone`. Saved once and never changed by reordering. |
 | `difficulty` | article | `easy`, `medium` or `hard` for problem difficulty. Legacy level values (`beginner`, `intermediate`, `advanced`, `beginner-to-advanced`) remain accepted. |
 | `leetcodeNumber` | article | Positive integer. |

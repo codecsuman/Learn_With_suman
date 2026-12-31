@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "html-phase-3-advanced",
+  "slug": "phase-3-html-advanced",
+  "title": "Phase 3: HTML Advanced",
+  "description": "Global attributes, accessibility, SEO, head elements, SVG, Canvas and advanced HTML elements.",
+  "order": 3,
+  "published": true,
+  "topic": "html"
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-1-fundamentals-course-guide",
+  "slug": "course-guide",
+  "title": "Start Here: CSS Roadmap & Study Plan",
+  "type": "roadmap",
+  "order": 1,
+  "published": true,
+  "topic": "css",
+  "color": "sky"
+}

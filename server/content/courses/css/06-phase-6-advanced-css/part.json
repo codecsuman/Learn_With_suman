@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-6-advanced",
+  "slug": "phase-6-advanced-css",
+  "title": "Phase 6: Advanced CSS",
+  "description": "Specificity and cascade, custom properties, advanced functions, modern features and CSS architecture.",
+  "order": 6,
+  "published": true,
+  "topic": "css"
+}

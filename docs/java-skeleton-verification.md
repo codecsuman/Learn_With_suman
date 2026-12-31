@@ -1,10 +1,12 @@
 # Java skeleton verification
 
-> **Historical verification record — updated status (2026-12-19):** this page records the early skeleton
-> step when only the 1 course / 6 parts / 61 modules containers existed (0 topics). Since then all supplied
-> material was imported and supplemented: current validation reports **1384 entities / 0 errors** (68
-> containers + 1316 Markdown files: **1204 published learning articles, 112 source references, 0 pending
-> topics**). Course reader TOC/progress, syntax highlighting and hybrid content study state are now
+> **Historical verification record — updated status (2027-01-01):** this page records the early Java skeleton
+> step when only the 1 course / 6 parts / 61 modules containers existed (0 topics). The Java course later
+> imported and supplemented all supplied material: the standalone HTML course and complete CSS course were
+> added afterwards, so the full registry now validates at **1519 entities / 0 errors** (137 containers + 1382
+> Markdown files: **1270 published learning articles = 1204 Java + 26 HTML + 40 CSS; 112 Java references;
+> 0 pending CSS lessons**). The Java portion remains **68 containers + 1316 Markdown files: 1204 published
+> learning articles, 112 source references, 0 pending Java topics**. Course reader TOC/progress, syntax highlighting and hybrid content study state are now
 > implemented as well. Items below marked pending describe the earlier skeleton snapshot unless also
 > listed as still pending in [content-architecture.md](content-architecture.md).
 
@@ -53,10 +55,12 @@ New tests: `server/tests/javaSkeleton.test.js`. Documentation added: this verifi
 
 The earlier bullets below were written at skeleton time. Current status:
 
-- The supplied six-part / 61-module roadmap and all supplied lessons are imported; `mss.md` audits the
-  roadmap and `content:validate` reports **1384 entities / 0 errors**, **1204 published learning
-  articles**, **112 source references**, **0 pending topics**. Publication is not a guarantee of
-  instructional correctness; full content review remains separate.
+- The supplied six-part / 61-module Java roadmap and all supplied Java lessons are imported; `mss.md`
+  audits the roadmap. The Java portion contributes 68 containers + 1316 Markdown files (**1204 published
+  learning articles**, **112 source references**, **0 pending Java topics**); the full Java+HTML+CSS
+  registry reports **1519 entities / 0 errors** (1270 published learning articles across the three courses,
+  112 Java references, 0 pending CSS lessons). Publication is not a guarantee of instructional correctness;
+  full content review remains separate.
 - File-based done/favourite/notes/revision state is now integrated through `ContentStudyState` and merged
   progress/favorites/revision/search; backup export/validate/restore supports optional
   `contentStudyStates`. Manual browser verification remains pending.

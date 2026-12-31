@@ -20,7 +20,8 @@ test('Java skeleton matches the supplied six-part 61-module outline exactly', as
     assert.deepEqual(modules.map(e=>e.title),source.parts[i].modules);
     assert.deepEqual(modules.map(e=>e.order),modules.map((_,index)=>index+1));
   }
-  const metrics=buildContentTracker(all);
+  const javaEntities=all.filter(e=>e.sourcePath.startsWith('courses/java/'));
+  const metrics=buildContentTracker(javaEntities);
   const imported = JSON.parse(await readFile(new URL('../../docs/sources/java-material-import.json',import.meta.url),'utf8'));
   // Module 1 was supplied separately after the bulk import: 10 topics plus a module-wide
   // practice article, all published.

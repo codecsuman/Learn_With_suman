@@ -50,10 +50,10 @@ When working on this project, follow this workflow:
 4. `docs/project-implementation.md` — exit criteria per phase
 
 ### 2. Check the current state
-- Run `npm --prefix server test` — should pass **255 tests / 54 suites** against `lms_test`
-- Run `npm --prefix client test` — should pass **56/56** tests
-- Run `npm --prefix client run build` — production build should pass (**1862 modules** on current tree)
-- Run `npm --prefix server run content:validate` — should report 1384 entities / 0 errors
+- Run `npm --prefix server test` — should pass **282 tests / 58 suites** against `lms_test`
+- Run `npm --prefix client test` — should pass **67/67** tests
+- Run `npm --prefix client run build` — production build should pass (**1870 modules** on current tree)
+- Run `npm --prefix server run content:validate` — should report 1519 entities / 0 errors
 - Run `npm run lint` — should pass
 - Run `npm --prefix client run test:browser` — **83 Chromium Playwright/axe tests** on `lms_browser_test` port 4175 (last clean run **83/83 passed**, 22.0 min, in `PROGRESS.md`); never touch unrelated dev processes on 5000/5173
 

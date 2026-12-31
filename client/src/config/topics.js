@@ -1,4 +1,4 @@
-import { Briefcase, Calculator, Coffee, Cpu, Database, GitBranch, Server } from 'lucide-react';
+import { Briefcase, Calculator, Coffee, Cpu, Database, FileCode2, GitBranch, Palette, Server } from 'lucide-react';
 
 /**
  * Topic families. A [data-topic] wrapper re-points the CSS context tokens,
@@ -53,6 +53,20 @@ export const TOPICS = {
     icon: Calculator,
     order: 7,
     description: 'Quantitative aptitude, reasoning and verbal ability',
+  },
+  html: {
+    key: 'html',
+    label: 'HTML',
+    icon: FileCode2,
+    order: 8,
+    description: 'HTML structure, semantics, forms, accessibility and SEO',
+  },
+  css: {
+    key: 'css',
+    label: 'CSS',
+    icon: Palette,
+    order: 9,
+    description: 'CSS styling, layouts, responsive design, animations and modern CSS',
   },
 };
 

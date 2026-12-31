@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-1-fundamentals",
+  "slug": "phase-1-css-fundamentals",
+  "title": "Phase 1: CSS Fundamentals",
+  "description": "Introduction to CSS, ways to add CSS, selectors, colors and units, backgrounds, and the Phase 1 profile card mini project.",
+  "order": 1,
+  "published": true,
+  "topic": "css"
+}

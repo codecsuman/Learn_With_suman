@@ -10,9 +10,13 @@
 | `GET` | `/api/content/owner/:id` | owner | Owner-only detail/preview including drafts/pending outlines. |
 | `GET` | `/api/content/report` | owner | Owner metadata + validation `errors` + registry-derived `tracker` (preparation totals and course/part/module summaries); forces a reload. |
 
-Public `/api/content` routes and file exports continue excluding unpublished articles. Current registry
-validation: **1384 entities / 0 errors** (68 containers + 1316 articles/references; 1204 published learning
-articles, 112 references, 0 pending topics).
+Public `/api/content` routes and file exports continue excluding unpublished articles and pending branches. Current
+registry validation: **1519 entities / 0 errors** (137 containers + 1382 articles/references; 1270 published
+learning articles, 112 Java references, 0 pending CSS lessons). Published file courses are Java (`file:java`, 6
+parts / 61 modules / 1204 learning articles), HTML (`file:html`, 5 parts / 20 modules / 26 learning articles,
+topic `html`) and CSS (`file:css`, topic `css`, 8 parts / 34 modules / 40 learning articles). All CSS phases,
+modules and lessons are published and therefore available through the public endpoints; `/api/content/owner*`
+and `/api/content/report` remain available for owner-only unpublished additions or diagnostics.
 
 File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)` for the
 owner and `GuestContentStudyState` keyed by `(guestId, contentId)` for anonymous guest browsers.
@@ -696,6 +700,8 @@ try { Invoke-RestMethod http://127.0.0.1:5000/api/questions/00000000000000000000
 
 See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
 file content support and explicit integration limitations. Existing MongoDB models and indexes have not
-been migrated. Current file registry inventory is **1384 entities / 0 validation errors** (6 parts, 61
-modules, 1316 Markdown files: 1204 published learning articles and 112 references). Automated server and
-client tests cover the contracts, but the manual browser checklist remains pending.
+been migrated. Current file registry inventory is **1519 entities / 0 validation errors** (Java: 6 parts, 61
+modules, 1204 learning articles, 112 references; HTML: 5 parts, 20 modules, 26 learning articles; CSS: 8 parts,
+34 modules, 40 published lessons and 0 pending; 137 containers + 1382 Markdown files). Automated
+server and client tests cover the contracts, including `htmlCourse.test.js` and `cssCourse.test.js`; the HTML/CSS
+course themes have not had a fresh manual browser checklist run.

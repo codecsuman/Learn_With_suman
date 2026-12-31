@@ -417,13 +417,14 @@ npm run prod:check
 - Preserved lazy-loaded admin/editor/appearance chunks and on-demand course notes. Background API-health polling now pauses while the tab is hidden. Existing native-table and responsive syllabus fixes passed their browser regression checks.
 - Vercel continues to proxy `/api` to the configured Render backend; SPA routes fall back to `index.html`. A GitHub push can trigger the hosting services' configured automatic deployments; local checks do not establish that a hosted deployment is live or healthy. Physical devices and Firefox/WebKit were not tested in this verification.
 
-### Current implementation status (recorded 2026-12-27)
+### Current implementation status (updated 2027-01-01)
 
-- Server tests: **261/261 across 54 suites**.
-- Client tests: **62/62**. The four earlier theme conflicts are resolved against the approved neutral baseline, while primitive/semantic color and contrast checks remain enforced.
-- Content validation: **1,384 entries, 0 errors**.
-- Production build, lint and whitespace checks: **passed**.
-- Initial full Chromium audit: **69/69 passed**. It visited **30 learner/admin route variants at seven widths (320, 390, 768, 1024, 1366, 1920, 3840 px), in both themes**: 420 route visits with zero horizontal overflow measurements. Interaction tests additionally cover short landscape layouts and module notes up to 5120 px.
+- Server tests: **282/282 across 58 suites**.
+- Client tests: **67/67**. The four earlier theme conflicts are resolved against the approved neutral baseline, while primitive/semantic color and contrast checks remain enforced.
+- Content validation: **1,519 entries, 0 errors** (137 containers + 1,382 Markdown files: 1,270 published learning articles = 1,204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending CSS lessons).
+- Courses: Java 6 parts / 61 modules / 1,204 published learning articles + 112 references; standalone HTML 5 parts / 20 modules / 26 published lessons; standalone CSS 8 parts / 34 modules / 40 published lessons, all 8 phases public and tracker 40/40 = 100%.
+- Production build: **passed, 1,870 modules** (CSS 133.84 kB / gzip 23.74 kB; main JS 324.51 kB / gzip 104.21 kB; lazy editor 437.06 kB / gzip 138.41 kB). Repository lint and whitespace checks passed.
+- Chromium Playwright/axe suite: **83 tests**, last clean run **83/83 passed** in 22.0 min before the HTML/CSS content additions; not re-run for those content-only changes. Earlier 2026-12-27 audit details below remain historical. Initial full Chromium audit at that time: **69/69 passed**. It visited **30 learner/admin route variants at seven widths (320, 390, 768, 1024, 1366, 1920, 3840 px), in both themes**: 420 route visits with zero horizontal overflow measurements. Interaction tests additionally cover short landscape layouts and module notes up to 5120 px.
 - Optimized regression run: **66 passing checks** covering accounts, all settings categories, responsive routes, accessibility, menus, tablet sizing, progress, notes, editor, import/backup/export and color controls. One new performance test had a locator that changed its target after expansion; that locator was corrected, and the final targeted performance/loading suite passed **2/2**. No product assertions were removed or disabled.
 - Final Home/course loading checks at 390 and 1366 px: layout-shift values **0.001-0.064**, all below the **0.1** audit budget.
 - Large course overview: **73 to 6 startup API requests** and **22,908 to 4,078 initial DOM nodes** in the phone comparison (approximately **92% fewer requests** and **82% fewer nodes**). Module notes load on opening; Show all topics retains access to every lesson.

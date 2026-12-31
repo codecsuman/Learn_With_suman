@@ -261,7 +261,7 @@ origin rejection, rate limiting (including successful sign-ins clearing the fail
 forged signature, deleted owner, protected admin route. The owner display-name/username flow was also
 verified locally and against production with `/api/auth/login` + `/api/auth/me` on 2026-12-19 without
 recording credentials; the `owner:create` no-op behavior for an existing username was verified, and the
-full current server suite passes **255 tests / 54 suites** (current tree with account settings).
+full current server suite passes **282 tests / 58 suites** (current tree with complete courses and account settings).
 
 ## 13. Phase 3 security status (implemented)
 
@@ -304,11 +304,11 @@ markup-name checks, plus `contentStudy.phase17.test.js` for merged search/study 
 
 | Area | Control / status |
 | --- | --- |
-| Hybrid file courses | Java/DSA course content lives under `server/content/courses/` with no public write route; `/api/content` and `/api/content/:id` return published items only, while `/api/content/owner*` and `/api/content/report` require `requireOwner`. Validation currently reports **1384 entities / 0 errors** (1204 published learning articles, 112 references, 0 pending topics). |
+| Hybrid file courses | Java, HTML and CSS course content lives under `server/content/courses/` with no public write route; `/api/content` and `/api/content/:id` return published items only (all 8 CSS phases are public, with no pending CSS lessons), while `/api/content/owner*` and `/api/content/report` require `requireOwner` and remain available for future unpublished additions or diagnostics. Validation currently reports **1519 entities / 0 errors** (1270 published learning articles, 112 Java references, 0 pending CSS lessons). |
 | Content study state | `ContentStudyState`/`contentstudystates` is keyed by `(ownerId, contentId)`, has unique index and owner-only field-scoped routes for published `file:` articles only. Merged progress/favorites/revision/search expose `source`/`href` and owner-scoped rollups; notes are never public. |
 | Backup/restore | Owner-only `/api/backup/*`; optional `contentStudyStates` and `noteBoards` in export/validate/restore preserve older backups, restore only owner-private state, and never export `owners`/hashes/tokens or learners' rows. Safety snapshot is written before restore. |
 | Admin system status | `/api/admin/system` is owner-only and returns runtime/database/content summary; `/admin/api` is guarded by `RequireOwner`; no secrets are returned. |
-| Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives and independent `--bg-*` background primitives, `--pg*`-only page blocks (25 identities), no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key (`light`/`dark`/`system`) preserved. Client suite **56/56** passes (palette/contrast/background/hygiene/preferences/highlighting/theme storage/pages/request pool). |
+| Theme/highlighting | Five-layer token system with frozen light snapshot, centralized `--dc-*`/`--dk-*` primitives and independent `--bg-*` background primitives, `--pg*`-only page blocks (25 identities), no hardcoded colour literals in JS/JSX, no new `!important`, Tailwind `<alpha-value>` preserved, `lms-theme` pre-paint script/key (`light`/`dark`/`system`) preserved. Client suite **67/67** passes (palette/contrast/background/hygiene/preferences/highlighting/theme storage/pages/request pool). |
 | Verification limits | Playwright + axe + Lighthouse now run against Chromium/local Chrome: the responsive matrix passes at 320–3840 px in both themes and lab CLS is 0.000. Physical devices, Firefox/WebKit, screen readers, mobile keyboards/safe areas and the older B19–B49 manual walkthroughs remain unverified. Report automated tests separately from real-device checks. |
 
 Tests covering the post-14 work: `contentStudy.phase17.test.js` (6), `adminSystem.test.js` (2),
@@ -362,7 +362,7 @@ client suite (56 tests) and Playwright workflow/note suites.
 | Admin variant | `/admin/profile` and `/admin/settings/:section?` sit behind `RequireOwner` + `requireOwner`; learner-only routes use `RequireAccount`. Screens share UI but server identity/role checks remain authoritative. |
 
 Tests covering this: `server/tests/accountSettings.test.js` (profile/preferences/avatar/password/session/export/conflicts;
-full server suite currently **255 tests / 54 suites**), client `backgroundPalette.test.js`,
+full server suite currently **282 tests / 58 suites**), client `backgroundPalette.test.js`,
 `preferences.test.js`, `themeStorage.test.js`, and Playwright `account-settings.spec.js` (9 tests) plus
 `background-contrast.spec.js` (1 test). The full Chromium suite passed **83/83** in one clean run
 (22.0 min) against `lms_browser_test`; physical devices, Firefox/WebKit, screen readers and deployment

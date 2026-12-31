@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-3-layout-mastery-css-grid",
+  "slug": "css-grid",
+  "title": "Chapter 12: CSS Grid",
+  "type": "notes",
+  "order": 3,
+  "published": true,
+  "topic": "css",
+  "color": "orange"
+}

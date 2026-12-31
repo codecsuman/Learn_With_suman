@@ -190,9 +190,10 @@ test('all supplied outline occurrences retain their titles, grouping, order and 
  assert.ok(dsaLessonFormat);assert.match(dsaLessonFormat.plainText,/Completion target/);
  const addedModules7to12=11+14+27+15+17+21;
  const addedDsaPart2Modules=9+27+18+17+17+13+13+126;
- const metrics=buildContentTracker(entities);assert.equal(metrics.totalPlannedTopics,732+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+162+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,0);assert.equal(metrics.referenceArticles,112);
- assert.equal(entities.filter(e=>e.kind==='article').length,844+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
- const partial=entities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
+ const javaEntities=entities.filter(e=>e.sourcePath.startsWith('courses/java/'));
+ const metrics=buildContentTracker(javaEntities);assert.equal(metrics.totalPlannedTopics,732+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.publishedTopics,570+162+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);assert.equal(metrics.pendingTopics,0);assert.equal(metrics.referenceArticles,112);
+ assert.equal(javaEntities.filter(e=>e.kind==='article').length,844+11+27+27+22+14+26+addedModules7to12+addedDsaPart2Modules);
+ const partial=javaEntities.filter(e=>e.sourceIncomplete);assert.equal(partial.length,1);assert.equal(partial[0].published,false);
  assert.equal(manifest.missingModules.length,7);
  const practice=entities.filter(e=>e.parentRef==='file:java-core-java-exception-handling' && e.authoredSourceId===completion.sourceId);
  assert.ok(practice.some(e=>e.difficulty==='beginner'));assert.ok(practice.some(e=>e.difficulty==='intermediate'));assert.ok(practice.some(e=>e.difficulty==='advanced'));

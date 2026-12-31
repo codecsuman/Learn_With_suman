@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "html-phase-5-projects",
+  "slug": "phase-5-practical-projects",
+  "title": "Phase 5: Practical HTML Projects",
+  "description": "Five guided projects: portfolio, student registration form, employee management page, restaurant website and e-commerce website structure.",
+  "order": 5,
+  "published": true,
+  "topic": "html"
+}

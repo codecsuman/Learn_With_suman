@@ -63,10 +63,10 @@
 
 ### Step 4: Verify
 - Run the full test suites:
-  - `npm --prefix server test` (**255 tests / 54 suites** against `lms_test`)
-  - `npm --prefix client test` (**56 client tests**)
-  - `npm --prefix server run content:validate` (1384 entities, 0 errors expected)
-  - `npm --prefix client run build` (production build check; latest **1862 modules**)
+  - `npm --prefix server test` (**282 tests / 58 suites** against `lms_test`)
+  - `npm --prefix client test` (**67 client tests**)
+  - `npm --prefix server run content:validate` (1519 entities, 0 errors expected)
+  - `npm --prefix client run build` (production build check; latest **1870 modules**)
   - `npm run lint` (repository lint check)
 - Run Playwright suite if UI changes: `npm --prefix client run test:browser` (**83 Chromium tests** on `lms_browser_test`; last clean run **83/83 passed**, 22.0 min, in `PROGRESS.md`); do not start a competing run on port 4175 or kill unrelated dev processes.
 - Check that light theme snapshot tests still pass (`client/tests/lightThemeFreeze.test.js`), dark palette/contrast/background tests (`pageThemes.test.js`, `backgroundPalette.test.js`, `preferences.test.js`) pass, and account-settings/rendered-background E2E specs pass.
@@ -105,11 +105,11 @@ cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
 npm --prefix server run dev        # API on 127.0.0.1:5000
 npm --prefix client run dev        # UI on 127.0.0.1:5173
-npm --prefix server test           # 255 tests / 54 suites, against lms_test
-npm --prefix client test           # 56 theme/pages/background/preferences/request-pool tests
+npm --prefix server test           # 282 tests / 58 suites, against lms_test
+npm --prefix client test           # 67 theme/pages/background/preferences/request-pool tests
 npm --prefix client run test:browser  # 83 Playwright Chromium tests (lms_browser_test, port 4175)
-npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build      # production build check (1862 modules currently)
+npm --prefix server run content:validate   # 1519 entities, 0 errors expected
+npm --prefix client run build      # production build check (1870 modules currently)
 npm run lint                       # repository lint check
 npm run prod:check                 # validate + server tests + client tests + build
 npm --prefix server run seed:sample  # idempotent demo data (never deletes)

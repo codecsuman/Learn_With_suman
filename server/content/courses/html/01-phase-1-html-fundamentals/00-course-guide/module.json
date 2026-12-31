@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "html-phase-1-fundamentals-course-guide",
+  "slug": "course-guide",
+  "title": "Start Here: Study Plan & Resources",
+  "type": "roadmap",
+  "order": 1,
+  "published": true,
+  "topic": "html",
+  "color": "sky"
+}

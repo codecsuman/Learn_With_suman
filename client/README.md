@@ -43,17 +43,18 @@ npm run lint                     # run from the repository root
 `vite.config.js` binds to loopback only and uses `strictPort: true`, so a occupied port
 fails loudly instead of silently moving.
 
-The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **12 test
-files / 56 tests**: `apiBase.test.js`, `backgroundPalette.test.js`, `contentTree.test.js`,
-`highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`, `pageThemes.test.js`,
-`preferences.test.js`, `requestPool.test.js`, `sidebarStorage.test.js`, `themeStorage.test.js` and
-`topicNotes.test.js`. `lightThemeFreeze.test.js` compares against
+The client test command is plain Node's test runner over `client/tests/*.test.js`. There are **16 test
+files / 67 tests**: `apiBase.test.js`, `backgroundPalette.test.js`, `contentTree.test.js`,
+`customBackground.test.js`, `highlightCode.test.js`, `lightThemeFreeze.test.js`, `pages.test.js`,
+`pageThemes.test.js`, `preferences.test.js`, `requestPool.test.js`, `resizableLayout.test.js`,
+`sidebarStorage.test.js`, `themeStorage.test.js`, `topicNotes.test.js`, `validation.test.js` and
+`workspaceColors.test.js`. `lightThemeFreeze.test.js` compares against
 `tests/fixtures/lightTheme.snapshot.json`; updating any light-mode token or page block is intentionally a
 failing change unless the light freeze is explicitly revisited. The latest verified production build
-transformed **1862 modules** (CSS 123.38 kB / gzip 22.58 kB). `account-settings.spec.js` (9) and
+transformed **1870 modules** (CSS 133.84 kB / gzip 23.74 kB). `account-settings.spec.js` (9) and
 `background-contrast.spec.js` (1) extend the Chromium Playwright + axe suite to **83 tests**; the latest
-clean full run passed **83/83** in 22.0 min (details in [`PROGRESS.md`](../PROGRESS.md)). Firefox/WebKit, physical devices and
-screen readers remain unverified.
+clean full run passed **83/83** in 22.0 min before the HTML/CSS content additions (details in
+[`PROGRESS.md`](../PROGRESS.md)). Firefox/WebKit, physical devices and screen readers remain unverified.
 
 The API base URL comes from `VITE_API_URL` (for example `http://127.0.0.1:5000/api`).
 Loopback pages default to `http://127.0.0.1:5000/api`; HTTPS pages use the same-origin
@@ -705,6 +706,13 @@ article → module → part → teal default.
 | `cs` | CS fundamentals | cyan |
 | `placement` | Placement / interview / company prep | rose |
 | `aptitude` | Aptitude | gold |
+| `html` | HTML / frontend web fundamentals | sky |
+| `css` | CSS / styling, layout, responsive design and animations | indigo |
+
+The HTML topic uses the `FileCode2` icon and the `--module-sky` family (`--topic-html`, `--topic-html-soft`,
+`--topic-html-line` in `tokens.css`, mapped by `[data-topic='html']` in `styles/learning/topics.css`).
+The CSS topic uses the `Palette` icon and the `--module-indigo` family (`--topic-css`, `--topic-css-soft`,
+`--topic-css-line`, mapped by `[data-topic='css']`).
 
 A `[data-topic]` or `[data-module]` wrapper re-points three context tokens: `--ctx`, `--ctx-soft` and
 `--ctx-line`. Components only use those (through `ctx`, `ctx-soft`, `ctx-line`, `.ctx-text`, `.ctx-bg`,
@@ -1005,13 +1013,14 @@ The course syllabus panel (`CoursesPage`) and module index panel (`ModulePage`) 
 - Malformed or unavailable localStorage values fall back to 272px; widths stay within 260–480px.
 - Browser tests cover course overview, article reader and module index at 390/768/1024/1366/1920px, with the desktop sidebar open/collapsed; minimum/default/maximum screenshots are emitted to `test-results/`.
 
-### Verification (2026-12-26 account-feature pass)
+### Verification (2027-01-01 complete CSS/HTML content pass)
 - `npm run lint`: passed.
-- `npm --prefix client test`: **56/56** passed.
-- `npm --prefix server test`: **255/255 tests / 54 suites** passed against `lms_test`.
-- `npm --prefix client run build`: passed (**1862 modules**; CSS 123.38 kB / gzip 22.58 kB).
+- `npm --prefix client test`: **67/67** passed.
+- `npm --prefix server test`: **282/282 tests / 58 suites** passed against `lms_test`.
+- `npm --prefix server run content:validate`: **1519 entities / 0 errors** (1270 published learning articles, 112 Java references, 0 pending CSS lessons).
+- `npm --prefix client run build`: passed (**1870 modules**; CSS 133.84 kB / gzip 23.74 kB; main JS 324.51 kB / gzip 104.21 kB).
 - `npm --prefix client run test:browser`: **83 Chromium Playwright/axe tests** against isolated
-  `lms_browser_test`; **83/83 passed** in the last clean run (22.0 min; see [`PROGRESS.md`](../PROGRESS.md)).
+  `lms_browser_test`; **83/83 passed** in the last clean run (22.0 min, before the HTML/CSS content additions; see [`PROGRESS.md`](../PROGRESS.md)).
 - Firefox/WebKit, physical touch/pen hardware and screen-reader checks remain unverified.
 
 ---

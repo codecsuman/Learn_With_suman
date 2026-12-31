@@ -4,7 +4,7 @@
 
 Open `/admin/content` after owner sign-in. The tracker reads `/api/content/report` and calculates counts from the current file registry. It does not use hardcoded topic totals or practice targets. Use **Reload and validate** after saving source files.
 
-Modules also carry a saved palette `color` (12-colour palette, assigned once by `server/scripts/assign-module-colors.js`) and parts carry a `topic` family (`java`, `dsa`, `sql`, `backend`, `cs`, `placement`, `aptitude`); the report includes per-topic totals as well as the overall summary.
+Modules also carry a saved palette `color` (12-colour palette, assigned once by `server/scripts/assign-module-colors.js`) and parts carry a `topic` family (`java`, `dsa`, `sql`, `backend`, `cs`, `placement`, `aptitude`, `html`, and `css` for the separate HTML/CSS courses); the report includes per-topic totals as well as the overall summary.
 
 The summary shows parts, modules, planned topics, published/pending/draft topics and preparation percentage. Part and module rows use their actual descendant articles. Preparation is published topics divided by planned topics, or zero when none are planned. Empty modules remain visible with zero topics when their source material has not arrived. Reference excerpts do not count as learning topics.
 

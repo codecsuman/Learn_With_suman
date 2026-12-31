@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "html",
+  "slug": "html",
+  "title": "Complete HTML: Beginner to Advanced",
+  "description": "Complete 5-phase HTML course with 18 chapters, 5 practical projects, a 20-day study plan and professional notes covering semantics, forms, accessibility, SEO, security and technology integration.",
+  "category": "frontend-development",
+  "difficulty": "beginner-to-advanced",
+  "order": 2,
+  "published": true,
+  "outlineStatus": "complete"
+}

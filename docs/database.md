@@ -359,7 +359,7 @@ only collections in that database. `lms` is never referenced by test code.
 
 See [content architecture](content-architecture.md) and [content schema/API](content-schema.md) for additive
 file content support and explicit integration limitations. Existing MongoDB models and indexes have not
-been migrated. The file registry currently validates **1384 entities / 0 errors** (6 parts, 61 modules,
-1316 Markdown files: 1204 published learning articles, 112 references, 0 pending topics); optional
-`contentStudyStates` in backups is tested by `contentStudy.phase17.test.js`. Manual browser QA remains
-pending.
+been migrated. The file registry currently validates **1519 entities / 0 errors** (Java: 6 parts, 61 modules,
+1204 learning articles, 112 references; HTML: 5 parts, 20 modules, 26 learning articles; CSS: 8 parts, 34
+modules, 40 published lessons and 0 pending; 137 containers + 1382 Markdown files); optional `contentStudyStates`
+in backups is tested by `contentStudy.phase17.test.js`. Manual browser QA remains pending.

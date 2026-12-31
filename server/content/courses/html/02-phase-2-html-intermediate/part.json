@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "html-phase-2-intermediate",
+  "slug": "phase-2-html-intermediate",
+  "title": "Phase 2: HTML Intermediate",
+  "description": "Images, tables, forms and validation, semantic HTML and multimedia.",
+  "order": 2,
+  "published": true,
+  "topic": "html"
+}

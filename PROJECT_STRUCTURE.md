@@ -404,9 +404,9 @@ Each course folder contains `part.json`, module folders with `module.json`, and 
 
 ### 3.4 Server tests (`server/tests/`)
 
-31 test files (54 node:test suites / 255 tests) run with `node --test --test-concurrency=1 "tests/**/*.test.js"` against `lms_test` (the test helper refuses databases whose name does not end with `_test`):
+35 test files (58 node:test suites / 282 tests) run with `node --test --test-concurrency=1 "tests/**/*.test.js"` against `lms_test` (the test helper refuses databases whose name does not end with `_test`):
 
-`accountSettings`, `adminSystem`, `adminUsers`, `answerSanitizer`, `api.phase1`, `auth.phase2`, `backup.phase7`, `content.phase16`, `contentMetadata`, `contentStudy.phase17`, `crud.phase3`, `export.phase5`, `favorites.phase9`, `guestStudy.phase18`, `import.phase12`, `javaAuthoredCompletion`, `javaMaterialImport`, `javaSkeleton`, `moduleColors`, `moduleTypes.phase6`, `noteBoards`, `notes.phase10`, `progress.phase8`, `prompts.phase13`, `release.phase14`, `revision.phase11`, `search.phase4`, `trackerTopics`, `unifiedContentRead`, `userAccounts`, `userStudy`.
+`accountSettings`, `adminSystem`, `adminUsers`, `answerSanitizer`, `api.phase1`, `auth.phase2`, `backup.phase7`, `content.phase16`, `contentMetadata`, `contentStudy.phase17`, `crud.phase3`, `cssCourse`, `export.phase5`, `favorites.phase9`, `guestStudy.phase18`, `htmlCourse`, `import.phase12`, `javaAuthoredCompletion`, `javaMaterialImport`, `javaSkeleton`, `moduleColors`, `moduleTypes.phase6`, `noteBoards`, `notes.phase10`, `progress.phase8`, `prompts.phase13`, `release.phase14`, `revision.phase11`, `search.phase4`, `trackerTopics`, `unifiedContentRead`, `userAccounts`, `userStudy`.
 
 ---
 
@@ -451,11 +451,11 @@ The root docs (`README.md`, `THEME_AND_LAYOUT_README.md`, `PROJECT_STRUCTURE.md`
 
 | Check | Command | What it covers |
 | --- | --- | --- |
-| Server tests | `npm --prefix server test` | 255 tests / 54 suites on `lms_test` (API, auth, account/preferences, content, study, admin, backup). |
-| Client tests | `npm --prefix client test` | 56 tests: theme freeze, dark palettes, background palette, preferences, pages, highlighting, storage, helpers. |
-| Content validation | `npm --prefix server run content:validate` | 1384 entities, 0 errors (current recorded baseline). |
-| Client build | `npm --prefix client run build` | Vite production build (1862 modules in latest recorded run). |
-| Browser tests | `npm --prefix client run test:browser` | 83 Playwright Chromium tests in `client/e2e` (83/83 passed in the last clean run; 22.0 min). |
+| Server tests | `npm --prefix server test` | 282 tests / 58 suites on `lms_test` (API, auth, account/preferences, content, study, admin, backup). |
+| Client tests | `npm --prefix client test` | 67 tests: theme freeze, dark palettes, background palette, preferences, pages, highlighting, storage, helpers. |
+| Content validation | `npm --prefix server run content:validate` | 1519 entities, 0 errors (1270 published learning articles, 112 Java references, 0 pending CSS lessons). |
+| Client build | `npm --prefix client run build` | Vite production build (1870 modules in latest recorded run). |
+| Browser tests | `npm --prefix client run test:browser` | 83 Playwright Chromium tests in `client/e2e` (83/83 passed in the last clean run before HTML/CSS content additions; 22.0 min). |
 | Full gate | `npm run prod:check` | Content validate + server tests + client tests + client build. |
 | Lint | `npm run lint` | ESLint for `client/src` and `server/src`. |
 

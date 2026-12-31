@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-4-responsive-design-media-queries",
+  "slug": "media-queries",
+  "title": "Chapter 14: Media Queries",
+  "type": "notes",
+  "order": 1,
+  "published": true,
+  "topic": "css",
+  "color": "blue"
+}

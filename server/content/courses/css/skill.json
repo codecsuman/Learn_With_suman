@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "css",
+  "slug": "css",
+  "title": "Complete CSS: Beginner to Advanced",
+  "description": "Complete 8-phase CSS course covering fundamentals, typography, the box model, layouts, responsive design, effects, animations, modern CSS, architecture, accessibility, performance, preprocessors, frameworks and 5 practical projects.",
+  "category": "frontend-development",
+  "difficulty": "beginner-to-advanced",
+  "order": 3,
+  "published": true,
+  "outlineStatus": "complete"
+}

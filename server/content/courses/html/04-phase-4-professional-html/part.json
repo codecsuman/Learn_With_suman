@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "html-phase-4-professional",
+  "slug": "phase-4-professional-html",
+  "title": "Phase 4: Professional HTML Development",
+  "description": "Best practices, validation, debugging, performance, security and integration with CSS, JavaScript, frameworks and backend APIs.",
+  "order": 4,
+  "published": true,
+  "topic": "html"
+}

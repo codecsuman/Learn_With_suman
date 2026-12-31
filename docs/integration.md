@@ -196,10 +196,11 @@ Invoke-RestMethod http://127.0.0.1:5000/api/content | ConvertTo-Json -Depth 4
 # UI: /admin/login → Dashboard → profile/settings → Content Manager / API status / Backup
 ```
 
-Automated integration verification (2026-12-26): **255 server tests / 54 suites**, **56 client tests**,
-`content:validate` **1384 entities / 0 errors**, lint passed and a passing production build (**1862
-modules**). Playwright + axe Chromium coverage includes the new account-settings and rendered
-background-contrast specs; the full **83-test** suite passed **83/83** in one clean run (22.0 min), after
-the earlier 77/83 pre-fix run caught the desktop account-menu layout regression. Details in
+Automated integration verification (2027-01-01 complete CSS course): **282 server tests / 58 suites**,
+**67 client tests**, `content:validate` **1519 entities / 0 errors** (1270 published learning articles
+including complete HTML and CSS courses; 112 Java references; 0 pending CSS lessons), lint passed and a
+passing production build (**1870 modules**). Playwright + axe Chromium coverage includes the
+account-settings and rendered background-contrast specs; the full **83-test** suite last passed **83/83**
+in one clean run (22.0 min) before the HTML/CSS content additions. Details in
 [`PROGRESS.md`](../PROGRESS.md). Physical devices, Firefox/WebKit and screen readers remain unverified; see
 [`testing-and-qa-debugging.md`](./testing-and-qa-debugging.md).

@@ -184,9 +184,9 @@ also checks dark card/elevated/input contrast, per-page surface hierarchy, the
 blue-channel safeguard and the dark code palette. `backgroundPalette.test.js` verifies
 the independent background palette ownership/registry, and the Playwright
 `background-contrast.spec.js` checks rendered text/muted contrast over the preset
-gradients. Current automated status: **56/56 client tests**, **255/255 server tests / 54
-suites**, content validation **1384/0**, lint passed, production build **1862 modules**,
-and **83 Chromium Playwright/axe tests** (**83/83 passed** in the last clean run, 22.0 min).
+gradients. Current automated status: **67/67 client tests**, **282/282 server tests / 58
+suites**, content validation **1519/0** (1270 published learning articles including complete HTML and CSS courses; 112 Java references; 0 pending CSS lessons), lint passed, production build **1870 modules**,
+and **83 Chromium Playwright/axe tests** (**83/83 passed** in the last clean run, 22.0 min, before HTML/CSS content additions).
 Firefox/WebKit, physical devices and screen readers remain unverified.
 
 ---

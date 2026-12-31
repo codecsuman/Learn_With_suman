@@ -83,11 +83,11 @@ npm --prefix server install
 npm --prefix client install
 npm --prefix server run dev          # terminal A
 npm --prefix client run dev          # terminal B
-npm --prefix server test             # 255 tests / 54 suites, lms_test only
-npm --prefix client test             # 56 theme/page/background/preference tests
+npm --prefix server test             # 282 tests / 58 suites, lms_test only
+npm --prefix client test             # 67 theme/page/background/preference tests
 npm --prefix client run test:browser # 83 Playwright suite tests (Chromium/local Chrome; lms_browser_test)
-npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build        # production build (1862 modules currently)
+npm --prefix server run content:validate   # 1519 entities, 0 errors expected
+npm --prefix client run build        # production build (1870 modules currently)
 npm run lint                         # repository lint check
 npm run prod:check                   # validate + server tests + client tests + build
 npm --prefix server run seed:sample  # idempotent demo data, never deletes
@@ -136,12 +136,12 @@ No passwords, tokens or personal learning content belong in this file.
 > **Historical entries note:** phase logs below are retained as written at their snapshot dates. Older
 > statements such as "client has no automated tests", "181 tests", "1,821 modules" or pending-topic counts
 > are superseded by the current entries at the top and by the current code. Current verified totals are
-> **255 server tests / 54 suites**, **56 client tests**, **1384/0 content validation errors**, 1204 published
-> learning articles / 0 pending topics, a passing client build (**1862 modules**) and **83 Playwright
-> browser tests** in Chromium (**83/83 passed** in the last clean run, 22.0 min; see `PROGRESS.md`). The latest account-settings/
-> background entry adds private profile/settings routes, System mode, 25 page identities and the
-> independent background renderer plus 9 account-settings and 1 background-contrast E2E tests; physical
-> touch/pen hardware, Firefox/WebKit and screen readers remain unverified.
+> **282 server tests / 58 suites**, **67 client tests**, **1519/0 content validation errors** (1270 published
+> learning articles: 1204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending CSS lessons), a passing
+> client build (**1870 modules**) and **83 Playwright browser tests** in Chromium (**83/83 passed** in the
+> last clean run, 22.0 min, before the HTML/CSS content additions; see `PROGRESS.md`). The standalone HTML
+> course (5/20/26) and complete CSS course (8/34/40, all public) are now published. Physical touch/pen
+> hardware, Firefox/WebKit and screen readers remain unverified.
 
 ## Account profile, settings, preferences and page backgrounds — 2026-12-26
 

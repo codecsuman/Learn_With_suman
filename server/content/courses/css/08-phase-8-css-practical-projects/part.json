@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "css-phase-8-projects",
+  "slug": "phase-8-css-practical-projects",
+  "title": "Phase 8: Practical Projects",
+  "description": "Five guided projects: portfolio website, login and registration UI, e-commerce product page, admin dashboard and food delivery website UI.",
+  "order": 8,
+  "published": true,
+  "topic": "css"
+}

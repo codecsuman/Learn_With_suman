@@ -197,11 +197,11 @@ hashes, tokens or avatar bytes; see [`account-settings-and-backgrounds.md`](./ac
 
 ```powershell
 cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
-npm --prefix server test                   # 255 tests / 54 suites, against lms_test
-npm --prefix client test                   # 56 client theme/page/background/preference tests
+npm --prefix server test                   # 282 tests / 58 suites, against lms_test
+npm --prefix client test                   # 67 client theme/page/background/preference tests
 npm --prefix client run test:browser       # 83 Playwright Chromium tests (lms_browser_test, port 4175)
-npm --prefix server run content:validate   # 1384 entities, 0 errors expected
-npm --prefix client run build              # production build (1862 modules currently)
+npm --prefix server run content:validate   # 1519 entities, 0 errors expected
+npm --prefix client run build              # production build (1870 modules currently)
 npm run lint                               # repository lint check
 npm run prod:check                         # validate + server tests + client tests + build
 ```

@@ -5,12 +5,15 @@
 > Status: **all 14 phases implemented**, plus post-14 hybrid file courses/content study, code syntax
 > highlighting, Content Manager/API status, registered learner accounts, resizable syllabus/index split,
 > private profile/settings/preferences/backgrounds, production deployment (Vercel + Render + Atlas/Docker/PM2)
-> and the charcoal dark-theme redesign with frozen light mode and System mode. Current automated
-> verification: **255 server tests / 54 suites**, **56 client tests**, **1384 content entities / 0
-> validation errors**, lint passed and a passing client production build (**1862 modules**). Playwright +
-> axe cover Chromium in both themes at 320–3840 px (**83 tests**, **83/83 passed** in the last clean
-> run, 22.0 min; see `../PROGRESS.md`); physical devices, Firefox/WebKit, screen readers and the older
-> B19–B49 walkthroughs remain unverified. See `../PROGRESS.md` and `testing-and-qa-debugging.md`.
+> and the charcoal dark-theme redesign with frozen light mode and System mode. The standalone HTML course
+> (5 parts / 20 modules / 26 lessons) and complete CSS course (8 parts / 34 modules / 40 lessons) are now
+> published. Current automated verification: **282 server tests / 58 suites**, **67 client tests**,
+> **1519 content entities / 0 validation errors** (1270 published learning articles: 1204 Java + 26 HTML
+> + 40 CSS; 112 Java references; 0 pending CSS lessons), lint passed and a passing client production
+> build (**1870 modules**). Playwright + axe cover Chromium in both themes at 320–3840 px (**83 tests**,
+> **83/83 passed** in the last clean run, 22.0 min before the HTML/CSS content additions; see
+> `../PROGRESS.md`); physical devices, Firefox/WebKit, screen readers and the older B19–B49 walkthroughs
+> remain unverified. See `../PROGRESS.md` and `testing-and-qa-debugging.md`.
 
 ## 1. Problem statement
 
@@ -168,9 +171,10 @@ See `database.md` and `content-schema.md`.
 
 ## 8d. Acceptance criteria for post-14 extensions (implemented, browser QA pending)
 
-1. `npm --prefix server run content:validate` reports 1384 entities and 0 errors; the Java course has
+1. `npm --prefix server run content:validate` reports 1519 entities and 0 errors; the Java course has
    6 parts, 61 modules, 1316 Markdown files (1204 published learning articles, 112 source references) and
-   0 pending topics.
+   0 pending topics; HTML adds 5 parts / 20 modules / 26 lessons and CSS adds 8 parts / 34 modules / 40
+   published lessons (all public, 0 pending).
 2. Public content reads expose published content only; unpublished detail/report endpoints require the
    owner session and never leak pending/draft bodies.
 3. Owner content study state is isolated per owner and field; merging with database question study
