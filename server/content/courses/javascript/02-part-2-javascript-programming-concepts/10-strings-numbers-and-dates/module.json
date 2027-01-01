@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-2-programming-concepts-strings-numbers-and-dates",
+  "slug": "strings-numbers-and-dates",
+  "title": "Chapter 10: Strings, Numbers and Dates",
+  "type": "notes",
+  "order": 5,
+  "published": true,
+  "topic": "javascript",
+  "color": "lime"
+}

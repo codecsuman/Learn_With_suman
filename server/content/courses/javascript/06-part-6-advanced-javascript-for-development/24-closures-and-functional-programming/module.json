@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-6-advanced-javascript-closures-and-functional-programming",
+  "slug": "closures-and-functional-programming",
+  "title": "Chapter 24: Closures and Functional Programming",
+  "type": "notes",
+  "order": 1,
+  "published": true,
+  "topic": "javascript",
+  "color": "stone"
+}

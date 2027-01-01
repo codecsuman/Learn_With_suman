@@ -1,7 +1,76 @@
 # PROGRESS — Learn With Suman (Personal MERN LMS)
 
+## Start Here guides completed
+
+Filled and published the three empty guides with a 35-chapter progress reference, study workflow and MERN priorities/next learning path. Kept the roadmap, permanent IDs and course numbering. All 67 JavaScript lessons are published; zero pending; preparation 100%. No push/deployment.
+
+## Part 8 project guide completion
+
+Added fictional sample JSON, implementation steps, acceptance examples, completion checklists and extension exercises to all 24 existing project lessons. Removed introductory pasted controls where safe and temporary image-reference links. Existing code examples and IDs retained. This completes the project learning guides, not the project applications. Three unrelated Start Here guides remain pending.
+
+## JavaScript Parts 1-7 audit
+
+Compared every supplied numbered chapter section and fenced code/output block against Parts 1-7: none missing. Chapter order 1-32 is correct; practice follows chapters, with Part 7/8 shared exercises in the final wrap-up. Cleaned residual reset labels and misleading zero-completion counters outside code. Three guides and further static-widget presentation cleanup remain outstanding. See `docs/javascript-parts-1-7-audit.md`.
+
+## JavaScript Parts 4-8 import
+
+Imported four supplied uploads into Chapters 14-35, including Part 8 present in the Part 7 upload. Added three source-backed part-level practice modules for Parts 4-6; filled all 24 existing project placeholders and the final wrap-up. Preserved 724 supplied fenced code/output blocks. Pasted widget sections are static lesson snapshots. Existing IDs retained. All 35 chapters now have supplied material; three guide lessons remain pending. No push/deployment. Validation: 1638 entities, zero errors. Current checks follow below; earlier checkpoints remain historical.
+
 Durable phase log. A new session should read this file first, then compare it with the actual code.
 No passwords, tokens or personal learning content belong in this file.
+
+## Continuation checkpoint - 2027-01-01 JavaScript Parts 2 and 3 supplied answers published
+
+- **Scope/verdict:** published the supplied Chapters 6-13 and their two project/practice lessons. **Automated verification passed**, including the full server regression run. Changes are local and uncommitted; no push or deployment.
+- **Content:** filled five existing Part 2 chapter files and three existing Part 3 chapter files. Added source-backed project/practice modules at Part 2 order 6 (`11-project-and-practice`, product-management/cart lesson) and Part 3 order 4 (`14-project-and-practice`, modern-course-management lesson), both emerald. Preserved all **640 supplied fenced code/output blocks** (Part 2 **366**, Part 3 **274**), including intentional error examples. Included all **57 Part 2 exercises** and **37 Part 3 exercises**, best practices, MERN priorities and source progress snapshots. Converted pasted widget controls to readable static tables/snapshots, normalized JSX labels and logical-OR table escaping, and formatted the supplied folder listings. The expanded Chapter 11/12 body headings retain their existing scaffold metadata titles and permanent IDs.
+- **Publication boundary:** Parts 1-3 are public with **17 published lessons** (roadmap + Chapters 1-13 + three part-level project/practice lessons); **47 lessons remain pending** (including three Start Here guides and all Parts 4-8 material). JavaScript inventory: **8 parts / 40 modules / 64 lessons / 38 public entities**. Preparation is **17/64 = 26.56%**; Part 1 remains **70%** because three guides are pending; Parts 2-3 are **100%**; chapter coverage is **13/35 = 37.1%**. Existing Part 1/Java/HTML/CSS source files and application runtime logic were preserved.
+- **Files:** `server/content/courses/javascript/02-part-2-javascript-programming-concepts/`, `03-part-3-modern-javascript-es6/`, `server/tests/javascriptCourse.test.js`, `client/e2e/javascript-course.spec.js`, JavaScript structure/content schema/architecture/authoring/testing docs, `docs/adding-learning-answers.md`, `docs/api.md`, `docs/agents.md` and this log.
+- **Checks run:**
+  - `npm.cmd --prefix server run content:validate` - **1632 entities, 0 errors** (186 JSON containers + 1446 Markdown files: 1287 published learning articles, 112 Java references, 47 pending JavaScript lessons).
+  - `node --test server/tests/javascriptCourse.test.js` - **4/4 passed**. Verifies publication boundaries, all existing chapter/project identities, exact tracker counts, another **109 numbered chapter sections**, all exercises, safe rendering and runnable supplied projects. The Part 2 code is executed in a bounded context to check totals, search/sorting, stock caps, independent closures and defensive copies. Part 3's actual five ESM files plus package.json are extracted to a temporary folder, executed with Node, and checked for expected output, duplicate IDs, progress validation, immutable snapshots, category/search results, removal and generator pagination.
+  - `npm.cmd --prefix server test` - **287/287 tests passed, 58 suites, 0 failures** against guarded `lms_test` (363.1 s).
+  - `npm.cmd --prefix client test` - **70/70 passed**.
+  - `npm.cmd run lint` - passed.
+  - `npm.cmd --prefix client run test:browser -- e2e/javascript-course.spec.js` - **2/2 Chromium tests passed** (40.3 s), using isolated `lms_browser_test` and a fresh successful Vite production build. Checked published Parts 1-3, hidden Chapter 14, Part 1 project -> Chapter 6, Chapter 10 -> Part 2 project -> Chapter 11, Chapter 12 -> Chapter 13 -> Part 3 project, end-of-published-course navigation, TOC links, highlighting, exact original code copying and no page overflow at 1366 px/light and 390 px/dark. Vite/Chrome ran outside the filesystem sandbox; no dependency or environment-file changes.
+  - `git diff --check` - passed (existing Windows LF/CRLF notices only).
+- **Browser path:** open `/courses/file%3Ajavascript`, then use the syllabus or Next topic links through Parts 1-3. Each new practice lesson follows its part's last chapter. The Part 3 project is the final public lesson; Chapter 14 returns 404 until its answer is supplied.
+- **Unverified:** full Playwright suite, Firefox/WebKit, physical devices, screen readers, desktop export viewers and deployment. No manual/device QA is claimed.
+- **Next action:** ingest supplied Part 4 answers (Chapters 14-18) into existing files; remaining guide answers can be supplied separately. Suggested commit message: `feat(content): publish JavaScript programming concepts and modern ES6 lessons`.
+
+
+## Continuation checkpoint - 2027-01-01 JavaScript Part 1 supplied answers published
+
+- **Scope/verdict:** JavaScript Foundations Chapters 1-5, the supplied eight-part roadmap and Part 1 practical project/practice material are published locally. **Automated verification passed**; no push or deployment.
+- **Content:** filled the five existing chapter `complete-notes.md` files, preserving permanent IDs/slugs/order and all **253 supplied fenced code/output blocks**, including deliberately invalid debugging examples. Published the existing roadmap from the request. Added source-backed module `javascript-part-1-foundations-project-and-practice` (order 7, emerald) and article `shopping-cart-project-and-practice`: complete Shopping Cart Price Calculator, expected output, all **33** numbered exercises, best-practice table, 5/35 chapter coverage and next-part guidance. Pasted interactive-widget controls are formatted as static examples/tables; logical OR table escaping and JSX language labels are normalized.
+- **Publication boundary:** the course, Part 1 and its seven modules are public. Seven lessons are public (roadmap + five chapters + Part 1 practice); the other three Start Here guides and Parts 2-8 remain empty/pending. JavaScript is **8 parts / 38 modules / 62 lessons**, **7 published / 55 pending**, **16 public entities**. Registry-derived preparation is **11.29%** overall and **70%** for Part 1; chapter coverage is **5/35 = 14.3%**. Guide preparation and chapter coverage are separate metrics. Java/HTML/CSS files, application runtime logic and learner study state were preserved.
+- **Files:** `server/content/courses/javascript/`, `server/tests/javascriptCourse.test.js`, new `client/e2e/javascript-course.spec.js`, `docs/javascript-course-structure.md`, content schema/architecture/authoring/testing docs, `docs/adding-learning-answers.md`, `docs/api.md`, `docs/agents.md` and this checkpoint. Existing uncommitted topic/schema/navigation work was retained.
+- **Checks run:**
+  - `npm.cmd --prefix server run content:validate` - **1628 entities, 0 errors** (184 JSON containers + 1444 Markdown files: 1277 published learning articles, 112 Java references, 55 pending JavaScript lessons).
+  - `npm.cmd --prefix server test` - **286/286 passed, 58 suites, 0 failures** against guarded `lms_test` (402.4 s), including all **3/3 JavaScript course tests**.
+  - `node --test --test-name-pattern='supplied JavaScript foundations' server/tests/javascriptCourse.test.js` - **1/1 passed** after fixing the test parser to inspect nested fenced code. Verifies 57 numbered sections, safe rendering, logical OR table cells, 33 exercises and executes the supplied calculator to confirm final price **45900**.
+  - `npm.cmd --prefix client test` - **70/70 passed**.
+  - `npm.cmd run lint` - passed.
+  - `npm.cmd --prefix client run test:browser -- e2e/javascript-course.spec.js` - **2/2 Chromium tests passed** (35.8 s), using only isolated `lms_browser_test`; fresh Vite production build in the test harness passed. Verified public/hidden boundaries, Chapter 4 -> Chapter 5 -> Part 1 project navigation, end-of-published-course navigation, syntax highlighting, original code copy and no page overflow at 1366 px/light and 390 px/dark. Vite/Chrome ran outside the filesystem sandbox; no dependencies or environment files changed.
+  - `git diff --check` - passed (existing Windows LF/CRLF notices only).
+- **Browser path:** open `/courses/file%3Ajavascript`, start with the roadmap and Chapters 1-5, then open **Part 1: Shopping Cart Price Calculator, Practice & Best Practices**. The next-part notes are readable but Chapter 6 remains unavailable publicly until supplied.
+- **Unverified:** full Playwright suite, Firefox/WebKit, physical devices, screen readers and deployment. Chromium checks above are automated; no manual device/viewer QA is claimed.
+- **Next action:** ingest the user's supplied Part 2 answers (Chapters 6-10) into existing permanent lesson files; remaining guide answers can be supplied separately. Suggested commit message: `feat(content): publish supplied JavaScript foundations and practice`.
+
+
+## Continuation checkpoint — 2027-01-01 CSS course previous/next topic navigation
+
+- **Scope:** CSS lessons had no Previous/Next topic cards in the reader because navigation only compared same-parent siblings and most CSS modules contain one lesson. `GET /api/content/:id` and `/api/content/owner/:id` now compute `previousId` / `nextId` for learning articles in whole-course syllabus order, continuing across modules and parts like the Java placement/DSA course; "Previous topic" acts as the button back to the prior lesson (ArticleReader already renders both cards, no client component change needed).
+- **Server:** `server/src/services/unifiedContentService.js` adds `courseRootOf` and `courseReadingOrder` helpers: learning articles (`kind: 'article'`, `role !== 'reference'`) are ordered by walking the course tree (skill → parts → modules → groups → articles) in `sortContent` order. Unpublished file articles and source references stay out of the chain; owner previews of pending/draft articles still return null navigation. Containers and source references keep same-parent sibling navigation.
+- **Tests:** added `learning article navigation follows the whole course reading order across modules` in `server/tests/unifiedContentRead.test.js` (fixture with two modules under a part; verifies cross-module `previousId`/`nextId`, pending preview null navigation and reference exclusion).
+- **Docs:** updated `docs/api.md` and `docs/content-schema.md` to describe whole-course reading navigation.
+- **Exact checks run:**
+  - `npm.cmd --prefix server test` — **283/283 tests, 58 suites passed, 0 failed** (~309 s).
+  - `npm.cmd --prefix client test` — **70/70 passed**.
+  - `npm.cmd run lint` — passed.
+  - `npm.cmd --prefix server run content:validate` — **1519 entities, 0 errors**.
+  - Browser smoke against live dev API (5000, auto-reloaded) and Vite (5173): CSS Chapter 3 showed Previous topic → Chapter 2 and Next topic → Chapter 4; clicking Next opened Chapter 4 and clicking Previous returned to Chapter 3. Live API returned `previousId=...ways-to-add-css...`, `nextId=...colors-and-units...` for Chapter 3.
+- **Unverified:** full Playwright suite was not rerun; Firefox/WebKit, physical devices and screen readers remain unverified. Changes are uncommitted; not pushed.
+- **Next action:** review and commit. Suggested commit message: `feat(content): continue previous/next topic navigation across CSS modules`.
 
 ## Continuation checkpoint — 2027-01-01 content loading, cache, compression and layout-stability audit
 
@@ -312,3 +381,5 @@ Restore into `lms_restore` first and compare counts before switching anything.
 - Manual UI pass for `/profile`, `/settings`, `/admin/profile`, `/admin/settings`, real avatar picks, desktop opening of personal export, and rendered background contrast on real displays
 - Browser verification of theme/System mode, mobile navigation, account switching/409 conflicts and exported files by hand
 - Review and commit when ready; no commit/push/deploy performed in this pass
+
+JavaScript import checks: content validation 1638/0 errors; targeted course test 1/1 passed; client tests 70/70 passed; lint passed. Full server suite, browser checks and production build were not rerun for this batch. Remaining browser/widget formatting QA is unverified.

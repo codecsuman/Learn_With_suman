@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-8-projects",
+  "slug": "part-8-development-projects",
+  "title": "Part 8: Development Projects",
+  "description": "24 guided projects across frontend development, API-based development and advanced full-stack JavaScript, plus interview practice and course wrap-up.",
+  "order": 8,
+  "published": true,
+  "topic": "javascript"
+}

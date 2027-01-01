@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-5-async-and-apis-event-loop-and-javascript-runtime",
+  "slug": "event-loop-and-javascript-runtime",
+  "title": "Chapter 20: Event Loop and JavaScript Runtime",
+  "type": "notes",
+  "order": 2,
+  "published": true,
+  "topic": "javascript",
+  "color": "emerald"
+}

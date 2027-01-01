@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-1-foundations-course-guide",
+  "slug": "course-guide",
+  "title": "Start Here: JavaScript Roadmap & Study Plan",
+  "type": "roadmap",
+  "order": 1,
+  "published": true,
+  "topic": "javascript",
+  "color": "sky"
+}

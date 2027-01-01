@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-1-foundations-introduction-to-javascript",
+  "slug": "introduction-to-javascript",
+  "title": "Chapter 1: Introduction to JavaScript",
+  "type": "notes",
+  "order": 2,
+  "published": true,
+  "topic": "javascript",
+  "color": "orange"
+}

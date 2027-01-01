@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-1-foundations-variables-and-data-types",
+  "slug": "variables-and-data-types",
+  "title": "Chapter 3: Variables and Data Types",
+  "type": "notes",
+  "order": 4,
+  "published": true,
+  "topic": "javascript",
+  "color": "blue"
+}

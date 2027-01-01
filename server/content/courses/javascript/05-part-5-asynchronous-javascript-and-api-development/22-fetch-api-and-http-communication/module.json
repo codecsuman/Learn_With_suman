@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-5-async-and-apis-fetch-api-and-http-communication",
+  "slug": "fetch-api-and-http-communication",
+  "title": "Chapter 22: Fetch API and HTTP Communication",
+  "type": "notes",
+  "order": 4,
+  "published": true,
+  "topic": "javascript",
+  "color": "lime"
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-5-async-and-apis",
+  "slug": "part-5-asynchronous-javascript-and-api-development",
+  "title": "Part 5: Asynchronous JavaScript and API Development",
+  "description": "Asynchronous JavaScript, the event loop and runtime, JSON, Fetch API and HTTP communication, and real-time communication.",
+  "order": 5,
+  "published": true,
+  "topic": "javascript"
+}

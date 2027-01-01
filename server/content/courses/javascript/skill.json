@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript",
+  "slug": "javascript",
+  "title": "Complete JavaScript: Beginner to Professional",
+  "description": "Development-focused 8-part JavaScript course covering foundations, programming concepts, modern ES6+, browser development, asynchronous JavaScript and APIs, advanced JavaScript, Node.js tooling, performance, security, testing and 24 practical projects with a MERN learning path.",
+  "category": "development",
+  "difficulty": "beginner-to-advanced",
+  "order": 4,
+  "published": true,
+  "outlineStatus": "complete"
+}

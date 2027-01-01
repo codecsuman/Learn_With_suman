@@ -1,5 +1,7 @@
 # Agent Instructions — Personal MERN LMS
 
+**JavaScript Parts 1-3 published (2027-01-01):** `file:javascript` has **8 parts, 40 modules and 64 planned lessons: 17 published / 47 pending**. Published content is the supplied roadmap, Chapters 1-13 and three part-level project/practice lessons. Parts 2 and 3 add the Product Management and Shopping Cart System (57 exercises) and Modern JavaScript Course Management System (37 exercises). The course and Parts 1-3 are public; Parts 4-8 and the other three Start Here guides remain pending/unpublished. Public JavaScript reads expose **38 entities**. Preparation is **17/64 = 26.56%**; Part 1 is **7/10 = 70%** (three guides pending), Parts 2 and 3 are **100%**, and chapter coverage is **13/35 = 37.1%**. Registry totals are **1632 entities** (186 JSON containers + 1446 Markdown files: **1287 published learning articles**, 112 Java references, **47 pending JavaScript lessons**, 0 pending CSS lessons). Java, HTML, CSS and existing lesson IDs are unchanged. See [JavaScript course structure](javascript-course-structure.md) for IDs and the incremental answer workflow.
+
 This file is the working agreement for any AI agent (or future me) editing this repository.
 
 ## 1. Read order before changing code
@@ -135,11 +137,11 @@ cd "C:\Users\SUMAN JHANP\PROGRAMMING\MERN\Learn_With_Suman"
 
 npm --prefix server run dev        # API on 127.0.0.1:5000
 npm --prefix client run dev        # UI  on 127.0.0.1:5173
-npm --prefix server test           # 282 tests / 58 suites, against lms_test
+npm --prefix server test           # 283 tests / 58 suites, against lms_test
 npm --prefix client test           # 67 theme/pages/background/preferences/request-pool tests
 npm --prefix client run test:browser  # 83 Playwright suite tests (Chromium/local Chrome; lms_browser_test)
 npm --prefix server run content:validate   # 1519 entities, 0 errors expected (Java + HTML + all CSS phases published)
-npm --prefix client run build      # production build check (1870 modules currently)
+npm --prefix client run build      # production build check (1872 modules currently)
 npm run lint                       # repository lint check
 npm run prod:check                 # validate + server tests + client tests + build
 npm --prefix server run seed:sample  # idempotent demo data (never deletes)
@@ -147,16 +149,17 @@ npm --prefix server run owner:create         # bootstrap/refresh env owner if ab
 npm --prefix server run owner:create -- --force  # reset the same normalised username only, after backup
 ```
 
-Current automated status (2027-01-01 complete CSS course publication): **282/282 server tests (58 suites)**,
-**67/67 client tests**, content validation **1519/0 errors** (137 containers + 1382 Markdown files; 1270
-published learning articles: 1204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending CSS lessons), lint
-passed and production build clean (**1870 modules**). The CSS course is fully published for all 8 phases
-(public: 83 CSS entities including skill, 8 parts, 34 modules and 40 articles; tracker 40/40 = 100% with
-every phase scope at 100%). The Playwright Chromium suite contains **83 tests** (73 baseline + 9
-`account-settings.spec.js` + 1 rendered `background-contrast.spec.js`) against `lms_browser_test`; its last
-recorded clean run was **83/83** in 22.0 min before the HTML/CSS changes, and it was not re-run for those
-content-only changes. Firefox/WebKit, physical devices and screen readers remain unverified. CI
-(`.github/workflows/ci.yml`) runs content validation + server tests and client tests + client build.
+Current automated status (2027-01-01 CSS previous/next navigation + content-loading audit): **283/283 server
+tests (58 suites)**, **70/70 client tests**, content validation **1519/0 errors** (137 containers + 1382
+Markdown files; 1270 published learning articles: 1204 Java + 26 HTML + 40 CSS; 112 Java references; 0 pending
+CSS lessons), lint passed and production build clean (**1872 modules**). The CSS course is fully published for
+all 8 phases (public: 83 CSS entities including skill, 8 parts, 34 modules and 40 articles; tracker 40/40 =
+100% with every phase scope at 100%); learning-article navigation follows whole-course syllabus order across
+modules/parts. Targeted Playwright Chromium runs after the content-loading audit: `performance.spec.js` 2/2,
+`workflows.spec.js` + `account-settings.spec.js` + `layout-overlap.spec.js` 25/25, `responsive.spec.js`
+38/38; a single clean full-suite rerun is outstanding. Firefox/WebKit, physical devices and screen readers
+remain unverified. CI (`.github/workflows/ci.yml`) runs content validation + server tests and client tests +
+client build.
 
 ## 8. Required report format after each phase
 

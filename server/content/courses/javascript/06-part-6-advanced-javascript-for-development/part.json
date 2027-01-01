@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-6-advanced-javascript",
+  "slug": "part-6-advanced-javascript-for-development",
+  "title": "Part 6: Advanced JavaScript for Development",
+  "description": "Closures and functional programming, object-oriented JavaScript, prototypes and advanced objects, error handling and debugging.",
+  "order": 6,
+  "published": true,
+  "topic": "javascript"
+}

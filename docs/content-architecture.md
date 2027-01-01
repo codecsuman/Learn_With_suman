@@ -1,8 +1,10 @@
 # Hybrid content architecture
 
+**Current JavaScript publication:** all supplied Parts 1-8 and Chapters 1-35 are now populated, including 24 project outlines. Inventory: 8 parts, 43 modules, 67 lessons; 64 published and 3 pending Start Here guides. Preparation: 95.52%; syllabus coverage: 35/35. Registry validation: 1638 entities, zero errors. Project outlines describe work to practice; they do not indicate completed applications. Earlier publication snapshots below are historical.
+
 **Learning import update:** supplied material now exists under the Java module folders. The original byte-preserved text and line/ID/hash manifest live in `docs/sources/`. References (`role: reference`) are excluded from preparation counts and use separate reader navigation. Java Fundamentals also received the separately supplied 10-topic roadmap and a module-wide practice article; all 11 topics are now published and **0 topics remain pending**. Earlier empty-syllabus statements below are historical. See [import audit](java-material-import.md).
 
-**HTML and CSS course additions (2027-01-01):** `server/content/courses/html/` is a standalone file-backed course with skill id `html`, topic family `html` and 5 phase parts containing 20 modules and 26 published lessons (3 Start Here lessons, 18 chapter notes, 5 practical project guides). `server/content/courses/css/` is a third standalone course with skill id `css`, topic family `css`, 8 phase parts, 34 modules and 40 published lessons: 3 Start Here lessons, Chapters 1–29, the Phase 1 mini project/practice wrap-up, the Phase 2–4 responsive dashboard/practice wrap-up, five practical project guides and the final Phase 5–8 interview/exercise/course wrap-up. All CSS phases are published and public, with 0 pending CSS lessons. Both use the same registry loader; schema changes add `html` and `css` to `TOPIC_VALUES`, and the client adds topic configs with sky-family HTML tokens and indigo-family CSS tokens. See [HTML course structure](html-course-structure.md) and [CSS course structure](css-course-structure.md). Current registry validation is **1519 entities / 0 errors** (137 JSON containers + 1382 Markdown files: 1270 published learning articles, 112 Java references, 0 pending CSS lessons, 0 draft learning articles). The Java inventory details below remain Java-specific and unchanged.
+**JavaScript Parts 1-3 published (2027-01-01):** `file:javascript` has **8 parts, 40 modules and 64 planned lessons: 17 published / 47 pending**. Published content is the supplied roadmap, Chapters 1-13 and three part-level project/practice lessons. Parts 2 and 3 add the Product Management and Shopping Cart System (57 exercises) and Modern JavaScript Course Management System (37 exercises). The course and Parts 1-3 are public; Parts 4-8 and the other three Start Here guides remain pending/unpublished. Public JavaScript reads expose **38 entities**. Preparation is **17/64 = 26.56%**; Part 1 is **7/10 = 70%** (three guides pending), Parts 2 and 3 are **100%**, and chapter coverage is **13/35 = 37.1%**. Registry totals are **1632 entities** (186 JSON containers + 1446 Markdown files: **1287 published learning articles**, 112 Java references, **47 pending JavaScript lessons**, 0 pending CSS lessons). Java, HTML, CSS and existing lesson IDs are unchanged. See [JavaScript course structure](javascript-course-structure.md) for IDs and the incremental answer workflow.
 
 ## Java skeleton update
 
@@ -15,7 +17,7 @@ File articles have pending/draft/published status validation. Private owner syll
 ```
 server/content/
   categories.json
-  courses/                    # Java, HTML and CSS courses + any code-authored courses
+  courses/                    # Java, HTML, CSS and JavaScript courses + any code-authored courses
   shared-assets/
   templates/
     skill.template.json

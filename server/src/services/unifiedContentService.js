@@ -69,6 +69,53 @@ export async function getContent({ owner = false, bodies = false } = {}) {
   return [...fileEntities, ...databaseEntities].sort(sortContent);
 }
 
+function courseRootOf(entity, byId) {
+  let current = entity;
+  const visited = new Set();
+  while (current?.parentRef && !visited.has(current.id)) {
+    visited.add(current.id);
+    const parent = byId.get(current.parentRef);
+    if (!parent) break;
+    current = parent;
+  }
+  return current?.kind === 'skill' ? current : null;
+}
+
+/**
+ * Reading order for learning articles across the whole course: parts and
+ * modules are walked in syllabus order so "Next topic" continues into the
+ * next module/part instead of stopping when a module has a single lesson.
+ * Unpublished file articles and source references stay out of the chain.
+ */
+function courseReadingOrder(courseId, all) {
+  const children = new Map();
+  for (const entity of all) {
+    if (!entity.parentRef) continue;
+    const siblings = children.get(entity.parentRef);
+    if (siblings) siblings.push(entity);
+    else children.set(entity.parentRef, [entity]);
+  }
+  const ordered = [];
+  const visited = new Set([courseId]);
+  const visit = (parentId) => {
+    for (const child of (children.get(parentId) ?? []).slice().sort(sortContent)) {
+      if (visited.has(child.id)) continue;
+      visited.add(child.id);
+      if (child.kind === 'article') {
+        const available =
+          child.role !== 'reference' &&
+          (child.source !== 'file' ||
+            contentRegistry.published(contentRegistry.entities.get(child.id)));
+        if (available) ordered.push(child.id);
+      } else {
+        visit(child.id);
+      }
+    }
+  };
+  visit(courseId);
+  return ordered;
+}
+
 export async function getContentById(id, { owner = false } = {}) {
   validateContentId(id);
   let all;
@@ -90,17 +137,25 @@ export async function getContentById(id, { owner = false } = {}) {
       entity.answerHtml = question.answer;
     }
   }
-  const siblings = all.filter(
-    (e) =>
-      e.parentRef === entity.parentRef &&
-      e.kind === entity.kind &&
-      (e.role === 'reference') === (entity.role === 'reference') &&
-      (e.source !== 'file' || contentRegistry.published(contentRegistry.entities.get(e.id))),
-  );
-  const index = siblings.findIndex((e) => e.id === id);
+  const isLearningArticle = entity.kind === 'article' && entity.role !== 'reference';
+  const course = isLearningArticle
+    ? courseRootOf(entity, new Map(all.map((item) => [item.id, item])))
+    : null;
+  const navIds = course
+    ? courseReadingOrder(course.id, all)
+    : all
+        .filter(
+          (e) =>
+            e.parentRef === entity.parentRef &&
+            e.kind === entity.kind &&
+            (e.role === 'reference') === (entity.role === 'reference') &&
+            (e.source !== 'file' || contentRegistry.published(contentRegistry.entities.get(e.id))),
+        )
+        .map((e) => e.id);
+  const index = navIds.indexOf(id);
   return {
     ...entity,
-    previousId: index >= 0 ? siblings[index - 1]?.id ?? null : null,
-    nextId: index >= 0 ? siblings[index + 1]?.id ?? null : null,
+    previousId: index > 0 ? navIds[index - 1] : null,
+    nextId: index >= 0 && index < navIds.length - 1 ? navIds[index + 1] : null,
   };
 }

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-1-foundations",
+  "slug": "part-1-javascript-foundations",
+  "title": "Part 1: JavaScript Foundations",
+  "description": "JavaScript introduction, development environment, variables and data types, operators, conditions and loops.",
+  "order": 1,
+  "published": true,
+  "topic": "javascript"
+}

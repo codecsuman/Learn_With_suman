@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-2-programming-concepts",
+  "slug": "part-2-javascript-programming-concepts",
+  "title": "Part 2: JavaScript Programming Concepts",
+  "description": "Functions, scope and execution, arrays and array methods, objects and object methods, strings, numbers and dates.",
+  "order": 2,
+  "published": true,
+  "topic": "javascript"
+}

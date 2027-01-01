@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-3-modern-es6",
+  "slug": "part-3-modern-javascript-es6",
+  "title": "Part 3: Modern JavaScript (ES6+)",
+  "description": "ES6+ features, JavaScript collections, iterators, generators and JavaScript modules and code organization.",
+  "order": 3,
+  "published": true,
+  "topic": "javascript"
+}

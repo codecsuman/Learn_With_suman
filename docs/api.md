@@ -1,5 +1,7 @@
 # API — Personal MERN LMS
 
+**Current JavaScript publication:** all supplied Parts 1-8 and Chapters 1-35 are now populated, including 24 project outlines. Inventory: 8 parts, 43 modules, 67 lessons; 64 published and 3 pending Start Here guides. Preparation: 95.52%; syllabus coverage: 35/35. Registry validation: 1638 entities, zero errors. Project outlines describe work to practice; they do not indicate completed applications. Earlier publication snapshots below are historical.
+
 ## Owner syllabus extension and hybrid study
 
 | Method | Path | Auth | Notes |
@@ -10,13 +12,12 @@
 | `GET` | `/api/content/owner/:id` | owner | Owner-only detail/preview including drafts/pending outlines. |
 | `GET` | `/api/content/report` | owner | Owner metadata + validation `errors` + registry-derived `tracker` (preparation totals and course/part/module summaries); forces a reload. |
 
-Public `/api/content` routes and file exports continue excluding unpublished articles and pending branches. Current
-registry validation: **1519 entities / 0 errors** (137 containers + 1382 articles/references; 1270 published
-learning articles, 112 Java references, 0 pending CSS lessons). Published file courses are Java (`file:java`, 6
-parts / 61 modules / 1204 learning articles), HTML (`file:html`, 5 parts / 20 modules / 26 learning articles,
-topic `html`) and CSS (`file:css`, topic `css`, 8 parts / 34 modules / 40 learning articles). All CSS phases,
-modules and lessons are published and therefore available through the public endpoints; `/api/content/owner*`
-and `/api/content/report` remain available for owner-only unpublished additions or diagnostics.
+**JavaScript Parts 1-3 published (2027-01-01):** `file:javascript` has **8 parts, 40 modules and 64 planned lessons: 17 published / 47 pending**. Published content is the supplied roadmap, Chapters 1-13 and three part-level project/practice lessons. Parts 2 and 3 add the Product Management and Shopping Cart System (57 exercises) and Modern JavaScript Course Management System (37 exercises). The course and Parts 1-3 are public; Parts 4-8 and the other three Start Here guides remain pending/unpublished. Public JavaScript reads expose **38 entities**. Preparation is **17/64 = 26.56%**; Part 1 is **7/10 = 70%** (three guides pending), Parts 2 and 3 are **100%**, and chapter coverage is **13/35 = 37.1%**. Registry totals are **1632 entities** (186 JSON containers + 1446 Markdown files: **1287 published learning articles**, 112 Java references, **47 pending JavaScript lessons**, 0 pending CSS lessons). Java, HTML, CSS and existing lesson IDs are unchanged. See [JavaScript course structure](javascript-course-structure.md) for IDs and the incremental answer workflow.
+
+`GET /api/content/:id` and `/api/content/owner/:id` include `previousId` / `nextId` for learning articles
+in whole-course syllabus order, so "Previous topic" and "Next topic" continue across modules and parts
+(for example every CSS chapter lesson links to the next chapter). Unpublished file topics and source
+references are skipped; containers and source references keep same-parent sibling navigation.
 
 Public `/api/content` and `/api/content/:id` responses send `Cache-Control: public, max-age=0, must-revalidate`
 with an ETag, so browsers revalidate (and receive `304 Not Modified` when unchanged) while edits appear

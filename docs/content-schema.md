@@ -1,6 +1,10 @@
 # Content schema v1
 
-**Current registry snapshot (2027-01-01):** `npm --prefix server run content:validate` reports **1519 entities / 0 errors** — 137 JSON containers + 1382 Markdown files (**1270 published learning articles**, **112 Java source references**, **0 pending topics**). The Java course contributes 6 parts, 61 modules and 1204 learning articles; the standalone HTML course contributes 5 parts, 20 modules and 26 learning articles; the CSS course contributes 8 parts, 34 modules and 40 published lessons (3 Start Here lessons, Chapters 1–29, the Phase 1 and Phase 2–4 wrap-ups, five practical projects and the final Phase 5–8 wrap-up), all public. The schema supports `pending`/`draft` for future owner-previewed additions, though no CSS lesson currently uses those states. Credits/studies for file articles are stored in `ContentStudyState` (`contentstudystates`) keyed by `(ownerId, file contentId)`; see [content architecture](content-architecture.md), [HTML course structure](html-course-structure.md), [CSS course structure](css-course-structure.md) and [content testing](content-testing.md).
+**Start Here completed:** all four guide lessons now contain published content. JavaScript has 67/67 published lessons, zero pending, and 100% content preparation. This measures available material, not learner mastery. Earlier snapshots below are historical.
+
+**Current JavaScript publication:** all supplied Parts 1-8 and Chapters 1-35 are now populated, including 24 project outlines. Inventory: 8 parts, 43 modules, 67 lessons; 64 published and 3 pending Start Here guides. Preparation: 95.52%; syllabus coverage: 35/35. Registry validation: 1638 entities, zero errors. Project outlines describe work to practice; they do not indicate completed applications. Earlier publication snapshots below are historical.
+
+**JavaScript Parts 1-3 published (2027-01-01):** `file:javascript` has **8 parts, 40 modules and 64 planned lessons: 17 published / 47 pending**. Published content is the supplied roadmap, Chapters 1-13 and three part-level project/practice lessons. Parts 2 and 3 add the Product Management and Shopping Cart System (57 exercises) and Modern JavaScript Course Management System (37 exercises). The course and Parts 1-3 are public; Parts 4-8 and the other three Start Here guides remain pending/unpublished. Public JavaScript reads expose **38 entities**. Preparation is **17/64 = 26.56%**; Part 1 is **7/10 = 70%** (three guides pending), Parts 2 and 3 are **100%**, and chapter coverage is **13/35 = 37.1%**. Registry totals are **1632 entities** (186 JSON containers + 1446 Markdown files: **1287 published learning articles**, 112 Java references, **47 pending JavaScript lessons**, 0 pending CSS lessons). Java, HTML, CSS and existing lesson IDs are unchanged. See [JavaScript course structure](javascript-course-structure.md) for IDs and the incremental answer workflow.
 
 Articles now support authoritative `contentStatus`: `pending`, `draft`, `published`. If present it must agree with `published`; pending/draft mean false and published means true. Pending bodies must be empty; published bodies must contain meaningful sanitized content. Legacy metadata without contentStatus infers published or draft from its existing boolean.
 
@@ -14,7 +18,7 @@ Optional learning metadata (all validated, all optional so older files stay vali
 
 | Field | Allowed on | Rules |
 | --- | --- | --- |
-| `topic` | part, module (inherited by descendants) | `java`, `dsa`, `sql`, `backend`, `cs`, `placement`, `aptitude`, `html` or `css`. Unknown values fail with a clear error. |
+| `topic` | part, module (inherited by descendants) | `java`, `dsa`, `sql`, `backend`, `cs`, `placement`, `aptitude`, `html`, `css` or `javascript`. Unknown values fail with a clear error. |
 | `color` | module only | One of the 12 palette names: `orange`, `violet`, `blue`, `fuchsia`, `cyan`, `rose`, `gold`, `emerald`, `indigo`, `lime`, `sky`, `stone`. Saved once and never changed by reordering. |
 | `difficulty` | article | `easy`, `medium` or `hard` for problem difficulty. Legacy level values (`beginner`, `intermediate`, `advanced`, `beginner-to-advanced`) remain accepted. |
 | `leetcodeNumber` | article | Positive integer. |
@@ -24,7 +28,7 @@ Optional learning metadata (all validated, all optional so older files stay vali
 
 `parentRef` is a permanent file ID or 24-character MongoDB ID. Otherwise the nearest containing configuration determines the parent. Allowed file edges: skill → part, skill → module, part → module, module → group, module → article and group → article. This typed graph cannot contain a cycle. External MongoDB references currently have syntax validation only; mixed-source existence and orphan recovery checks remain pending.
 
-Normalized public entities include `id`, `kind` (skill/part/group/module/article), `source` (file/database), `title`, `topic` (resolved; null means the teal default), `parentRef`, `order`, `published`, `capabilities`. Optional `group.json` containers sit inside modules and hold articles; course/syllabus helpers count and filter those nested topics. File article detail adds `answerHtml`, `plainText`, `readingTimeMinutes`; navigation adds `previousId` and `nextId` within the same sibling list. File `sourcePath` is owner-only. Syllabus responses omit article bodies. File input is capped at 500 KB per file; unknown YAML constructs fail validation.
+Normalized public entities include `id`, `kind` (skill/part/group/module/article), `source` (file/database), `title`, `topic` (resolved; null means the teal default), `parentRef`, `order`, `published`, `capabilities`. Optional `group.json` containers sit inside modules and hold articles; course/syllabus helpers count and filter those nested topics. File article detail adds `answerHtml`, `plainText`, `readingTimeMinutes`; learning-article navigation adds `previousId` and `nextId` in whole-course syllabus order (continuing across modules and parts), skipping unpublished file topics and source references. Containers and source references keep same-parent sibling navigation. File `sourcePath` is owner-only. Syllabus responses omit article bodies. File input is capped at 500 KB per file; unknown YAML constructs fail validation.
 
 See `server/content/templates/` for reusable examples.
 
@@ -34,7 +38,7 @@ See `server/content/templates/` for reusable examples.
 | --- | --- | --- |
 | GET | `/api/content` | Published unified metadata array in `{ data }` |
 | GET | `/api/content?q=text` | Metadata title/description/tag filter |
-| GET | `/api/content/:id` | Published entity detail and sibling navigation |
+| GET | `/api/content/:id` | Published entity detail and course reading navigation |
 | GET | `/api/content/report` | Owner-only file entities and validation errors; forces reload |
 
 Existing `/api/skills`, `/api/modules` and `/api/questions` retain their database-only contracts. The additive hybrid behavior is documented in [API](api.md) and the root README:

@@ -80,6 +80,9 @@
   --topic-css: var(--module-indigo);
   --topic-css-soft: var(--module-indigo-soft);
   --topic-css-line: var(--module-indigo);
+  --topic-javascript: var(--module-lime);
+  --topic-javascript-soft: var(--module-lime-soft);
+  --topic-javascript-line: var(--module-lime);
 
   /* Current learning context - re-pointed by [data-topic] / [data-module] */
   --topic: var(--accent);

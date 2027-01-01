@@ -87,6 +87,15 @@
   --ctx-line: var(--topic-line);
 }
 
+[data-topic='javascript'] {
+  --topic: var(--module-lime);
+  --topic-soft: var(--module-lime-soft);
+  --topic-line: var(--module-lime);
+  --ctx: var(--topic);
+  --ctx-soft: var(--topic-soft);
+  --ctx-line: var(--topic-line);
+}
+
 [data-module='orange'] {
   --ctx: var(--module-orange);
   --ctx-soft: var(--module-orange-soft);

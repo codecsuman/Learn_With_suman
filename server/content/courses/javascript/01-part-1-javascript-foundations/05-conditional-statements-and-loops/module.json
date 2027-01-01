@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "javascript-part-1-foundations-conditional-statements-and-loops",
+  "slug": "conditional-statements-and-loops",
+  "title": "Chapter 5: Conditional Statements and Loops",
+  "type": "notes",
+  "order": 6,
+  "published": true,
+  "topic": "javascript",
+  "color": "cyan"
+}
