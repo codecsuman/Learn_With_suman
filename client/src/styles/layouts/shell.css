@@ -45,6 +45,38 @@
     backdrop-filter: blur(12px);
   }
 
+  /* Reserve the compact account trigger's footprint before /api/auth/me settles
+     so the menu button and brand never jump horizontally on sign-in. */
+  .app-mobile-account-slot {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .app-mobile-account-link {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    border-radius: 0.5rem;
+    color: rgb(var(--muted));
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .app-mobile-account-link:hover {
+    background-color: rgb(var(--surface-2));
+    color: rgb(var(--text));
+  }
+
+  @media (max-width: 639px), (pointer: coarse) {
+    .app-mobile-account-slot {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
   .app-mobile-nav {
     border-top: 1px solid rgb(var(--pg-border));
     background-color: rgb(var(--pg-header-bg) / 0.96);
@@ -62,7 +94,9 @@
   }
 
   .app-main {
-    min-height: calc(100dvh - 5rem);
+    /* Keep the footer below the fold while async content replaces loading
+       skeletons; a visible footer pushed downward counts as layout shift. */
+    min-height: 100dvh;
     min-width: 0;
     max-width: 120rem;
     container: workspace / inline-size;

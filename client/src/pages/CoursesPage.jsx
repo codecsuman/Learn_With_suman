@@ -31,8 +31,9 @@ import ProgressBar from '../components/ProgressBar.jsx';
 import StudyDoneCheckbox from '../components/StudyDoneCheckbox.jsx';
 import TopicStickyNote from '../components/TopicStickyNote.jsx';
 import { CardGridSkeleton } from '../components/LoadingState.jsx';
-import { listContent, readContent, listOwnerContent, readOwnerContent } from '../api/content.js';
+import { listOwnerContent } from '../api/content.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useContent, useContentArticle } from '../context/ContentContext.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import { useApiResource } from '../utilities/useApiResource.js';
 import { plural } from '../utilities/format.js';
@@ -578,18 +579,36 @@ export default function CoursesPage() {
   const { courseId, articleId } = useParams();
   const { owner, checking } = useAuth();
   const { progress } = useStudy();
-  const resource = useApiResource(owner ? listOwnerContent : listContent, [Boolean(owner)], { enabled: !checking });
-  const selected = useApiResource(
-    (signal) =>
-      articleId ? (owner ? readOwnerContent : readContent)(articleId, signal) : Promise.resolve(null),
-    [articleId, Boolean(owner)],
-    { enabled: !checking },
-  );
+  const publicContent = useContent();
+  const ownerMode = Boolean(owner) && !checking;
+  const ownerResource = useApiResource(listOwnerContent, [Boolean(owner)], {
+    enabled: ownerMode,
+  });
+  const selected = useContentArticle(articleId, {
+    owner: Boolean(owner),
+    enabled: !checking,
+  });
 
-  const all = resource.data ?? [];
+  // Public courses render as soon as the shared prefetch resolves. When an
+  // owner session is verified, the owner list (including drafts) replaces it;
+  // an owner-list failure still surfaces with the retry state.
+  const all =
+    ownerMode && Array.isArray(ownerResource.data)
+      ? ownerResource.data
+      : publicContent.data ?? [];
   const course = all.find((entity) => entity.id === courseId);
+  const loading = ownerMode
+    ? ownerResource.loading
+    : publicContent.loading || (checking && all.length === 0);
+  const error = ownerMode
+    ? ownerResource.error
+    : checking
+      ? null
+      : publicContent.error;
+  const reload = ownerMode ? ownerResource.reload : publicContent.reload;
+  const displayLoading = loading && all.length === 0;
 
-  if (resource.loading && all.length === 0) {
+  if (displayLoading) {
     return (
       <div className="space-y-5">
         <CardGridSkeleton count={4} />
@@ -597,10 +616,10 @@ export default function CoursesPage() {
     );
   }
 
-  if (resource.error) {
+  if (error) {
     return (
       <div className="mt-4">
-        <ErrorState error={resource.error} onRetry={resource.reload} title="Could not load courses" />
+        <ErrorState error={error} onRetry={reload} title="Could not load courses" />
       </div>
     );
   }
@@ -610,9 +629,9 @@ export default function CoursesPage() {
       <Catalog
         all={all}
         progress={progress}
-        loading={resource.loading}
-        error={resource.error}
-        reload={resource.reload}
+        loading={displayLoading}
+        error={error}
+        reload={reload}
       />
     );
   }

@@ -25,6 +25,18 @@ import {
 const byOrder = (left, right) =>
   (left.order ?? 0) - (right.order ?? 0) || String(left.id).localeCompare(String(right.id));
 
+function expandAncestorsOfArticle(articleId, byId) {
+  const chain = [];
+  const visited = new Set();
+  let current = byId.get(articleId);
+  while (current?.parentRef && !visited.has(current.parentRef)) {
+    visited.add(current.parentRef);
+    chain.push(current.parentRef);
+    current = byId.get(current.parentRef);
+  }
+  return chain;
+}
+
 function ModuleProgress({ entry }) {
   if (!entry || !entry.total) return null;
   const percent = Math.max(0, Math.min(100, entry.percent));
@@ -51,7 +63,6 @@ export default function CourseSyllabus({
   className = '',
 }) {
   const [query, setQuery] = useState('');
-  const [expanded, setExpanded] = useState(() => new Set());
   const { canTrack, trackingReason, toggleDone, toggleManyDone } = useStudy();
 
   const { byId, childrenByParent } = useMemo(() => {
@@ -66,6 +77,12 @@ export default function CourseSyllabus({
     for (const list of children.values()) list.sort(byOrder);
     return { byId: map, childrenByParent: children };
   }, [all]);
+
+  // Deep links start expanded before the first paint, so opening the ancestor
+  // chain does not grow the syllabus panel after the article has rendered.
+  const [expanded, setExpanded] = useState(
+    () => new Set(expandAncestorsOfArticle(articleId, new Map(all.map((entity) => [entity.id, entity])))),
+  );
 
   const doneIds = useMemo(
     () =>
@@ -93,21 +110,14 @@ export default function CourseSyllabus({
   // Open every ancestor of the active article so deep links land on the lesson.
   useEffect(() => {
     if (!articleId) return;
-    const chain = [];
-    const visited = new Set();
-    let current = byId.get(articleId);
-    while (current?.parentRef && !visited.has(current.parentRef)) {
-      visited.add(current.parentRef);
-      chain.push(current.parentRef);
-      current = byId.get(current.parentRef);
-    }
-    if (chain.length) {
-      setExpanded((previous) => {
-        const next = new Set(previous);
-        for (const id of chain) next.add(id);
-        return next;
-      });
-    }
+    const chain = expandAncestorsOfArticle(articleId, byId);
+    if (!chain.length) return;
+    setExpanded((previous) => {
+      if (chain.every((id) => previous.has(id))) return previous;
+      const next = new Set(previous);
+      for (const id of chain) next.add(id);
+      return next;
+    });
   }, [articleId, byId]);
 
   const normalizedQuery = query.trim().toLowerCase();

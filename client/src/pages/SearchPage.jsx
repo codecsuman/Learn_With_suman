@@ -7,8 +7,8 @@ import ErrorState from '../components/ErrorState.jsx';
 import Button from '../components/Button.jsx';
 import { SkeletonLine } from '../components/LoadingState.jsx';
 import { useSkills } from '../context/SkillsContext.jsx';
+import { useContent } from '../context/ContentContext.jsx';
 import { searchLibrary } from '../api/lms.js';
-import { listContent } from '../api/content.js';
 import { useApiResource } from '../utilities/useApiResource.js';
 import { formatDate, plural } from '../utilities/format.js';
 
@@ -88,7 +88,7 @@ export default function SearchPage() {
 
   // File courses (skills from the content registry) join the skill filter so
   // database skills and file courses are both selectable.
-  const content = useApiResource((signal) => listContent(signal), []);
+  const content = useContent();
   const fileSkills = (content.data ?? [])
     .filter((entry) => entry.kind === 'skill')
     .map((entry) => ({ id: entry.id, name: entry.title }));

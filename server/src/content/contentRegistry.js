@@ -30,6 +30,11 @@ export const sortContent = (a, b) => (a.order - b.order) || a.id.localeCompare(b
 // Read lazily so tests can lower the budget at runtime.
 const bodyCacheMaxBytes = () =>
   Number.parseInt(process.env.CONTENT_BODY_CACHE_BYTES ?? '', 10) || 8 * 1024 * 1024;
+// The filesystem watcher refreshes the registry as soon as files change. The
+// lazy TTL is only a fallback for environments where watching is unavailable,
+// so keep it long enough that normal reads do not rescan the whole tree.
+const refreshTtlMs = () =>
+  Number.parseInt(process.env.CONTENT_REFRESH_TTL_MS ?? '', 10) || 30_000;
 const byteLength = (value) => Buffer.byteLength(value ?? '', 'utf8');
 
 // Optional resolver so the server (with a live MongoDB connection) can verify that
@@ -92,7 +97,7 @@ export class ContentRegistry {
   }
   async refresh(force = false) {
     if (this.pending) return this.pending;
-    if (!force && Date.now() - this.scannedAt < 2000) return;
+    if (!force && Date.now() - this.scannedAt < refreshTtlMs()) return;
     this.pending = this.scan().finally(() => { this.pending = null; });
     return this.pending;
   }

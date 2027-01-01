@@ -178,7 +178,9 @@ export default function AdminShell() {
       </aside>
 
       <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">
-        <AccountMenu admin compact onLogout={handleLogout} />
+        <div className="app-mobile-account-slot">
+          <AccountMenu admin compact onLogout={handleLogout} />
+        </div>
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}

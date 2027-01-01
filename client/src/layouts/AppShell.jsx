@@ -1,11 +1,12 @@
 import { useWorkspaceColors } from '../utilities/useWorkspaceColors.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Menu, MoreHorizontal, Search, X } from 'lucide-react';
+import { BookOpen, LogIn, Menu, MoreHorizontal, Search, X } from 'lucide-react';
 import { PAGES, pageForPath } from '../config/pages.js';
 import Sidebar from '../components/Sidebar.jsx';
 import Modal from '../components/Modal.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { usePageBackground } from '../utilities/usePageBackground.js';
 import { usePreferences } from '../context/PreferencesContext.jsx';
 import AccountMenu from '../components/AccountMenu.jsx';
@@ -22,6 +23,7 @@ export default function AppShell() {
   const background = usePageBackground(page.key);
   const colors = useWorkspaceColors(false);
   const { preferences } = usePreferences();
+  const { account, checking } = useAuth();
   useEffect(() => {
     if (preferences.appearance.sidebar !== 'remember') setSidebarCollapsed(preferences.appearance.sidebar === 'collapsed');
   }, [preferences.appearance.sidebar]);
@@ -71,7 +73,14 @@ export default function AppShell() {
       </aside>
 
       <header className="app-mobile-header sticky top-0 z-20 flex h-14 items-center gap-2 px-3 lg:hidden">
-        <AccountMenu compact />
+        <div className="app-mobile-account-slot">
+          <AccountMenu compact />
+          {!checking && !account && (
+            <Link to="/login" aria-label="Sign in" title="Sign in" className="app-mobile-account-link">
+              <LogIn size={18} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}

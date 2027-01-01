@@ -2,7 +2,7 @@ import { env, authConfigured } from './config/env.js';
 import { connectToDatabase, watchDatabase, isDatabaseReady } from './config/db.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
-import { setDbParentResolver, startContentWatcher } from './content/contentRegistry.js';
+import { contentRegistry, setDbParentResolver, startContentWatcher } from './content/contentRegistry.js';
 import { closeContentChangeStreams } from './routes/content.js';
 import { Skill } from './models/Skill.js';
 import { Module } from './models/Module.js';
@@ -90,6 +90,21 @@ async function main() {
   installDbParentResolver();
   const stopContentWatcher = startContentWatcher();
   logger.info('[content] watching server/content for changes (push refresh enabled)');
+
+  // Warm the registry immediately after the watcher starts (and in parallel
+  // with HTTP startup) so the first content request does not pay for the full
+  // cold scan and render of every Markdown course file.
+  const warmStartedAt = Date.now();
+  contentRegistry
+    .refresh(true)
+    .then(() => {
+      const issues = contentRegistry.errors.length;
+      logger.info(
+        `[content] preloaded ${contentRegistry.entities.size} file entities in ${Date.now() - warmStartedAt} ms` +
+          (issues ? ` (${issues} validation issue${issues === 1 ? '' : 's'} recorded)` : ''),
+      );
+    })
+    .catch((error) => logger.warn('[content] initial scan failed', error.message));
 
   const app = createApp();
   const server = app.listen(env.port, env.host, () => {

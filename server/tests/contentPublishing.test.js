@@ -148,7 +148,9 @@ describe('Publishing lifecycle', () => {
       ownerContent.body.data.find((entry) => entry.id === question.id).published,
       false,
     );
+    assert.equal(ownerContent.headers['cache-control'], 'no-store');
     const publicContent = await request(app).get('/api/content').expect(200);
+    assert.equal(publicContent.headers['cache-control'], 'public, max-age=0, must-revalidate');
     assert.ok(!publicContent.body.data.some((entry) => entry.id === question.id));
     await assert.rejects(() => getContentById(question.id), /Content not found/);
 
@@ -211,6 +213,11 @@ describe('Publishing lifecycle', () => {
     assert.equal(contentSearch.body.meta.total, 1);
     assert.equal(contentSearch.body.data[0].id, question.id);
     assert.equal(contentSearch.body.data[0].published, true);
+    assert.equal(contentSearch.headers['cache-control'], 'public, max-age=0, must-revalidate');
+    await request(app)
+      .get('/api/content?q=chainneedle')
+      .set('If-None-Match', contentSearch.headers.etag)
+      .expect(304);
 
     const unifiedEntry = (await getContent()).find((entry) => entry.id === question.id);
     assert.equal(unifiedEntry.published, true);

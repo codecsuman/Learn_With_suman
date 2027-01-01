@@ -209,6 +209,8 @@ npm --prefix server run seed:sample
 
 Open `http://127.0.0.1:5173` for the learner app, `/login` for optional learner sign-in/registration, and `/admin/login` for the owner.
 
+The dev servers bind loopback only (`HOST=127.0.0.1`, Vite `host: '127.0.0.1'`). To spot-check the responsive UI on a phone over the same Wi-Fi, opt in explicitly: run the API with `HOST=0.0.0.0`, add `http://<LAN-IP>:5173` to `ALLOWED_ORIGINS`, set `VITE_API_URL=http://<LAN-IP>:5000/api` in the untracked `client/.env`, and start Vite with `npm --prefix client run dev -- --host 0.0.0.0` (restart both). Do not expose that setup to untrusted networks; production deployments use TLS and the exact public origin in `ALLOWED_ORIGINS` (see `docs/deployment.md`).
+
 ---
 
 ## Root Scripts

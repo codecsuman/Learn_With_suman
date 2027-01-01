@@ -10,6 +10,20 @@ import { validationError } from '../utils/contentHelpers.js';
 import { answerToPlainText, escapeRegExp, evaluateQuestion, searchTerms, SEARCH_QUERY_MAX_LENGTH, SEARCH_PAGE_MAX_LIMIT } from '../services/searchService.js';
 export const contentRouter = Router();
 
+// Public content responses can be cached by browsers but must revalidate (ETag)
+// so newly published/edited content is visible immediately. Owner endpoints
+// contain drafts and are never stored.
+const publicContentCache = (_req, res, next) => {
+  // `max-age=0, must-revalidate` forces revalidation like `no-cache`, but unlike
+  // `no-cache` it still lets Express answer matching ETags with 304 Not Modified.
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  next();
+};
+const privateContentCache = (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+};
+
 // Open SSE connections for GET /api/content/changes; closed on server shutdown.
 const changeStreams = new Set();
 
@@ -57,7 +71,7 @@ contentRouter.get('/changes', (req, res) => {
   req.on('close', close);
 });
 
-contentRouter.get('/', asyncHandler(async (req,res) => {
+contentRouter.get('/', publicContentCache, asyncHandler(async (req,res) => {
   const q = String(req.query.q ?? '').trim();
   if (!q) {
     res.json({ data: await getContent() });
@@ -152,15 +166,15 @@ contentRouter.get('/', asyncHandler(async (req,res) => {
     meta: { total, limit, offset, hasMore: offset + page.length < total },
   });
 }));
-contentRouter.get('/report', requireOwner, asyncHandler(async (_req,res) => {
+contentRouter.get('/report', privateContentCache, requireOwner, asyncHandler(async (_req,res) => {
   await contentRegistry.refresh(true);
   const entities = contentRegistry.list({ owner: true });
   res.json({ data: { entities, errors: contentRegistry.errors, tracker: buildContentTracker(entities) } });
 }));
-contentRouter.get('/owner', requireOwner, asyncHandler(async (_req,res) => {
+contentRouter.get('/owner', privateContentCache, requireOwner, asyncHandler(async (_req,res) => {
   res.json({ data: await getContent({ owner: true }) });
 }));
-contentRouter.get('/owner/:id', requireOwner, asyncHandler(async (req,res) => {
+contentRouter.get('/owner/:id', privateContentCache, requireOwner, asyncHandler(async (req,res) => {
   res.json({ data: await getContentById(req.params.id, { owner: true }) });
 }));
-contentRouter.get('/:id', asyncHandler(async (req,res) => res.json({ data: await getContentById(req.params.id) })));
+contentRouter.get('/:id', publicContentCache, asyncHandler(async (req,res) => res.json({ data: await getContentById(req.params.id) })));

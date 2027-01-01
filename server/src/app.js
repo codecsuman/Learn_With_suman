@@ -1,6 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { apiRouter } from './routes/index.js';
@@ -21,6 +22,8 @@ export function createApp() {
   // Request id first, so even rejected requests carry one.
   app.use(requestId);
   app.use(helmet());
+  // Compress text/JSON responses (brotli/gzip) so large content payloads stay small over the network.
+  app.use(compression({ threshold: 1024 }));
   app.use(
     cors({
       origin(origin, callback) {

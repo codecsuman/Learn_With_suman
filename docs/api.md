@@ -18,6 +18,14 @@ topic `html`) and CSS (`file:css`, topic `css`, 8 parts / 34 modules / 40 learni
 modules and lessons are published and therefore available through the public endpoints; `/api/content/owner*`
 and `/api/content/report` remain available for owner-only unpublished additions or diagnostics.
 
+Public `/api/content` and `/api/content/:id` responses send `Cache-Control: public, max-age=0, must-revalidate`
+with an ETag, so browsers revalidate (and receive `304 Not Modified` when unchanged) while edits appear
+immediately. Owner content endpoints (`/api/content/owner*`, `/api/content/report`) send `Cache-Control: no-store`.
+Text/JSON responses of at least 1 KB are compressed with brotli/gzip (`Content-Encoding` + `Vary: Accept-Encoding`);
+the `/api/content/changes` SSE stream is explicitly excluded via `no-transform`. The API preloads the file registry
+at startup and the filesystem watcher pushes refreshes immediately; the lazy rescan TTL is a 30 s fallback
+(`CONTENT_REFRESH_TTL_MS`).
+
 File-article study state is stored separately in `ContentStudyState` keyed by `(ownerId, contentId)` for the
 owner and `GuestContentStudyState` keyed by `(guestId, contentId)` for anonymous guest browsers.
 `GET/PUT /api/study/content/:contentId` plus `/progress` manage only published `file:` articles for either

@@ -18,7 +18,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
 import { useSkills } from '../context/SkillsContext.jsx';
-import { listContent } from '../api/content.js';
+import { useContent } from '../context/ContentContext.jsx';
 import { getRevisionCards, listModules, setRevisionResult } from '../api/lms.js';
 import { useApiResource } from '../utilities/useApiResource.js';
 import { messageFor } from '../utilities/apiMessages.js';
@@ -67,7 +67,7 @@ export default function RevisionPage() {
   const [actionError, setActionError] = useState(null);
   const [notice, setNotice] = useState('');
 
-  const contentResource = useApiResource(listContent, []);
+  const contentResource = useContent();
   const contentEntities = contentResource.data ?? EMPTY_LIST;
   const contentChildren = useMemo(() => {
     const map = new Map();

@@ -18,10 +18,9 @@ import ErrorState from '../components/ErrorState.jsx';
 import Button, { buttonClasses } from '../components/Button.jsx';
 import { CardGridSkeleton } from '../components/LoadingState.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
-import { listContent } from '../api/content.js';
+import { useContent } from '../context/ContentContext.jsx';
 import { useSkills } from '../context/SkillsContext.jsx';
 import { useStudy } from '../context/StudyContext.jsx';
-import { useApiResource } from '../utilities/useApiResource.js';
 import { plural, sumBy } from '../utilities/format.js';
 
 function StatTile({ icon: Icon, label, value }) {
@@ -40,7 +39,7 @@ function StatTile({ icon: Icon, label, value }) {
 
 export default function HomePage() {
   const { skills, loading, error, reload } = useSkills();
-  const contentResource = useApiResource(listContent, []);
+  const contentResource = useContent();
   const { progress } = useStudy();
 
   const content = contentResource.data ?? EMPTY_LIST;

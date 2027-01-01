@@ -3,6 +3,34 @@
 Durable phase log. A new session should read this file first, then compare it with the actual code.
 No passwords, tokens or personal learning content belong in this file.
 
+## Continuation checkpoint — 2027-01-01 content loading, cache, compression and layout-stability audit
+
+- **Scope:** full-site audit of code-authored courses (`server/content/courses`) from server to frontend, API route parity, post-load speed, payload weight, maintainability and all-device responsiveness. Changes are **uncommitted** on top of `9e2328d`; no push or deploy was performed.
+- **Server (content delivery):**
+  - Added `compression` (`threshold: 1024`, brotli/gzip) in `server/src/app.js`; SSE stays uncompressed via existing `Cache-Control: no-transform`.
+  - `server/src/routes/content.js`: public `/api/content`, `/api/content/:id` and search responses send `Cache-Control: public, max-age=0, must-revalidate`; owner endpoints (`/owner*`, `/report`) send `Cache-Control: no-store`. ETag/conditional GET returns `304` on matching `If-None-Match`.
+  - `server/src/content/contentRegistry.js`: lazy fallback refresh TTL raised 2 s → 30 s (`CONTENT_REFRESH_TTL_MS` override); filesystem watcher still refreshes immediately.
+  - `server/src/index.js`: startup registry prewarm with logging; HTTP starts immediately and early reads await the in-flight scan (cold scan ~5.5–7 s for 1519 entities; warm `/api/content` ~904 KB raw / ~72 KB brotli, ~40–60 ms).
+- **Client (shared content loading):**
+  - New `client/src/utilities/contentStore.js` (pure, tested) and `client/src/context/ContentContext.jsx`: prefetch `/api/content` on app mount independent of auth/route, dedupe in-flight requests, cache list + public articles (bounded 50, cleared on list refresh), revalidate on stale/focus/visibility.
+  - `HomePage`, `CoursesPage`, `SearchPage`, `RevisionPage` now share the public list; public articles use the shared cache while owner reads bypass it via owner endpoints. `CoursesPage` renders prefetched public courses while auth resolves, then overlays the owner list and preserves owner error/retry behavior.
+  - `client/src/App.jsx` wires the provider; `client/tests/contentStore.test.js` adds unit coverage.
+- **Layout stability (CLS):** reserved the mobile account-trigger slot (signed-out Sign in shortcut) in `AppShell.jsx`/`AdminShell.jsx`/`shell.css`; `.app-main min-height: 100dvh` keeps the footer below the fold during async loading; `CourseSyllabus.jsx` expands deep-link ancestors before first paint without redundant state updates. Debug CLS dropped to ~0.0007–0.038 across routes at 390/1366 (article route was 0.168).
+- **API parity and docs:** all client calls in `client/src/api/*` verified against `server/src/routes/*`; loopback-only server defaults preserved with explicit LAN/phone opt-in documented in `README.md`. Updated `docs/api.md` (cache/compression/prewarm contract) and `docs/architecture.md` (registry/cache/client content sharing).
+- **Exact checks run:**
+  - `npm.cmd --prefix server test` — **282/282 tests, 58 suites passed, 0 failed** (~309 s; includes new cache/304 assertions in `server/tests/contentPublishing.test.js`).
+  - `npm.cmd --prefix client test` — **70/70 passed**.
+  - `npm.cmd run lint` — passed.
+  - `npm.cmd --prefix server run content:validate` — **1519 entities, 0 errors**.
+  - `npm.cmd --prefix client run build` — passed, **1872 modules**; main JS 328.47 kB / gzip 105.41 kB, CSS 134.31 kB / gzip 23.84 kB, lazy editor 437.06 kB / gzip 138.40 kB.
+  - `npm.cmd --prefix client run test:browser -- e2e/performance.spec.js` — **2/2 passed**.
+  - `npm.cmd --prefix client run test:browser -- e2e/workflows.spec.js e2e/account-settings.spec.js e2e/layout-overlap.spec.js` — **25/25 passed**.
+  - `npm.cmd --prefix client run test:browser -- e2e/responsive.spec.js` — **38/38 passed** (15.5 min; 320–3840 px, light/dark, drawers/focus, overflow, accessibility).
+  - Runtime smoke test on fresh alternate ports (5061–5063): confirmed `Content-Encoding: br`, `Vary: Origin, Accept-Encoding`, public/owner cache headers, raw-HTTP `304`, uncompressed SSE `no-cache, no-transform`, and startup preload log.
+  - `git diff --check` — passed (Windows LF→CRLF warnings only).
+- **Unverified:** physical touch/pen devices, Firefox/WebKit, screen readers, deployment target; the full Playwright suite was not rerun in one clean run (targeted specs above cover performance, workflows, account settings, layout overlap and responsive/accessibility).
+- **Next action:** review and commit the verified tree when ready; restart any already-running local server/Vite processes on 5000/5173 to pick up server changes. Suggested commit message: `perf(content): prewarm, compress and share course content loads with stable layouts`.
+
 ## Continuation checkpoint — 2027-01-01 CSS Phases 5–8 published; complete CSS course
 
 - **Scope:** completed the supplied CSS Phases 5–8 material — Chapters 17–29, five practical projects and the phase-level assessment material (35 interview questions with answers, 23 practical exercises, 39-day schedule and 100% / 8-of-8 syllabus coverage). Published the remaining CSS branches without altering existing Java/HTML content or permanent lesson IDs. No content was invented beyond the supplied material; project extensions and backend/image-asset work remain explicit learner tasks.

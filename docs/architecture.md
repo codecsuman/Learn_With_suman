@@ -424,8 +424,9 @@ services/promptService.js answerToCopyText(html)   (server-built plainText)
 server/content/courses/*  (skill.json, part.json, module.json, article .md)
         │
         ▼
-contentRegistry.js  → scan on demand (≤ once / 2s), mtime/size cache, schema validation,
-        │             previous-valid fallback for bad edits, public published-only / owner drafts
+contentRegistry.js  → startup preload + watcher push refresh; lazy scan fallback ≤ once / 30s,
+        │             mtime/size cache, schema validation, previous-valid fallback for bad edits,
+        │             public published-only / owner drafts
         ▼
 unifiedContentService.js → normalize MongoDB + file courses (skill → part → module → article/reference)
         │
@@ -434,6 +435,11 @@ unifiedContentService.js → normalize MongoDB + file courses (skill → part �
         ├─ merged /api/search, /api/study/* endpoints  (file IDs via source/href + owner/guest content study state)
         └─ /api/exports/:scope/:id                      (existing renderers for published file articles)
 ```
+
+API responses of at least 1 KB are brotli/gzip compressed. Public content reads are revalidated via ETag
+(`Cache-Control: public, max-age=0, must-revalidate`), owner content and report reads are `no-store`, and the
+client `ContentProvider` prefetches and shares the public content list across learner pages (in-memory list +
+bounded article cache, refreshed in the background when stale or when the tab regains focus/visibility).
 
 The client renders `/courses`, the syllabus/article reader (sticky syllabus, TOC, reading progress,
 syntax highlighting, study controls) and `/admin/content` (preparation tracker, validation errors, topic
